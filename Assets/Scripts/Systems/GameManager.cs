@@ -516,6 +516,9 @@ public class GameManager : MonoBehaviour
                  GameModes.IsActive ? GameModes.Best(GameModes.Current) : highScore);
         }
 
+        // Ekran düzeni: özet panelinin solunda tek sütun, büyük butonlar, ANA MENÜ
+        GameOverScreen.Apply(gameOverPanel, finalScoreText, bestScoreText, earnedGoldText, timeUp);
+
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
@@ -523,7 +526,9 @@ public class GameManager : MonoBehaviour
 
         TimeScaleController.Pause(this);
 
-        GetAdOffers().Show();
+        GameOverAdOffers offers = GetAdOffers();
+        offers.autoButtonsPosition = GameOverScreen.AdButtonsPosition;
+        offers.Show();
 
         // Sağ tarafta bu oyunun özeti
         RunSummaryUI.Show(score, CurrentLevel, killsThisRun, goldEarnedThisRun, Time.timeSinceLevelLoad);
