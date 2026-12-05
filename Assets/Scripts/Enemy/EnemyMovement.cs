@@ -295,6 +295,9 @@ public class EnemyMovement : MonoBehaviour
         globalSpeedMultiplier *= StageThemes.SpeedMultiplier;
         globalSpeedMultiplier *= DailyChallenge.EnemySpeedMultiplier;
 
+        // Uyarlanabilir zorluk (oyun kolay gidiyorsa artar)
+        globalDamageMultiplier *= AdaptiveDifficulty.EnemyDamageMultiplier;
+
         // ==============================
         // ENEMY TYPE SCALING
         // ==============================

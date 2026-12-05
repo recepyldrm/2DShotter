@@ -101,6 +101,8 @@ public class GameManager : MonoBehaviour
         Pickups.ResetRun();
         ScreenFX.Create();
         StageAmbience.Create();
+        AdaptiveDifficulty.Create();
+        ComboSystem.Create();
         AccountLevel.ResetRun();
         GameAnalytics.RunStarted(
             WeaponCatalog.Selected.id + "|" + Difficulty.Current +
@@ -126,12 +128,32 @@ public class GameManager : MonoBehaviour
 
         // Kalıcı geliştirmeler uygulandı; oyuncuya göster.
         ActiveBonusBanner.ShowIfAny();
+
+        // HIZLI BAŞLANGIÇ: oyunun başında ücretsiz kart seçimi
+        if (PermanentUpgrades.StartCards > 0)
+        {
+            StartCoroutine(GiveStartCards(PermanentUpgrades.StartCards));
+        }
+    }
+
+    IEnumerator GiveStartCards(int count)
+    {
+        // Oyun ve bonus afişi görünsün, sonra kart ekranı açılsın
+        yield return new WaitForSeconds(1.5f);
+
+        if (LevelUpCardManager.Instance == null)
+            yield break;
+
+        for (int i = 0; i < count; i++)
+        {
+            LevelUpCardManager.Instance.ShowCards();
+        }
     }
 
     public void AddScore(int points)
     {
-        // Hardcore modu: x2 skor
-        score += Mathf.RoundToInt(points * GameModes.ScoreMultiplier);
+        // Hardcore modu: x2 skor; uyarlanabilir zorluk arttıkça da biraz fazla
+        score += Mathf.RoundToInt(points * GameModes.ScoreMultiplier * AdaptiveDifficulty.RewardMultiplier * ComboSystem.ScoreMultiplier);
         CheckHighScore();
         UpdateUI();
     }
@@ -239,6 +261,7 @@ public class GameManager : MonoBehaviour
         }
 
         CareerStats.SetMax(CareerStats.LongestRunSeconds, Mathf.FloorToInt(seconds));
+        CareerStats.SetMax(CareerStats.BestCombo, ComboSystem.Best);
 
         if (countRun)
         {
@@ -353,6 +376,20 @@ public class GameManager : MonoBehaviour
             RunStats.Evolutions,
             isGameOver && !timeUp
         );
+
+        if (AdaptiveDifficulty.Active)
+        {
+            GameAnalytics.AdaptivePeak(
+                DailyChallenge.IsActive ? "DailyChallenge" : GameModes.Current.ToString(),
+                AdaptiveDifficulty.PeakIntensity,
+                CurrentLevel,
+                AdaptiveDifficulty.StartedAt,
+                AdaptiveDifficulty.AverageKillSeconds
+            );
+        }
+
+        // Oyunlar arası zorluk: sonraki klasik oyunun başlangıcı
+        PlayerSkill.RecordRun(CurrentLevel, isGameOver && !timeUp);
     }
 
     public void AddGold(int amount)

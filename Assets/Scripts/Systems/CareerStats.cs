@@ -16,6 +16,7 @@ public static class CareerStats
     public const string ChestsOpened = "chests";
     public const string PickupsCollected = "pickups";
     public const string EvolutionsMade = "evolutions";
+    public const string BestCombo = "best_combo";
 
     // Hesap seviyesi
     public const string AccountXp = "account_xp";

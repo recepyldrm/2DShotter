@@ -82,6 +82,18 @@ public class RunSummaryUI : MonoBehaviour
         Line(text, Loc.Pick("Seviye", "Level"), level.ToString());
         Line(text, Loc.Pick("Bölüm", "Stage"), stage + "  <size=75%><color=#" + dim + ">" + StageThemes.StageName(stage - 1) + "</color></size>");
         Line(text, Loc.Pick("Süre", "Time"), minutes + ":" + secs.ToString("00"));
+
+        if (AdaptiveDifficulty.Active && AdaptiveDifficulty.PeakIntensity > 1.01f)
+            Line(text, Loc.Pick("Oto. zorluk", "Adaptive"), "<color=#" + accent + ">x" + AdaptiveDifficulty.PeakIntensity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "</color>");
+
+        // Klasik oyunda: bu oyuna göre sonraki oyun hangi zorlukla başlayacak
+        if (AdaptiveDifficulty.Active && PlayerSkill.AppliesToThisRun)
+        {
+            float next = PlayerSkill.Preview(level, true);
+
+            if (next > 1.01f || AdaptiveDifficulty.StartedAt > 1.01f)
+                Line(text, Loc.Pick("Sonraki oyun", "Next run"), "x" + next.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        }
         if (DailyChallenge.IsActive)
         {
             bool weekly = DailyChallenge.IsWeekly;
@@ -127,6 +139,9 @@ public class RunSummaryUI : MonoBehaviour
         }
 
         Line(text, Loc.Pick("Yenilen boss", "Bosses defeated"), RunStats.BossKills.ToString());
+
+        if (ComboSystem.Best >= 3)
+            Line(text, Loc.Pick("En iyi kombo", "Best combo"), "x" + ComboSystem.Best);
 
         if (RunStats.BossStuns > 0)
             Line(text, Loc.Pick("Sersemletme", "Boss stuns"), RunStats.BossStuns.ToString());

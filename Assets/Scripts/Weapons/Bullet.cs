@@ -25,6 +25,10 @@ public class Bullet : MonoBehaviour
 
     private int remainingPiercing = 0;
 
+    // SEKME kartı: kalan sekme ve her sekmede azalan hasar
+    private int remainingRicochets = 0;
+    private float ricochetDamageFactor = 1f;
+
     // ==================================
     // MULTI SHOT
     // ==================================
@@ -75,9 +79,12 @@ public class Bullet : MonoBehaviour
         CancelInvoke(nameof(ReturnToPool));
         Invoke(nameof(ReturnToPool), lifetime * weapon.lifetimeMultiplier);
 
+        // İRİ MERMİ kartı: görünüm ve isabet alanı büyür
+        float size = PlayerStats.Instance != null ? PlayerStats.Instance.bulletSizeMultiplier : 1f;
+
         transform.localScale = new Vector3(
-            defaultScale.x * weapon.scale.x,
-            defaultScale.y * weapon.scale.y,
+            defaultScale.x * weapon.scale.x * size,
+            defaultScale.y * weapon.scale.y * size,
             defaultScale.z
         );
 
@@ -104,6 +111,8 @@ public class Bullet : MonoBehaviour
     void OnEnable()
     {
         remainingPiercing = 0;
+        ricochetDamageFactor = 1f;
+        remainingRicochets = PlayerStats.Instance != null ? PlayerStats.Instance.ricochets : 0;
 
         // Havuzdan gelen mermide önceki atışın değerleri kalmasın.
         shotMultiplier = 1;
@@ -215,6 +224,32 @@ public class Bullet : MonoBehaviour
         // Günlük meydan okuma "Cam Top" kuralı
         multiplier *= DailyChallenge.PlayerDamageMultiplier;
 
+        if (PlayerStats.Instance != null)
+        {
+            // ÖFKE: canın azaldıkça daha çok hasar
+            multiplier *= PlayerStats.Instance.BerserkMultiplier;
+
+            // UZAK ATIŞ / YAKIN ATIŞ: mesafeye göre
+            multiplier *= PlayerStats.Instance.DistanceMultiplier(enemyHealth.transform.position);
+
+            // İLK DARBE: canı tam olan düşmana fazla hasar
+            if (PlayerStats.Instance.firstStrikeBonus > 0f &&
+                enemyHealth.GetCurrentHealth() >= enemyHealth.GetMaxHealth())
+            {
+                multiplier *= 1f + PlayerStats.Instance.firstStrikeBonus;
+            }
+
+            // YARALI AV: canı yarının altındaki düşmana fazla hasar
+            if (PlayerStats.Instance.woundedBonus > 0f &&
+                enemyHealth.GetCurrentHealth() < enemyHealth.GetMaxHealth() * PlayerStats.WoundedThreshold)
+            {
+                multiplier *= 1f + PlayerStats.Instance.woundedBonus;
+            }
+        }
+
+        // SEKME: sekmiş mermi daha az vurur
+        multiplier *= ricochetDamageFactor;
+
         int finalDamage =
             Mathf.RoundToInt(
                 damage *
@@ -306,6 +341,32 @@ public class Bullet : MonoBehaviour
         }
 
         // ==================================
+        // KIRILGANLIK KARTI
+        // ==================================
+
+        if (PlayerStats.Instance != null && PlayerStats.Instance.vulnerabilityBonus > 0f)
+        {
+            enemyHealth.ApplyVulnerability(PlayerStats.Instance.vulnerabilityBonus, PlayerStats.VulnerabilityDuration);
+        }
+
+        // ==================================
+        // SERSEMLETME KARTI
+        // ==================================
+
+        if (
+            PlayerStats.Instance != null &&
+            PlayerStats.Instance.stunChance > 0f &&
+            !enemyHealth.IsBoss &&
+            Random.value < PlayerStats.Instance.stunChance
+        )
+        {
+            EnemyMovement stunned = enemyHealth.GetComponent<EnemyMovement>();
+
+            if (stunned != null)
+                stunned.ApplyFreeze(0.95f, PlayerStats.StunDuration);
+        }
+
+        // ==================================
         // EXPLOSIVE BULLET
         // ==================================
 
@@ -372,7 +433,62 @@ public class Bullet : MonoBehaviour
             return;
         }
 
+        // SEKME: en yakın başka düşmana yönel
+        if (TryRicochet(enemyHealth))
+            return;
+
         ReturnToPool();
+    }
+
+    // ==================================
+    // SEKME
+    // ==================================
+
+    bool TryRicochet(EnemyHealth from)
+    {
+        if (remainingRicochets <= 0)
+            return false;
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(transform.position, PlayerStats.RicochetRange, filter, overlapResults);
+
+        EnemyHealth nearest = null;
+        float best = float.MaxValue;
+
+        foreach (Collider2D hit in overlapResults)
+        {
+            EnemyHealth candidate = GetEnemyHealth(hit);
+
+            if (candidate == null || candidate == from || candidate.IsDead())
+                continue;
+
+            float distance = (candidate.transform.position - transform.position).sqrMagnitude;
+
+            if (distance < best)
+            {
+                best = distance;
+                nearest = candidate;
+            }
+        }
+
+        if (nearest == null)
+            return false;
+
+        remainingRicochets--;
+        // YILDIRIM SEKMESİ evrimi: sekmede hasar kaybı yok
+        if (!PlayerStats.Instance.ricochetNoFalloff)
+            ricochetDamageFactor *= PlayerStats.RicochetDamage;
+
+        // Yeni hedefe dön; aynı düşmanın içinden tekrar tetiklenmesin diye biraz ileri al
+        Vector2 direction = ((Vector2)nearest.transform.position - (Vector2)transform.position).normalized;
+        transform.right = direction;
+        transform.position += (Vector3)(direction * 0.3f);
+
+        // Menzil sekmeyle yenilensin
+        CancelInvoke(nameof(ReturnToPool));
+        Invoke(nameof(ReturnToPool), 1.2f);
+        return true;
     }
 
     // ==================================

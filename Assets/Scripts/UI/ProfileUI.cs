@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -12,7 +13,8 @@ public class ProfileUI : MonoBehaviour
     {
         Profile,
         Pilots,
-        Codex
+        Codex,
+        Cards
     }
 
     private UITheme theme;
@@ -22,6 +24,7 @@ public class ProfileUI : MonoBehaviour
     private Button profileTab;
     private Button pilotsTab;
     private Button codexTab;
+    private Button cardsTab;
     private RectTransform content;
     private ScrollRect scroll;
     private Tab current = Tab.Profile;
@@ -102,6 +105,7 @@ public class ProfileUI : MonoBehaviour
         theme.ApplyButton(profileTab, (Image)profileTab.targetGraphic, tab == Tab.Profile);
         theme.ApplyButton(pilotsTab, (Image)pilotsTab.targetGraphic, tab == Tab.Pilots);
         theme.ApplyButton(codexTab, (Image)codexTab.targetGraphic, tab == Tab.Codex);
+        theme.ApplyButton(cardsTab, (Image)cardsTab.targetGraphic, tab == Tab.Cards);
 
         if (tab == Tab.Pilots)
         {
@@ -131,6 +135,7 @@ public class ProfileUI : MonoBehaviour
         {
             case Tab.Profile: BuildProfile(); break;
             case Tab.Pilots: BuildPilots(); break;
+            case Tab.Cards: BuildCards(); break;
             default: BuildCodex(); break;
         }
 
@@ -218,6 +223,7 @@ public class ProfileUI : MonoBehaviour
         Line(stats, Loc.Pick("Açılan sandık", "Chests opened"), CareerStats.Get(CareerStats.ChestsOpened).ToString());
         Line(stats, Loc.Pick("Toplanan eşya", "Pickups collected"), CareerStats.Get(CareerStats.PickupsCollected).ToString());
         Line(stats, Loc.Pick("Silah evrimi", "Weapon evolutions"), CareerStats.Get(CareerStats.EvolutionsMade).ToString());
+        Line(stats, Loc.Pick("En iyi kombo", "Best combo"), "x" + CareerStats.Get(CareerStats.BestCombo));
         Line(stats, Loc.Pick("Codex", "Codex"), Codex.DiscoveredCount + " / " + Codex.All.Count);
 
         string weaponId = CareerStats.TopWithPrefix(CareerStats.WeaponRunsPrefix, out int weaponRuns);
@@ -384,6 +390,57 @@ public class ProfileUI : MonoBehaviour
         return Dim(Loc.Pick("USTALIK ", "MASTERY ")) + pips + Dim(progress + bonus);
     }
 
+    // Kart koleksiyonu: oyunda görülen ve seçilen kartlar
+    void BuildCards()
+    {
+        IReadOnlyList<UpgradeCardData.UpgradeType> all = CardCatalog.Collectible;
+
+        // En çok seçilen kart
+        UpgradeCardData.UpgradeType favourite = all[0];
+        int favouritePicks = 0;
+
+        foreach (UpgradeCardData.UpgradeType type in all)
+        {
+            int picks = CardCatalog.Picked(type);
+            if (picks > favouritePicks)
+            {
+                favourite = type;
+                favouritePicks = picks;
+            }
+        }
+
+        AddTextRow(
+            Loc.Pick("Keşfedilen kartlar: ", "Cards discovered: ") + Accent(CardCatalog.DiscoveredCount + " / " + all.Count) +
+            (favouritePicks > 0 ? "\n<size=75%>" + Dim(Loc.Pick("En çok seçilen: ", "Most picked: ")) + CardCatalog.Name(favourite) + Dim("  (" + favouritePicks + ")") + "</size>" : string.Empty) +
+            "\n<size=70%>" + Dim(Loc.Pick("Kart, seviye atlarken ilk kez karşına çıkınca açılır. Silah evrimleri CODEX sekmesinde.",
+                                          "A card unlocks the first time it is offered on level up. Weapon evolutions are in the CODEX tab.")) + "</size>",
+            32f);
+
+        foreach (UpgradeCardData.UpgradeType type in all)
+        {
+            System.Text.StringBuilder text = new System.Text.StringBuilder();
+
+            if (CardCatalog.IsDiscovered(type))
+            {
+                text.Append(CardCatalog.Name(type))
+                    .Append("<size=65%>")
+                    .Append(Dim("   " + Loc.Pick("görüldü ", "seen ") + CardCatalog.Seen(type) +
+                                "  ·  " + Loc.Pick("seçildi ", "picked ") + CardCatalog.Picked(type)))
+                    .Append("</size>\n<size=70%>")
+                    .Append(Dim(CardCatalog.Summary(type)))
+                    .Append("</size>");
+            }
+            else
+            {
+                text.Append(Dim("???")).Append("\n<size=70%>")
+                    .Append(Dim(Loc.Pick("Henüz karşılaşılmadı.", "Not encountered yet.")))
+                    .Append("</size>");
+            }
+
+            AddTextRow(text.ToString(), 32f);
+        }
+    }
+
     static WeaponEvolutions.Evolution FindEvolution(string codexId)
     {
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
@@ -498,16 +555,20 @@ public class ProfileUI : MonoBehaviour
         UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
 
         profileTab = UIBuilder.CreateButton(theme, window, "ProfileTab", Loc.Pick("PROFİL", "PROFILE"), true, out _);
-        UIBuilder.Place((RectTransform)profileTab.transform, new Vector2(0.5f, 1f), new Vector2(-330f, -195f), new Vector2(300f, 80f));
+        UIBuilder.Place((RectTransform)profileTab.transform, new Vector2(0.5f, 1f), new Vector2(-405f, -195f), new Vector2(260f, 80f));
         profileTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Profile); });
 
         pilotsTab = UIBuilder.CreateButton(theme, window, "PilotsTab", Loc.Pick("PİLOTLAR", "PILOTS"), false, out _);
-        UIBuilder.Place((RectTransform)pilotsTab.transform, new Vector2(0.5f, 1f), new Vector2(0f, -195f), new Vector2(300f, 80f));
+        UIBuilder.Place((RectTransform)pilotsTab.transform, new Vector2(0.5f, 1f), new Vector2(-135f, -195f), new Vector2(260f, 80f));
         pilotsTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Pilots); });
 
         codexTab = UIBuilder.CreateButton(theme, window, "CodexTab", "CODEX", false, out _);
-        UIBuilder.Place((RectTransform)codexTab.transform, new Vector2(0.5f, 1f), new Vector2(330f, -195f), new Vector2(300f, 80f));
+        UIBuilder.Place((RectTransform)codexTab.transform, new Vector2(0.5f, 1f), new Vector2(135f, -195f), new Vector2(260f, 80f));
         codexTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Codex); });
+
+        cardsTab = UIBuilder.CreateButton(theme, window, "CardsTab", Loc.Pick("KARTLAR", "CARDS"), false, out _);
+        UIBuilder.Place((RectTransform)cardsTab.transform, new Vector2(0.5f, 1f), new Vector2(405f, -195f), new Vector2(260f, 80f));
+        cardsTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Cards); });
 
         // Sekmelerin (195-275) altından başlar
         content = UIBuilder.CreateScrollList(window, new Vector2(60f, 40f), new Vector2(-60f, -290f));

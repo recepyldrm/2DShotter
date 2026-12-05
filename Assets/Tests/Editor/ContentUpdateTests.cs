@@ -93,6 +93,315 @@ public class ContentUpdateTests
             Assert.Greater(balance.pilotMasteryRuns[i], balance.pilotMasteryRuns[i - 1], "Ustalık eşikleri artan sırada olmalı");
     }
 
+    // ---------- Kalıcı geliştirmeler ----------
+
+    [Test]
+    public void PermanentUpgrades_UniqueIdsAndTranslated()
+    {
+        System.Collections.Generic.HashSet<string> ids = new System.Collections.Generic.HashSet<string>();
+
+        foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+        {
+            Assert.IsTrue(ids.Add(upgrade.id), "Tekrarlanan geliştirme: " + upgrade.id);
+            Assert.Greater(upgrade.maxLevel, 0);
+            Assert.Greater(upgrade.baseCost, 0);
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(upgrade.title), "İngilizcesi eksik: " + upgrade.title);
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(upgrade.bonusFormat), "İngilizcesi eksik: " + upgrade.bonusFormat);
+        }
+    }
+
+    [Test]
+    public void PermanentUpgrades_NewEffectsScaleWithLevel()
+    {
+        Assert.AreEqual(1f, PermanentUpgrades.DamageTakenMultiplier);
+        Assert.AreEqual(0, PermanentUpgrades.SecondChances);
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Armor.id, PermanentUpgrades.Armor.maxLevel);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.SecondChance.id, 1);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.PickupLuck.id, 2);
+
+        Assert.Less(PermanentUpgrades.DamageTakenMultiplier, 1f);
+        Assert.Greater(PermanentUpgrades.DamageTakenMultiplier, 0.5f, "Zırh hasarı yarıdan fazla kesmemeli");
+        Assert.AreEqual(1, PermanentUpgrades.SecondChances);
+        Assert.Greater(PermanentUpgrades.PickupChanceMultiplier, 1f);
+    }
+
+    // ---------- Seviye kartları ----------
+
+    [Test]
+    public void NewCards_StackAndRespectCaps()
+    {
+        PlayerStats stats = new UnityEngine.GameObject("TestStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                stats.UpgradeArmor(3f);
+                stats.UpgradeLifesteal(3f);
+                stats.UpgradeExecute(3f);
+            }
+
+            Assert.AreEqual(20, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.Armor));
+            Assert.GreaterOrEqual(stats.damageTakenMultiplier, 1f - PlayerStats.MaxArmor - 0.0001f, "Zırh sınırı aşılmamalı");
+            Assert.LessOrEqual(stats.lifestealChance, PlayerStats.MaxLifestealChance + 0.0001f);
+            Assert.LessOrEqual(stats.executeThreshold, PlayerStats.MaxExecuteThreshold + 0.0001f);
+
+            stats.UpgradeRegeneration(1f);
+            stats.UpgradeGoldRush(1f);
+            stats.UpgradeLuck(1f);
+            Assert.Greater(stats.regenPerTick, 0);
+            Assert.Greater(stats.runGoldMultiplier, 1f);
+            Assert.Greater(stats.pickupChanceMultiplier, 1f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void DamageCards_StackAndRespectCaps()
+    {
+        PlayerStats stats = new UnityEngine.GameObject("TestStats2").AddComponent<PlayerStats>();
+
+        try
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                stats.UpgradeBerserk(3f);
+                stats.UpgradeWounded(3f);
+                stats.UpgradeStun(3f);
+                stats.UpgradeComboMaster(3f);
+                stats.UpgradeShockwave(3f);
+            }
+
+            stats.AddRicochet();
+            stats.AddRicochet();
+
+            Assert.AreEqual(2, stats.ricochets);
+            Assert.LessOrEqual(stats.berserkBonus, PlayerStats.MaxBerserk + 0.0001f);
+            Assert.LessOrEqual(stats.woundedBonus, PlayerStats.MaxWoundedBonus + 0.0001f);
+            Assert.LessOrEqual(stats.stunChance, PlayerStats.MaxStunChance + 0.0001f);
+            Assert.LessOrEqual(stats.comboWindowBonus, 3f + 0.0001f);
+            Assert.GreaterOrEqual(stats.shockwaveInterval, 3f, "Şok dalgası aralığı 3 sn'nin altına inmemeli");
+            Assert.Greater(stats.shockwaveDamage, 0);
+            Assert.AreEqual(20, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.Shockwave));
+
+            // Oyun tarzı kartları
+            for (int i = 0; i < 20; i++)
+            {
+                stats.UpgradeFirstStrike(3f);
+                stats.UpgradeBloodlust(3f);
+                stats.UpgradeBarrier(3f);
+                stats.UpgradeCorpseExplosion(3f);
+                stats.UpgradeChillAura(3f);
+                stats.UpgradeBigBullets(3f);
+            }
+
+            Assert.LessOrEqual(stats.firstStrikeBonus, PlayerStats.MaxFirstStrike + 0.0001f);
+            Assert.LessOrEqual(stats.bloodlustPerKill, 0.06f + 0.0001f);
+            Assert.GreaterOrEqual(stats.barrierCooldown, 8f, "Bariyer 8 sn'den sık dolmamalı");
+            Assert.LessOrEqual(stats.corpseChance, PlayerStats.MaxCorpseChance + 0.0001f);
+            Assert.LessOrEqual(stats.chillSlow, PlayerStats.MaxChillSlow + 0.0001f);
+            Assert.LessOrEqual(stats.bulletSizeMultiplier, PlayerStats.MaxBulletSize + 0.0001f);
+
+            // Taktik kartları
+            for (int i = 0; i < 20; i++)
+            {
+                stats.UpgradeDoubleTap(3f);
+                stats.UpgradeWisdom(3f);
+                stats.UpgradeVulnerability(3f);
+                stats.UpgradeThunder(3f);
+                stats.UpgradeLongShot(3f);
+                stats.UpgradePointBlank(3f);
+            }
+
+            Assert.LessOrEqual(stats.doubleTapChance, PlayerStats.MaxDoubleTap + 0.0001f);
+            Assert.LessOrEqual(stats.wisdomBonus, PlayerStats.MaxWisdom + 0.0001f);
+            Assert.LessOrEqual(stats.vulnerabilityBonus, PlayerStats.MaxVulnerability + 0.0001f);
+            Assert.GreaterOrEqual(stats.thunderInterval, 4f, "Yıldırım 4 sn'den sık düşmemeli");
+            Assert.LessOrEqual(stats.longShotBonus, PlayerStats.MaxLongShot + 0.0001f);
+            Assert.LessOrEqual(stats.pointBlankBonus, PlayerStats.MaxPointBlank + 0.0001f);
+            Assert.Less(PlayerStats.PointBlankDistance, PlayerStats.LongShotDistance, "Yakın ve uzak menzil çakışmamalı");
+
+            // Bariyer bir vuruşu emer, sonra boşalır
+            Assert.IsTrue(stats.ConsumeBarrier());
+            Assert.IsFalse(stats.ConsumeBarrier());
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void NewCards_NamesTranslated()
+    {
+        foreach (string name in new[] { "YENİLENME", "CAN EMİCİ", "ZIRH", "ALTIN AKINI", "ŞANS", "İNFAZ",
+                                         "SEKME", "ÖFKE", "YARALI AV", "ŞOK DALGASI", "SERSEMLETME", "KOMBO USTASI",
+                                         "İLK DARBE", "KAN COŞKUSU", "BARİYER", "PATLAYAN CESET", "BUZ AURASI", "İRİ MERMİ",
+                                         "ÇİFT ATIŞ", "BİLGELİK", "KIRILGANLIK", "GÖK GÜRÜLTÜSÜ", "UZAK ATIŞ", "YAKIN ATIŞ" })
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(name), "İngilizcesi eksik: " + name);
+    }
+
+    // ---------- Silahlar, özel düşmanlar, kombo ----------
+
+    [Test]
+    public void NewWeapons_TranslatedAndPriced()
+    {
+        foreach (WeaponCatalog.Weapon weapon in new[] { WeaponCatalog.DualPistols, WeaponCatalog.PlasmaCannon })
+        {
+            CollectionAssert.Contains(WeaponCatalog.All, weapon);
+            Assert.Greater(weapon.price, 0);
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(weapon.title), "İngilizcesi eksik: " + weapon.title);
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(weapon.description), "İngilizcesi eksik: " + weapon.title);
+        }
+    }
+
+    [Test]
+    public void NewVariants_HaveCodexEntries()
+    {
+        Assert.AreEqual(5, EnemyVariant.IntroIds.Length);
+
+        foreach (string id in EnemyVariant.IntroIds)
+            Assert.IsNotNull(Codex.Find(id), "Codex kaydı eksik: " + id);
+    }
+
+    [Test]
+    public void Combo_IsNeutralOutsideRuns()
+    {
+        Assert.AreEqual(1f, ComboSystem.ScoreMultiplier);
+        ComboSystem.RegisterKill(); // sahne yokken bir şey yapmamalı
+        Assert.AreEqual(0, ComboSystem.Current);
+    }
+
+    // ---------- Kart simgeleri, koleksiyon ----------
+
+    [Test]
+    public void CardIcons_ExistForAllRuntimeCards()
+    {
+        foreach (UpgradeCardData.UpgradeType type in CardCatalog.Collectible)
+        {
+            // Varlıktan gelen 11 kartın kendi görseli var; kodla eklenenlerin simgesi olmalı
+            if ((int)type < (int)UpgradeCardData.UpgradeType.ShieldBreaker)
+                continue;
+
+            if (type == UpgradeCardData.UpgradeType.ShieldBreaker ||
+                type == UpgradeCardData.UpgradeType.SplitStopper ||
+                type == UpgradeCardData.UpgradeType.BossHunter)
+                continue;
+
+            Assert.IsNotNull(CardIcons.For(type), "Simge eksik: " + type);
+        }
+    }
+
+    [Test]
+    public void CardCatalog_NamesAndSummariesForEveryCard()
+    {
+        foreach (UpgradeCardData.UpgradeType type in CardCatalog.Collectible)
+        {
+            Assert.AreNotEqual(type.ToString(), CardCatalog.Name(type), "Ad eksik: " + type);
+            Assert.IsFalse(string.IsNullOrEmpty(CardCatalog.Summary(type)), "Açıklama eksik: " + type);
+        }
+    }
+
+    [Test]
+    public void CardCatalog_RecordsSeenAndPicked()
+    {
+        UpgradeCardData.UpgradeType type = UpgradeCardData.UpgradeType.Barrier;
+        Assert.IsFalse(CardCatalog.IsDiscovered(type));
+
+        CardCatalog.RecordSeen(type);
+        CardCatalog.RecordSeen(type);
+        CardCatalog.RecordPicked(type);
+
+        Assert.IsTrue(CardCatalog.IsDiscovered(type));
+        Assert.AreEqual(2, CardCatalog.Seen(type));
+        Assert.AreEqual(1, CardCatalog.Picked(type));
+
+        // Evrimler koleksiyona girmez
+        CardCatalog.RecordSeen(UpgradeCardData.UpgradeType.EvoNapalm);
+        Assert.AreEqual(0, CardCatalog.Seen(UpgradeCardData.UpgradeType.EvoNapalm));
+    }
+
+    // ---------- Seviye atlama ----------
+
+    [Test]
+    public void LevelCurve_GrowsAndIsNotTrivial()
+    {
+        GameBalance balance = GameBalance.I;
+
+        // Tek düşman (20 TP) 2. seviyeye yetmemeli
+        Assert.Greater(balance.XpForLevel(1), 20);
+
+        for (int level = 1; level < 40; level++)
+            Assert.Greater(balance.XpForLevel(level + 1), balance.XpForLevel(level), "Gereken tecrübe her seviyede artmalı");
+
+        // 10. seviyeye ulaşmak en az ~50 düşman (ort. 26 TP) sürmeli
+        int total = 0;
+        for (int level = 1; level < 10; level++)
+            total += balance.XpForLevel(level);
+        Assert.Greater(total, 50 * 26);
+    }
+
+    // ---------- Uyarlanabilir zorluk ----------
+
+    [Test]
+    public void Adaptive_IsNeutralWhenNotRunning()
+    {
+        // Oyun sahnesi dışında (menü, testler) hiçbir şeyi değiştirmemeli.
+        Assert.IsFalse(AdaptiveDifficulty.Active);
+        Assert.AreEqual(1f, AdaptiveDifficulty.EnemyHealthMultiplier);
+        Assert.AreEqual(1f, AdaptiveDifficulty.EnemyDamageMultiplier);
+        Assert.AreEqual(1f, AdaptiveDifficulty.SpawnRateMultiplier);
+        Assert.AreEqual(1f, AdaptiveDifficulty.RewardMultiplier);
+    }
+
+    [Test]
+    public void Adaptive_BalanceLimitsAreSane()
+    {
+        GameBalance balance = GameBalance.I;
+        Assert.GreaterOrEqual(balance.adaptiveMaxIntensity, 1f);
+        Assert.Greater(balance.adaptiveStep, 0f);
+        Assert.Less(balance.adaptiveStrugglingBelow, balance.adaptiveHealthyAbove);
+        Assert.Less(balance.adaptiveLowDamage, balance.adaptiveHighDamage);
+    }
+
+    [Test]
+    public void Adaptive_KillPaceClassification()
+    {
+        GameBalance balance = GameBalance.I;
+        int enough = balance.adaptiveMinKillSamples;
+
+        Assert.AreEqual(AdaptiveDifficulty.KillPace.Unknown, AdaptiveDifficulty.ClassifyKillPace(0.3f, enough - 1), "Az öldürmeyle karar verilmemeli");
+        Assert.AreEqual(AdaptiveDifficulty.KillPace.VeryFast, AdaptiveDifficulty.ClassifyKillPace(balance.adaptiveVeryFastKillSeconds * 0.5f, enough));
+        Assert.AreEqual(AdaptiveDifficulty.KillPace.Fast, AdaptiveDifficulty.ClassifyKillPace((balance.adaptiveVeryFastKillSeconds + balance.adaptiveFastKillSeconds) * 0.5f, enough));
+        Assert.AreEqual(AdaptiveDifficulty.KillPace.Normal, AdaptiveDifficulty.ClassifyKillPace(balance.adaptiveFastKillSeconds * 2f, enough));
+        Assert.Less(balance.adaptiveVeryFastKillSeconds, balance.adaptiveFastKillSeconds);
+    }
+
+    [Test]
+    public void PlayerSkill_EasyRunsRaiseStart_EarlyDeathLowersIt()
+    {
+        GameBalance balance = GameBalance.I;
+
+        // Kolay geçen oyun: zorluk tavana yakın çıktı, yüksek seviyede öldü
+        float afterEasy = PlayerSkill.NextStart(1f, 1.6f, 25, true);
+        Assert.Greater(afterEasy, 1f);
+
+        // Art arda kolay oyunlar birikir ama sınırı aşmaz
+        float start = 1f;
+        for (int i = 0; i < 20; i++)
+            start = PlayerSkill.NextStart(start, balance.adaptiveMaxIntensity, 30, true);
+        Assert.LessOrEqual(start, Mathf.Min(balance.skillMaxStart, balance.adaptiveMaxIntensity) + 0.0001f);
+
+        // Erken ölüm başlangıcı düşürür, 1'in altına indirmez
+        float afterEarlyDeath = PlayerSkill.NextStart(1.3f, 1.3f, 2, true);
+        Assert.Less(afterEarlyDeath, 1.3f);
+        Assert.GreaterOrEqual(PlayerSkill.NextStart(1f, 1f, 1, true), 1f);
+    }
+
     // ---------- Evrimler ----------
 
     [Test]

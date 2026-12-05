@@ -34,6 +34,8 @@ public class LevelSystem : MonoBehaviour
 
     void Start()
     {
+        // Gereken tecrübe denge ayarlarından (sahnedeki eski değer yerine)
+        xpNeeded = GameBalance.I.XpForLevel(currentLevel);
         UpdateUI();
     }
 
@@ -80,9 +82,8 @@ public class LevelSystem : MonoBehaviour
         // Her 10 seviyede yeni bölüm: arka plan rengi değişir
         StageThemes.NotifyLevelUp(currentLevel);
 
-        xpNeeded = Mathf.RoundToInt(
-            xpNeeded * xpMultiplier
-        );
+        // Sonraki seviye için gereken tecrübe (Tools > Denge Ayarları > Seviye atlama)
+        xpNeeded = GameBalance.I.XpForLevel(currentLevel);
 
         GameLog.Log(
             "LEVEL UP! Yeni Level: " +

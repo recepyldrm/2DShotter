@@ -41,6 +41,14 @@ public class WeaponController : MonoBehaviour
         {
             Shoot();
 
+            // ÇİFT ATIŞ kartı: kısa bir aradan sonra ikinci atış
+            if (PlayerStats.Instance != null &&
+                PlayerStats.Instance.doubleTapChance > 0f &&
+                Random.value < PlayerStats.Instance.doubleTapChance)
+            {
+                Invoke(nameof(Shoot), 0.08f);
+            }
+
             float finalFireRate = fireRate * weapon.fireIntervalMultiplier / levelFireRateBonus;
 
             if (PlayerStats.Instance != null)
@@ -50,6 +58,10 @@ public class WeaponController : MonoBehaviour
 
             // ÇILGINLIK eşyası
             finalFireRate /= Pickups.FireRateMultiplier;
+
+            // KAN COŞKUSU kartı (öldürdükçe birikir)
+            if (PlayerStats.Instance != null)
+                finalFireRate /= PlayerStats.Instance.BloodlustMultiplier;
 
             fireTimer = Mathf.Max(finalFireRate, 0.03f);
         }

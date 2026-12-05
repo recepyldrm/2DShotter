@@ -17,6 +17,7 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI fpsText;
     private TextMeshProUGUI shakeText;
     private TextMeshProUGUI damageNumbersText;
+    private TextMeshProUGUI adaptiveText;
     private TextMeshProUGUI languageText;
 
     public System.Action OnClosed;
@@ -68,6 +69,7 @@ public class SettingsUI : MonoBehaviour
         fpsText.text = GraphicsQuality.FpsLabel(GraphicsQuality.FpsSetting);
         shakeText.text = Loc.T(GraphicsQuality.ScreenShake ? "AÇIK" : "KAPALI");
         damageNumbersText.text = Loc.T(GraphicsQuality.DamageNumbers ? "AÇIK" : "KAPALI");
+        adaptiveText.text = Loc.T(AdaptiveDifficulty.Enabled ? "AÇIK" : "KAPALI");
         if (languageText != null)
             languageText.text = Loc.LanguageName(Loc.Current);
     }
@@ -145,6 +147,22 @@ public class SettingsUI : MonoBehaviour
             theme.greyLight
         );
         hint.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+
+        adaptiveText = CreateToggleButton(CreateRow(content, Loc.Pick("OTOMATİK ZORLUK", "ADAPTIVE DIFFICULTY")), () =>
+        {
+            AdaptiveDifficulty.Enabled = !AdaptiveDifficulty.Enabled;
+        });
+
+        TextMeshProUGUI adaptiveHint = UIBuilder.CreateText(
+            theme,
+            content,
+            Loc.Pick("Oyun çok kolay giderse düşmanlar güçlenir, sonraki oyunlar da daha zor başlar (altın ve skor da artar). Meydan okumalarda kapalıdır.",
+                     "If runs get too easy, enemies grow stronger and next runs start harder (gold and score rise too). Off in challenges."),
+            24f,
+            TextAlignmentOptions.TopRight,
+            theme.greyLight
+        );
+        adaptiveHint.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
 
         fpsText = CreateToggleButton(CreateRow(content, Loc.Pick("KARE HIZI", "FRAME RATE")), () =>
         {

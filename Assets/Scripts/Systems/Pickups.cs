@@ -24,8 +24,9 @@ public static class Pickups
 
     public static float BombRadius => B.bombRadius;
     public static float BombBossDamageFraction => B.bombBossDamageFraction;
-    public static float ShieldSeconds => B.shieldSeconds;
-    public static float FrenzySeconds => B.frenzySeconds;
+    // UZUN ETKİ kalıcı geliştirmesiyle uzar
+    public static float ShieldSeconds => B.shieldSeconds * PermanentUpgrades.PickupDurationMultiplier;
+    public static float FrenzySeconds => B.frenzySeconds * PermanentUpgrades.PickupDurationMultiplier;
     public static float FrenzyFireRateMultiplier => Mathf.Max(1f, B.frenzyFireRateMultiplier);
     public static float HealFraction => B.healFraction;
 
@@ -79,7 +80,9 @@ public static class Pickups
     // EnemyHealth her normal öldürmede çağırır.
     public static void TryDropFromKill(Vector3 position)
     {
-        float chance = GameModes.Is(GameModes.Mode.Horde) ? HordeDropChance : DropChance;
+        float chance = (GameModes.Is(GameModes.Mode.Horde) ? HordeDropChance : DropChance) *
+                       PermanentUpgrades.PickupChanceMultiplier *
+                       (PlayerStats.Instance != null ? PlayerStats.Instance.pickupChanceMultiplier : 1f);
 
         if (Random.value >= chance || Pickup.ActiveCount >= MaxActive)
             return;

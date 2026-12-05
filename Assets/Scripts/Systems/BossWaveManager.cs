@@ -53,10 +53,11 @@ public class BossWaveManager : MonoBehaviour
         Guardian,
         Smasher,
         Broodmother,
-        Regenerator
+        Regenerator,
+        Teleporter
     }
 
-    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN" };
+    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN" };
 
     public static readonly string[] ArchetypeIntros =
     {
@@ -65,7 +66,8 @@ public class BossWaveManager : MonoBehaviour
         "Belirli aralıklarla mavi bir kalkan açar. Kalkan kısa sürede kendiliğinden kalkar; yanma hasarı kalkanı deler.",
         "Durup yere vurmaya hazırlanır. Hazırlık sırasında ona yeterince hasar verirsen sersemler; veremezsen ağır bir şok dalgası gelir!",
         "Durmadan bölünen düşmanlar doğurur. Çocuklarına boğulmadan önce onu indir; patlayıcı mermiler çok işe yarar.",
-        "Sürekli kendini iyileştirir. Yanarken iyileşemez: yakıcı mermi ya da yakıcı drone kullan!"
+        "Sürekli kendini iyileştirir. Yanarken iyileşemez: yakıcı mermi ya da yakıcı drone kullan!",
+        "Kaybolup yanında belirir; kırmızı halka yanıp sönerken ona yeterince hasar verirsen sersemler, veremezsen şok dalgası sana ulaşır!"
     };
 
     private static readonly Color[] ArchetypeColors =
@@ -75,14 +77,15 @@ public class BossWaveManager : MonoBehaviour
         new Color(0.55f, 0.8f, 1f, 1f),
         new Color(0.85f, 0.4f, 1f, 1f),
         new Color(0.55f, 0.95f, 0.45f, 1f),
-        new Color(0.4f, 1f, 0.75f, 1f)
+        new Color(0.4f, 1f, 0.75f, 1f),
+        new Color(0.45f, 0.55f, 1f, 1f)
     };
 
     private Archetype archetype;
     private EnemyVariant bossVariant;
     private int healthAtSlamStart;
 
-    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator" };
+    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter" };
 
     private static readonly string[] BossNames =
     {
@@ -412,9 +415,185 @@ public class BossWaveManager : MonoBehaviour
                     // İyileşme Update'te sürer; yetenek olarak nişancı çağırır ve hücum eder.
                     yield return primary ? SummonGunners(spawner) : Charge();
                     break;
+
+                case Archetype.Teleporter:
+                    yield return primary ? Teleport() : SummonMinions(spawner);
+                    break;
             }
 
             step++;
+        }
+    }
+
+    // ==================================
+    // IŞINLANAN: KAYBOLUP OYUNCUNUN YANINDA BELİRİR
+    // ==================================
+
+    private const float TeleportFade = 0.45f;
+    private const float TeleportMinDistance = 3.2f;
+    private const float TeleportMaxDistance = 4.6f;
+    private const float TeleportWarning = 1.1f;
+    private const float TeleportBlastRadius = 2.2f;
+    private const float TeleportDamageMultiplier = 1.2f;
+    private const float TeleportInterruptRatio = 0.05f; // uyarıda canının bu kadarı hasar alırsa sersemler
+
+    IEnumerator Teleport()
+    {
+        Color color = ArchetypeColors[(int)Archetype.Teleporter];
+        SpriteRenderer[] renderers = boss.GetComponentsInChildren<SpriteRenderer>();
+        Color[] originals = new Color[renderers.Length];
+
+        for (int i = 0; i < renderers.Length; i++)
+            originals[i] = renderers[i].color;
+
+        Collider2D[] colliders = boss.GetComponentsInChildren<Collider2D>();
+
+        // Gövde merkezinin konuma göre kayması (çarpışma kutusu kapanmadan önce ölçülür)
+        Vector3 bodyOffset = GetBossCenter() - boss.transform.position;
+
+        // Kaybol (bu sırada vurulamaz ve yürümez)
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(0f);
+
+        ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.6f, Color.white, color);
+        yield return FadeBoss(renderers, originals, 1f, 0f);
+
+        if (boss == null)
+            yield break;
+
+        foreach (Collider2D collider in colliders)
+            if (collider != null) collider.enabled = false;
+
+        // Oyuncunun çevresinde, ekranın içinde bir nokta
+        Transform player = FindPlayer();
+        Vector3 target = boss.transform.position;
+
+        if (player != null)
+        {
+            Camera cam = Camera.main;
+
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(TeleportMinDistance, TeleportMaxDistance);
+                Vector3 candidate = player.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * distance;
+                target = candidate;
+
+                if (cam == null)
+                    break;
+
+                Vector3 viewport = cam.WorldToViewportPoint(candidate);
+                if (viewport.x > 0.08f && viewport.x < 0.92f && viewport.y > 0.12f && viewport.y < 0.88f)
+                    break;
+            }
+        }
+
+        // Yeni yerde belir (artık vurulabilir)
+        boss.transform.position = target - bodyOffset;
+        yield return FadeBoss(renderers, originals, 0f, 1f);
+
+        if (boss == null)
+            yield break;
+
+        foreach (Collider2D collider in colliders)
+            if (collider != null) collider.enabled = true;
+
+        // Uyarı: kırmızı halka yanıp söner. Bu sırada boss'a canının bir kısmı
+        // kadar hasar verilirse ışınlanma bozulur ve sersemler; verilemezse
+        // şok dalgası oyuncuya ulaşır (oyuncu yerinden kaçamadığı için).
+        int healthAtStart = boss.GetCurrentHealth();
+        int needed = Mathf.Max(1, Mathf.RoundToInt(boss.GetMaxHealth() * TeleportInterruptRatio));
+        PlaySound(audio => audio.PlayEliteWarning());
+
+        float elapsed = 0f;
+        float nextPulse = 0f;
+        bool interrupted = false;
+
+        while (elapsed < TeleportWarning)
+        {
+            if (boss == null)
+                yield break;
+
+            if (elapsed >= nextPulse)
+            {
+                ExplosionBlast.Play(target, TeleportBlastRadius, new Color(1f, 0.6f, 0.6f, 1f), new Color(0.9f, 0.1f, 0.1f, 1f));
+                nextPulse += 0.35f;
+            }
+
+            if (healthAtStart - boss.GetCurrentHealth() >= needed)
+            {
+                interrupted = true;
+                break;
+            }
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (boss == null)
+            yield break;
+
+        if (interrupted)
+        {
+            ShowBanner(Loc.T("SERSEMLEDİ!"), 1.5f);
+            RunStats.RegisterBossStun();
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.5f, Color.white, color);
+            PlaySound(audio => audio.PlayShieldBreak());
+            Haptics.Medium();
+
+            yield return new WaitForSeconds(StunDuration);
+        }
+        else
+        {
+            // Şok dalgası oyuncuya ulaşır
+            ExplosionBlast.Play(target, TeleportBlastRadius * 1.6f, Color.white, color);
+            PlaySound(audio => audio.PlayExplosion());
+            Shake(0.3f, 0.4f);
+            Haptics.Heavy();
+
+            if (player != null)
+            {
+                ExplosionBlast.Play(player.position, 1.2f, Color.white, color);
+
+                PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+                if (playerHealth != null)
+                    playerHealth.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * TeleportDamageMultiplier)));
+            }
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
+    }
+
+    IEnumerator FadeBoss(SpriteRenderer[] renderers, Color[] originals, float from, float to)
+    {
+        float elapsed = 0f;
+
+        while (elapsed < TeleportFade)
+        {
+            if (boss == null)
+                yield break;
+
+            elapsed += Time.deltaTime;
+            float alpha = Mathf.Lerp(from, to, elapsed / TeleportFade);
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] == null) continue;
+                Color c = originals[i];
+                c.a *= alpha;
+                renderers[i].color = c;
+            }
+
+            yield return null;
+        }
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            Color c = originals[i];
+            c.a *= to;
+            renderers[i].color = c;
         }
     }
 

@@ -33,7 +33,45 @@ public class UpgradeCardData : ScriptableObject
         EvoRailgun,
         EvoArmorPiercer,
         EvoExecutioner,
-        EvoClusterBomb
+        EvoClusterBomb,
+
+        // Hayatta kalma ve ganimet kartları (kodla oluşturulur)
+        Regeneration,
+        Lifesteal,
+        Armor,
+        GoldRush,
+        Luck,
+        Execute,
+
+        // Hasar ve oynanış kartları (kodla oluşturulur)
+        Ricochet,
+        Berserk,
+        WoundedHunter,
+        Shockwave,
+        Stun,
+        ComboMaster,
+
+        // Oyun tarzı kartları (kodla oluşturulur)
+        FirstStrike,
+        Bloodlust,
+        Barrier,
+        CorpseExplosion,
+        ChillAura,
+        BigBullets,
+
+        // Taktik kartları (kodla oluşturulur)
+        DoubleTap,
+        Wisdom,
+        Vulnerability,
+        Thunder,
+        LongShot,
+        PointBlank,
+
+        // Sinerji evrimleri (yeni kart ikilileri)
+        EvoThunderBounce,
+        EvoPolarStorm,
+        EvoApocalypse,
+        EvoBulletFeast
     }
 
     public enum Rarity

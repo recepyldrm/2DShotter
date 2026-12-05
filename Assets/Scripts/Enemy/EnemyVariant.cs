@@ -13,7 +13,9 @@ public class EnemyVariant : MonoBehaviour
         Ranged,
         Shielded,
         Splitter,
-        SplitChild
+        SplitChild,
+        Healer,   // etrafındaki düşmanları iyileştirir
+        Dasher    // ara ara oyuncuya hızla atılır
     }
 
     // ==================================
@@ -29,6 +31,26 @@ public class EnemyVariant : MonoBehaviour
 
     private const int SplitterUnlockLevel = 7;
     private const float SplitterChance = 0.12f;
+
+    private const int DasherUnlockLevel = 6;
+    private const float DasherChance = 0.1f;
+
+    private const int HealerUnlockLevel = 9;
+    private const float HealerChance = 0.06f;
+
+    // Şifacı
+    private const float HealInterval = 3f;
+    private const float HealRadius = 3.5f;
+    private const float HealFraction = 0.1f;
+    private const float HealerHealthMultiplier = 0.9f;
+
+    // Atılgan
+    private const float DashIntervalMin = 3.5f;
+    private const float DashIntervalMax = 5.5f;
+    private const float DashTelegraph = 0.4f;
+    private const float DashDuration = 0.45f;
+    private const float DashSpeedMultiplier = 3.2f;
+    private const float DasherHealthMultiplier = 0.85f;
 
     // Nişancı
     private const float RangedStopDistance = 6.5f;
@@ -49,6 +71,8 @@ public class EnemyVariant : MonoBehaviour
 
     private static readonly Color RangedGlow = new Color(1f, 0.25f, 0.2f, 0.55f);
     private static readonly Color SplitterGlow = new Color(0.75f, 0.35f, 1f, 0.55f);
+    private static readonly Color HealerGlow = new Color(0.35f, 1f, 0.5f, 0.55f);
+    private static readonly Color DasherGlow = new Color(1f, 0.8f, 0.2f, 0.55f);
     private static readonly Color ShieldColor = new Color(0.55f, 0.8f, 1f, 0.75f);
 
     // ==================================
@@ -68,6 +92,8 @@ public class EnemyVariant : MonoBehaviour
                 case Kind.Ranged: return RangedHealthMultiplier;
                 case Kind.Splitter: return SplitterHealthMultiplier;
                 case Kind.SplitChild: return ChildHealthMultiplier;
+                case Kind.Healer: return HealerHealthMultiplier;
+                case Kind.Dasher: return DasherHealthMultiplier;
                 default: return 1f;
             }
         }
@@ -81,6 +107,7 @@ public class EnemyVariant : MonoBehaviour
             {
                 case Kind.Shielded: return ShieldedSpeedMultiplier;
                 case Kind.SplitChild: return ChildSpeedMultiplier;
+                case Kind.Dasher: return 1.1f;
                 default: return 1f;
             }
         }
@@ -96,6 +123,8 @@ public class EnemyVariant : MonoBehaviour
                 case Kind.Shielded: return 1.5f;
                 case Kind.Splitter: return 1.2f;
                 case Kind.SplitChild: return ChildRewardMultiplier;
+                case Kind.Healer: return 1.6f;
+                case Kind.Dasher: return 1.3f;
                 default: return 1f;
             }
         }
@@ -119,6 +148,12 @@ public class EnemyVariant : MonoBehaviour
     private float shieldFlashTimer;
 
     private float fireTimer;
+
+    // Şifacı / Atılgan zamanlayıcıları
+    private float healTimer;
+    private float dashTimer;
+    private int dashState; // 0 bekliyor, 1 hazırlanıyor, 2 atılıyor
+    private static readonly System.Collections.Generic.List<Collider2D> healBuffer = new System.Collections.Generic.List<Collider2D>();
 
     // Boss kalkanı: süre dolunca kendiliğinden kalkar (0 = süresiz)
     private float temporaryShieldTimer;
@@ -157,9 +192,14 @@ public class EnemyVariant : MonoBehaviour
 
     void ResetVariant()
     {
+        // Atılırken havuza dönerse hızı normale dönsün
+        if (CurrentKind == Kind.Dasher && movement != null)
+            movement.SetChargeMultiplier(1f);
+
         CurrentKind = Kind.None;
         shieldHealth = 0;
         temporaryShieldTimer = 0f;
+        dashState = 0;
 
         if (scaleCaptured)
         {
@@ -178,6 +218,18 @@ public class EnemyVariant : MonoBehaviour
     public static Kind Roll(int level)
     {
         float roll = Random.value;
+
+        if (level >= HealerUnlockLevel)
+        {
+            if (roll < HealerChance) return Kind.Healer;
+            roll -= HealerChance;
+        }
+
+        if (level >= DasherUnlockLevel)
+        {
+            if (roll < DasherChance) return Kind.Dasher;
+            roll -= DasherChance;
+        }
 
         if (level >= SplitterUnlockLevel)
         {
@@ -243,6 +295,17 @@ public class EnemyVariant : MonoBehaviour
                 ShowGlow(SplitterGlow);
                 break;
 
+            case Kind.Healer:
+                ShowGlow(HealerGlow);
+                healTimer = HealInterval * Random.Range(0.5f, 1f);
+                break;
+
+            case Kind.Dasher:
+                ShowGlow(DasherGlow);
+                dashTimer = Random.Range(DashIntervalMin, DashIntervalMax);
+                dashState = 0;
+                break;
+
             case Kind.Shielded:
                 shieldMaxHealth = health != null
                     ? Mathf.Max(1, Mathf.RoundToInt(health.GetMaxHealth() * ShieldHealthRatio))
@@ -280,6 +343,28 @@ public class EnemyVariant : MonoBehaviour
                 );
                 break;
 
+            case Kind.Healer:
+                EnemyIntroUI.ShowOnce(
+                    IntroIds[3],
+                    Loc.Pick("ŞİFACI", "HEALER"),
+                    Loc.Pick("Yeşil haleli düşmanlar birkaç saniyede bir etrafındaki düşmanları iyileştirir. Önce onu indir!",
+                             "Green-glowing enemies heal nearby enemies every few seconds. Take it down first!"),
+                    HealerGlow,
+                    transform
+                );
+                break;
+
+            case Kind.Dasher:
+                EnemyIntroUI.ShowOnce(
+                    IntroIds[4],
+                    Loc.Pick("ATILGAN", "DASHER"),
+                    Loc.Pick("Sarı haleli düşmanlar parlayıp hazırlandıktan sonra sana hızla atılır. Parladığını görünce hedef al.",
+                             "Yellow-glowing enemies flash, then dash at you at high speed. Target them when they flash."),
+                    DasherGlow,
+                    transform
+                );
+                break;
+
             case Kind.Splitter:
                 EnemyIntroUI.ShowOnce(
                     IntroIds[2],
@@ -292,7 +377,7 @@ public class EnemyVariant : MonoBehaviour
         }
     }
 
-    public static readonly string[] IntroIds = { "variant_ranged", "variant_shielded", "variant_splitter" };
+    public static readonly string[] IntroIds = { "variant_ranged", "variant_shielded", "variant_splitter", "variant_healer", "variant_dasher" };
 
     // ==================================
     // GÖRSELLER
@@ -507,6 +592,11 @@ public class EnemyVariant : MonoBehaviour
             glow.color = Color.Lerp(glow.color, RangedGlow, Time.deltaTime * 6f);
         }
 
+        if (CurrentKind == Kind.Healer)
+            TickHealer();
+        else if (CurrentKind == Kind.Dasher)
+            TickDasher();
+
         // Süreli kalkan bitti: sessizce kaybolur.
         if (temporaryShieldTimer > 0f)
         {
@@ -527,6 +617,96 @@ public class EnemyVariant : MonoBehaviour
             Color color = shieldFlashTimer > 0f ? Color.white : ShieldColor;
             color.a = Mathf.Lerp(0.35f, ShieldColor.a, strength);
             shield.color = color;
+        }
+    }
+
+    // ==================================
+    // ŞİFACI
+    // ==================================
+
+    void TickHealer()
+    {
+        if (health != null && health.IsDead())
+            return;
+
+        healTimer -= Time.deltaTime;
+
+        if (healTimer > 0f)
+            return;
+
+        healTimer = HealInterval;
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(transform.position, HealRadius, filter, healBuffer);
+
+        int healed = 0;
+        System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
+
+        foreach (Collider2D hit in healBuffer)
+        {
+            EnemyHealth target = hit.GetComponentInParent<EnemyHealth>();
+
+            // Kendini ve bossları iyileştirmez
+            if (target == null || target == health || target.IsBoss || !done.Add(target))
+                continue;
+
+            if (target.HealFraction(HealFraction) > 0)
+                healed++;
+        }
+
+        if (healed > 0)
+        {
+            ExplosionBlast.Play(transform.position, HealRadius * 0.6f, new Color(0.7f, 1f, 0.75f, 1f), HealerGlow);
+        }
+    }
+
+    // ==================================
+    // ATILGAN
+    // ==================================
+
+    void TickDasher()
+    {
+        if (movement == null || (health != null && health.IsDead()))
+            return;
+
+        dashTimer -= Time.deltaTime;
+
+        switch (dashState)
+        {
+            case 0:
+                if (dashTimer <= 0f)
+                {
+                    // Hazırlık: durup parlar
+                    dashState = 1;
+                    dashTimer = DashTelegraph;
+                    movement.SetChargeMultiplier(0.2f);
+                }
+                break;
+
+            case 1:
+                if (glow != null)
+                    glow.color = Color.Lerp(DasherGlow, Color.white, Mathf.PingPong(Time.time * 10f, 1f));
+
+                if (dashTimer <= 0f)
+                {
+                    dashState = 2;
+                    dashTimer = DashDuration;
+                    movement.SetChargeMultiplier(DashSpeedMultiplier);
+                }
+                break;
+
+            default:
+                if (dashTimer <= 0f)
+                {
+                    dashState = 0;
+                    dashTimer = Random.Range(DashIntervalMin, DashIntervalMax);
+                    movement.SetChargeMultiplier(1f);
+
+                    if (glow != null)
+                        glow.color = DasherGlow;
+                }
+                break;
         }
     }
 

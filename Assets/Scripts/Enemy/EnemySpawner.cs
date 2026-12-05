@@ -204,7 +204,7 @@ public class EnemySpawner : MonoBehaviour
         // Kuşatma: düşman akını oyun süresiyle hızlanır.
         if (GameModes.Is(GameModes.Mode.Horde))
         {
-            float hordeInterval = GameModes.HordeSpawnInterval(Time.timeSinceLevelLoad);
+            float hordeInterval = GameModes.HordeSpawnInterval(Time.timeSinceLevelLoad) / AdaptiveDifficulty.SpawnRateMultiplier;
 
             if (BossWaveManager.IsBossActive)
                 hordeInterval *= bossSpawnIntervalMultiplier;
@@ -227,6 +227,9 @@ public class EnemySpawner : MonoBehaviour
             minimumSpawnInterval,
             finalInterval
         );
+
+        // Uyarlanabilir zorluk: oyun kolaysa düşmanlar daha sık gelir
+        finalInterval /= AdaptiveDifficulty.SpawnRateMultiplier;
 
         // Boss sahadayken normal düşmanlar daha seyrek gelir.
         if (BossWaveManager.IsBossActive)

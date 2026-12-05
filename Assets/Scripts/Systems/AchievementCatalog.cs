@@ -83,6 +83,10 @@ public static class AchievementCatalog
         new Achievement("evo_1", "EVRİM", "İlk silah evrimini yap", CareerStats.EvolutionsMade, 1, 300),
         new Achievement("evo_10", "SİLAH USTASI", "Toplam 10 silah evrimi yap", CareerStats.EvolutionsMade, 10, 1000),
 
+        // Kombo
+        new Achievement("combo_25", "SERİ KATİL", "Tek komboda 25 düşman öldür", CareerStats.BestCombo, 25, 300),
+        new Achievement("combo_100", "DURDURULAMAZ SERİ", "Tek komboda 100 düşman öldür", CareerStats.BestCombo, 100, 1200),
+
         // Hesap ve Codex
         new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
         new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),

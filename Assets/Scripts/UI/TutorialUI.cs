@@ -33,7 +33,7 @@ public class TutorialUI : MonoBehaviour
         ),
         new Page(
             "SEVİYE KARTLARI",
-            "Düşman öldürerek tecrübe puanı kazan. Her seviye atladığında 3 geliştirme kartından birini seçersin.\n\nNADİR, EPİK ve EFSANEVİ kartlar daha güçlüdür. Bir kartı beğenmedin mi? YENİLE ile değiştir."
+            "Düşman öldürerek tecrübe puanı kazan. Her seviye atladığında geliştirme kartlarından birini seçersin; elindeki kartlar daha sık çıkar.\n\nNADİR, EPİK ve EFSANEVİ kartlar daha güçlüdür. Bir kartı beğenmedin mi? YENİLE ile değiştir."
         ),
         new Page(
             "ALTIN",

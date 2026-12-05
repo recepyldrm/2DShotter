@@ -93,6 +93,11 @@ public class EnemyHealth : MonoBehaviour
 
     float SpecialRewardMultiplier => bossRewardMultiplier * eliteRewardMultiplier;
 
+    // Tecrübe için: boss ve elit sabit kat (seviye atlama çok hızlanmasın)
+    float SpecialXpMultiplier =>
+        IsBoss ? GameBalance.I.bossXpMultiplier :
+        IsElite ? GameBalance.I.eliteXpMultiplier : 1f;
+
     public void ConfigureAsElite(float healthMultiplier, float rewardMultiplier, Color tint)
     {
         eliteHealthMultiplier = Mathf.Max(1.01f, healthMultiplier);
@@ -147,6 +152,9 @@ public class EnemyHealth : MonoBehaviour
     void Awake()
     {
         animator = GetComponentInChildren<Animator>();
+
+        // Bazı düşman animasyonlarında "Hurt" yok: her isabette uyarı basmasın
+        hasHurtTrigger = HasAnimatorParameter("Hurt");
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         rb = GetComponent<Rigidbody2D>();
@@ -169,6 +177,22 @@ public class EnemyHealth : MonoBehaviour
                 " üzerinde Animator bulunamadı!"
             );
         }
+    }
+
+    private bool hasHurtTrigger;
+
+    bool HasAnimatorParameter(string parameterName)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return false;
+
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.name == parameterName)
+                return true;
+        }
+
+        return false;
     }
 
     // ==================================
@@ -194,9 +218,26 @@ public class EnemyHealth : MonoBehaviour
     // Sahnedeki etkin düşman sayısı (Kuşatma modunda üst sınır için)
     public static int ActiveCount { get; private set; }
 
+    // KIRILGANLIK kartı: bu süre boyunca her kaynaktan fazla hasar alır
+    private float vulnerableUntil;
+    private float vulnerableBonus;
+
+    public void ApplyVulnerability(float bonus, float duration)
+    {
+        vulnerableBonus = Mathf.Max(vulnerableBonus, bonus);
+        vulnerableUntil = Time.time + duration;
+    }
+
+    // İlk vuruş anı (uyarlanabilir zorluk: ilk vuruştan ölüme ne kadar sürdü).
+    // Doğuş anı yerine ilk vuruş: düşmanın ekran dışından yürüme süresi sayılmasın.
+    private float firstHitTime = -1f;
+
     void OnEnable()
     {
         ActiveCount++;
+        firstHitTime = -1f;
+        vulnerableUntil = 0f;
+        vulnerableBonus = 0f;
         CancelInvoke();
 
         isDead = false;
@@ -258,7 +299,7 @@ public class EnemyHealth : MonoBehaviour
         if (animator != null)
         {
             animator.ResetTrigger("Die");
-            animator.ResetTrigger("Hurt");
+            if (hasHurtTrigger) animator.ResetTrigger("Hurt");
             animator.ResetTrigger("Attack");
 
             animator.SetBool(
@@ -362,6 +403,9 @@ public class EnemyHealth : MonoBehaviour
         // Oyun modu (Kuşatma: zayıf düşmanlar)
         globalHealthMultiplier *= GameModes.EnemyHealthMultiplier;
 
+        // Uyarlanabilir zorluk (oyun kolay gidiyorsa artar)
+        globalHealthMultiplier *= AdaptiveDifficulty.EnemyHealthMultiplier;
+
         // Enemy type
         if (enemyType != null)
         {
@@ -399,6 +443,9 @@ public class EnemyHealth : MonoBehaviour
         if (isDead)
             return;
 
+        if (firstHitTime < 0f)
+            firstHitTime = Time.time;
+
         damage = Mathf.Max(
             0,
             damage
@@ -406,6 +453,10 @@ public class EnemyHealth : MonoBehaviour
 
         // "Boss Avcısı" kartı
         damage = ApplyBossHunter(damage);
+
+        // "Kırılganlık" kartı: işaretli düşman fazla hasar alır
+        if (Time.time < vulnerableUntil)
+            damage = Mathf.RoundToInt(damage * (1f + vulnerableBonus));
 
         // Kalkanlı düşman: hasarı önce kalkan alır.
         if (Variant != null && Variant.AbsorbDamage(ref damage, GetDamageNumberPosition()))
@@ -415,6 +466,14 @@ public class EnemyHealth : MonoBehaviour
 
         RunStats.AddDamage(style, damage);
         DamageNumbers.Show(GetDamageNumberPosition(), damage, style);
+
+        // İNFAZ kartı: canı eşiğin altına düşen normal düşman anında ölür
+        if (currentHealth > 0 && !IsBoss && PlayerStats.Instance != null &&
+            PlayerStats.Instance.executeThreshold > 0f &&
+            currentHealth <= scaledMaxHealth * PlayerStats.Instance.executeThreshold)
+        {
+            currentHealth = 0;
+        }
 
         GameLog.Log(
             gameObject.name +
@@ -450,7 +509,7 @@ public class EnemyHealth : MonoBehaviour
         if (animator != null &&
             currentHealth > 0)
         {
-            animator.SetTrigger("Hurt");
+            if (hasHurtTrigger) animator.SetTrigger("Hurt");
         }
 
         // Death
@@ -768,7 +827,34 @@ public class EnemyHealth : MonoBehaviour
 
         RunStats.RegisterKill(Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None, IsBoss);
 
+        // Kombo sayacı (skor bonusu GameManager.AddScore'da; bu yüzden skordan önce)
+        ComboSystem.RegisterKill();
+
         RecordCodexAndDrops();
+
+        // KAN COŞKUSU ve PATLAYAN CESET kartları
+        if (!IsBoss && PlayerStats.Instance != null)
+        {
+            PlayerStats.Instance.OnEnemyKilled(transform.position, scaledMaxHealth);
+        }
+
+        // CAN EMİCİ kartı: öldürmeden can kazanma şansı
+        if (PlayerStats.Instance != null && PlayerStats.Instance.lifestealChance > 0f &&
+            Random.value < PlayerStats.Instance.lifestealChance)
+        {
+            if (playerHealth == null)
+                FindPlayer();
+
+            if (playerHealth != null && !playerHealth.IsFullHealth)
+                playerHealth.Heal(PlayerStats.LifestealHeal);
+        }
+
+        // Uyarlanabilir zorluk: bu düşman ilk vuruştan kaç saniye sonra öldü
+        // (tek vuruşta ölen 0 sayılmasın diye çok küçük bir alt sınır)
+        if (!IsBoss && firstHitTime >= 0f)
+        {
+            AdaptiveDifficulty.NotifyEnemyKilled(Mathf.Max(0.05f, Time.time - firstHitTime));
+        }
 
         OnDied?.Invoke(this);
 
@@ -917,7 +1003,7 @@ public class EnemyHealth : MonoBehaviour
                 false
             );
 
-            animator.ResetTrigger("Hurt");
+            if (hasHurtTrigger) animator.ResetTrigger("Hurt");
             animator.ResetTrigger("Attack");
 
             animator.SetTrigger(
@@ -957,6 +1043,8 @@ public class EnemyHealth : MonoBehaviour
             case EnemyVariant.Kind.Ranged: Codex.RecordKill(EnemyVariant.IntroIds[0]); break;
             case EnemyVariant.Kind.Shielded: Codex.RecordKill(EnemyVariant.IntroIds[1]); break;
             case EnemyVariant.Kind.Splitter: Codex.RecordKill(EnemyVariant.IntroIds[2]); break;
+            case EnemyVariant.Kind.Healer: Codex.RecordKill(EnemyVariant.IntroIds[3]); break;
+            case EnemyVariant.Kind.Dasher: Codex.RecordKill(EnemyVariant.IntroIds[4]); break;
         }
 
         if (IsElite)
@@ -1098,7 +1186,12 @@ public class EnemyHealth : MonoBehaviour
         // Pilot (Bilge)
         multiplier *= Pilots.Selected.xpMultiplier;
 
-        multiplier *= SpecialRewardMultiplier * VariantRewardMultiplier;
+        // BİLGELİK kartı
+        if (PlayerStats.Instance != null)
+            multiplier *= 1f + PlayerStats.Instance.wisdomBonus;
+
+        // Boss / elit: altın ödülünden (10x+) ayrı, ölçülü tecrübe
+        multiplier *= SpecialXpMultiplier * VariantRewardMultiplier;
 
         int finalXP =
             Mathf.Max(
@@ -1210,6 +1303,13 @@ public class EnemyHealth : MonoBehaviour
 
         // Pilot (Tüccar)
         multiplier *= Pilots.Selected.goldMultiplier;
+
+        // Uyarlanabilir zorluk karşılığı
+        multiplier *= AdaptiveDifficulty.RewardMultiplier;
+
+        // ALTIN AKINI kartı
+        if (PlayerStats.Instance != null)
+            multiplier *= PlayerStats.Instance.runGoldMultiplier;
 
         multiplier *= SpecialRewardMultiplier * VariantRewardMultiplier;
 

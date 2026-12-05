@@ -103,6 +103,39 @@ public static class WeaponEvolutions
             "PARÇA BOMBASI", "CLUSTER BOMB",
             "Patlama alanı 1 birim büyür ve patlama hasarı %50 artar.",
             "Explosion radius grows by 1 unit and explosion damage rises by 50%."),
+
+        // Sinerji evrimleri
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoThunderBounce,
+            UpgradeCardData.UpgradeType.Ricochet,
+            UpgradeCardData.UpgradeType.ChainLightning,
+            "YILDIRIM SEKMESİ", "THUNDER BOUNCE",
+            "Mermiler 2 kez daha seker, sekmede hasar kaybetmez ve yıldırım 1 düşmana daha sıçrar.",
+            "Bullets bounce 2 more times without losing damage, and lightning jumps to 1 more enemy."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoPolarStorm,
+            UpgradeCardData.UpgradeType.ChillAura,
+            UpgradeCardData.UpgradeType.FreezeBullet,
+            "KUTUP FIRTINASI", "POLAR STORM",
+            "Buz aurası büyür, düşmanları %75 yavaşlatır ve içindekilere sürekli hasar verir.",
+            "Your chill aura grows, slows enemies by 75% and damages everything inside it."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoApocalypse,
+            UpgradeCardData.UpgradeType.Thunder,
+            UpgradeCardData.UpgradeType.Shockwave,
+            "KIYAMET", "APOCALYPSE",
+            "Yıldırım iki kat sık düşer; yıldırım ve şok dalgası %50 daha güçlü.",
+            "Lightning strikes twice as often; lightning and shockwaves are 50% stronger."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoBulletFeast,
+            UpgradeCardData.UpgradeType.Bloodlust,
+            UpgradeCardData.UpgradeType.DoubleTap,
+            "MERMİ ŞÖLENİ", "BULLET FEAST",
+            "Çift atış şansı %25 artar ve kan coşkusu 25 kata kadar birikir.",
+            "Double tap chance +25% and bloodlust stacks up to 25 times."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)
@@ -113,6 +146,10 @@ public static class WeaponEvolutions
             case UpgradeCardData.UpgradeType.ShieldBreaker: return 3;
             case UpgradeCardData.UpgradeType.SplitStopper: return 3;
             case UpgradeCardData.UpgradeType.BossHunter: return 4;
+            case UpgradeCardData.UpgradeType.Ricochet: return 3;
+            case UpgradeCardData.UpgradeType.ChillAura: return 4;
+            case UpgradeCardData.UpgradeType.Thunder: return 4;
+            case UpgradeCardData.UpgradeType.Bloodlust: return 4;
             default: return 5;
         }
     }
@@ -137,24 +174,5 @@ public static class WeaponEvolutions
                CardName(evolution.secondary) + " (" + Loc.T("SV. ") + SecondaryLevel + ")";
     }
 
-    public static string CardName(UpgradeCardData.UpgradeType type)
-    {
-        switch (type)
-        {
-            case UpgradeCardData.UpgradeType.Damage: return Loc.Pick("HASAR ARTIŞI", "DAMAGE UP");
-            case UpgradeCardData.UpgradeType.FireRate: return Loc.Pick("ATEŞ HIZI", "FIRE RATE");
-            case UpgradeCardData.UpgradeType.BulletSpeed: return Loc.Pick("MERMİ HIZI", "BULLET SPEED");
-            case UpgradeCardData.UpgradeType.CriticalChance: return Loc.Pick("KRİTİK VURUŞ", "CRITICAL HIT");
-            case UpgradeCardData.UpgradeType.Piercing: return Loc.Pick("DELİCİ MERMİ", "PIERCING BULLET");
-            case UpgradeCardData.UpgradeType.ExtraBullet: return Loc.Pick("ÇOKLU ATIŞ", "MULTI SHOT");
-            case UpgradeCardData.UpgradeType.ExplosiveBullet: return Loc.Pick("PATLAYICI MERMİ", "EXPLOSIVE BULLET");
-            case UpgradeCardData.UpgradeType.FreezeBullet: return Loc.Pick("DONDURUCU MERMİ", "FREEZE BULLET");
-            case UpgradeCardData.UpgradeType.BurnBullet: return Loc.Pick("YAKICI MERMİ", "BURN BULLET");
-            case UpgradeCardData.UpgradeType.ChainLightning: return Loc.Pick("ZİNCİR YILDIRIM", "CHAIN LIGHTNING");
-            case UpgradeCardData.UpgradeType.ShieldBreaker: return Loc.Pick("KALKAN KIRICI", "SHIELD BREAKER");
-            case UpgradeCardData.UpgradeType.BossHunter: return Loc.Pick("BOSS AVCISI", "BOSS HUNTER");
-            case UpgradeCardData.UpgradeType.SplitStopper: return Loc.Pick("BÖLÜNME ENGELİ", "SPLIT STOPPER");
-            default: return type.ToString();
-        }
-    }
+    public static string CardName(UpgradeCardData.UpgradeType type) => CardCatalog.Name(type);
 }

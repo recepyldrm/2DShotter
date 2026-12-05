@@ -152,13 +152,53 @@ public static class WeaponCatalog
         synthSound = SynthSounds.Sound.Sniper
     };
 
+    public static readonly Weapon DualPistols = new Weapon
+    {
+        id = "dual_pistols",
+        title = "ÇİFTE TABANCA",
+        description = "Aynı anda iki mermi atar; hızlı ve isabetli ama mermi başı zayıf.",
+        price = 1800,
+        fireIntervalMultiplier = 0.6f,
+        damageMultiplier = 0.5f,
+        pellets = 2,
+        spreadAngle = 6f,
+        speedMultiplier = 1.3f,
+        lifetimeMultiplier = 0.9f,
+        tint = new Color(0.85f, 0.85f, 1f, 1f),
+        scale = new Vector2(0.9f, 0.6f),
+        soundPitch = 1.4f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Minigun
+    };
+
+    public static readonly Weapon PlasmaCannon = new Weapon
+    {
+        id = "plasma",
+        title = "PLAZMA TOPU",
+        description = "Yavaş, iri plazma küreleri 3 düşmanı delip geçer ve her isabette küçük patlama yapar.",
+        price = 4500,
+        fireIntervalMultiplier = 2.2f,
+        damageMultiplier = 1.6f,
+        speedMultiplier = 0.7f,
+        lifetimeMultiplier = 1.6f,
+        extraPierce = 3,
+        explosionRadius = 0.9f,
+        tint = new Color(0.8f, 0.4f, 1f, 1f),
+        scale = new Vector2(1.6f, 1.6f),
+        soundPitch = 0.6f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Laser
+    };
+
     public static readonly Weapon[] All =
     {
         Rifle,
         Shotgun,
         Minigun,
+        DualPistols,
         Laser,
         Sniper,
+        PlasmaCannon,
         Rocket
     };
 

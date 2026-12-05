@@ -49,6 +49,30 @@ public static class PermanentUpgrades
     public static readonly Upgrade ExtraReroll =
         new Upgrade("extra_reroll", "ŞANSLI EL", "Kart başına +{0} ücretsiz yenileme", 2, 600, 2.5f, 1f);
 
+    public static readonly Upgrade CritChance =
+        new Upgrade("crit_chance", "KESKİN NİŞAN", "+%{0} kritik şansı", 5, 300, 1.6f, 2f);
+
+    public static readonly Upgrade CritDamage =
+        new Upgrade("crit_damage", "ÖLÜMCÜL VURUŞ", "+%{0} kritik hasarı", 5, 300, 1.6f, 10f);
+
+    public static readonly Upgrade Armor =
+        new Upgrade("armor", "ZIRH KAPLAMA", "-%{0} alınan hasar", 5, 350, 1.6f, 3f);
+
+    public static readonly Upgrade Regeneration =
+        new Upgrade("regeneration", "YENİLENME", "Her 5 sn'de +{0} can", 5, 400, 1.7f, 1f);
+
+    public static readonly Upgrade PickupLuck =
+        new Upgrade("pickup_luck", "EŞYA BULUCU", "+%{0} eşya düşme şansı", 4, 300, 1.7f, 15f);
+
+    public static readonly Upgrade PickupDuration =
+        new Upgrade("pickup_duration", "UZUN ETKİ", "+%{0} kalkan ve çılgınlık süresi", 5, 250, 1.5f, 10f);
+
+    public static readonly Upgrade HeadStart =
+        new Upgrade("head_start", "HIZLI BAŞLANGIÇ", "Oyuna +{0} kart seçimiyle başla", 2, 800, 2.5f, 1f);
+
+    public static readonly Upgrade SecondChance =
+        new Upgrade("second_chance", "İKİNCİ ŞANS", "Oyun başına {0} kez ölümden dön", 1, 3000, 1f, 1f);
+
     public static readonly Upgrade[] All =
     {
         StartHealth,
@@ -56,7 +80,15 @@ public static class PermanentUpgrades
         FireRate,
         GoldBonus,
         XpBonus,
-        ExtraReroll
+        ExtraReroll,
+        CritChance,
+        CritDamage,
+        Armor,
+        Regeneration,
+        PickupLuck,
+        PickupDuration,
+        HeadStart,
+        SecondChance
     };
 
     public static Upgrade Find(string id)
@@ -115,6 +147,26 @@ public static class PermanentUpgrades
     public static float XpMultiplier => 1f + GetValue(XpBonus) / 100f;
 
     public static int BonusFreeRerolls => Mathf.RoundToInt(GetValue(ExtraReroll));
+
+    // Kritik: şans oran olarak (0.04 = +%4), hasar çarpana eklenir (0.2 = +0.2 kat)
+    public static float BonusCritChance => GetValue(CritChance) / 100f;
+    public static float BonusCritDamage => GetValue(CritDamage) / 100f;
+
+    // Alınan hasar çarpanı (0.85 = %15 az)
+    public static float DamageTakenMultiplier => Mathf.Clamp01(1f - GetValue(Armor) / 100f);
+
+    // Her RegenInterval saniyede yenilenen can
+    public const float RegenInterval = 5f;
+    public static int RegenPerTick => Mathf.RoundToInt(GetValue(Regeneration));
+
+    public static float PickupChanceMultiplier => 1f + GetValue(PickupLuck) / 100f;
+    public static float PickupDurationMultiplier => 1f + GetValue(PickupDuration) / 100f;
+
+    // Oyun başında ücretsiz kart seçimi sayısı
+    public static int StartCards => Mathf.RoundToInt(GetValue(HeadStart));
+
+    // Oyun başına kaç kez ölümden dönülür (Hardcore'da kapalı: tek can kuralı)
+    public static int SecondChances => GameModes.OneHitDeath ? 0 : Mathf.RoundToInt(GetValue(SecondChance));
 
     // Oyun başında gösterilecek aktif bonuslar (örn. "+20 maksimum can")
     public static System.Collections.Generic.List<string> GetActiveBonusTexts()

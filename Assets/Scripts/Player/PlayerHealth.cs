@@ -24,8 +24,14 @@ public class PlayerHealth : MonoBehaviour
 
     public float HealthFraction => maxHealth > 0 ? (float)currentHealth / maxHealth : 0f;
 
+    // BARİYER kartı dolu mu (efekt halkası için)
+    public bool HasBarrier => PlayerStats.Instance != null && PlayerStats.Instance.barrierReady;
+
     // Test menüsünden açılan ölümsüzlük (sadece geliştirme için).
     public static bool GodMode;
+
+    // Sahnedeki oyuncu (kartlar ve efektler her seferinde aramasın)
+    public static PlayerHealth Current { get; private set; }
 
     [Header("UI")]
     public Slider healthBar;
@@ -33,6 +39,8 @@ public class PlayerHealth : MonoBehaviour
 
     void Awake()
     {
+        Current = this;
+
         // Ana menüden alınan kalıcı "Başlangıç Canı" yükseltmesi
         maxHealth += PermanentUpgrades.BonusMaxHealth;
 
@@ -43,17 +51,82 @@ public class PlayerHealth : MonoBehaviour
         maxHealth = Mathf.Max(1, Mathf.RoundToInt(maxHealth * DailyChallenge.PlayerHealthMultiplier));
     }
 
+    // Kalıcı geliştirmeler: yenilenme ve ikinci şans
+    private float regenTimer;
+    private int secondChancesLeft;
+
     void Start()
     {
         currentHealth = maxHealth;
+        secondChancesLeft = PermanentUpgrades.SecondChances;
+        regenTimer = PermanentUpgrades.RegenInterval;
 
         UpdateUI();
+    }
+
+    // YENİLENME: belirli aralıklarla biraz can (kalıcı geliştirme + oyun içi kart)
+    void Update()
+    {
+        int regen = PermanentUpgrades.RegenPerTick +
+                    (PlayerStats.Instance != null ? PlayerStats.Instance.regenPerTick : 0);
+
+        if (regen <= 0 || isDead || IsFullHealth)
+            return;
+
+        regenTimer -= Time.deltaTime;
+
+        if (regenTimer > 0f)
+            return;
+
+        regenTimer = PermanentUpgrades.RegenInterval;
+        Heal(regen);
+    }
+
+    // İKİNCİ ŞANS: ölümcül vuruşta bir kez canın bir kısmıyla geri dön
+    bool TrySecondChance()
+    {
+        if (secondChancesLeft <= 0)
+            return false;
+
+        secondChancesLeft--;
+        currentHealth = Mathf.Max(1, Mathf.RoundToInt(maxHealth * 0.3f));
+        GrantInvulnerability(2.5f);
+        UpdateUI();
+
+        ScreenFX.Flash(new Color(0.6f, 0.9f, 1f), 0.45f);
+        ExplosionBlast.Play(transform.position, 3f, Color.white, new Color(0.45f, 0.8f, 1f, 1f));
+        Haptics.Heavy();
+
+        if (RewardPopupManager.Instance != null)
+        {
+            RewardPopupManager.Instance.ShowReward(Loc.T("İKİNCİ ŞANS!"), transform.position + Vector3.up * 1.5f, new Color(0.55f, 0.85f, 1f, 1f));
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayEvolution();
+        }
+
+        GameLog.Log("İkinci şans kullanıldı.");
+        return true;
     }
 
     public void TakeDamage(int damage)
     {
         if (isDead || IsInvulnerable || GodMode)
             return;
+
+        // BARİYER kartı: bu vuruş tamamen emilir (Hardcore'da da çalışır)
+        if (PlayerStats.Instance != null && PlayerStats.Instance.ConsumeBarrier())
+        {
+            ExplosionBlast.Play(transform.position, 1.4f, Color.white, new Color(0.45f, 0.8f, 1f, 1f));
+            GrantInvulnerability(0.4f);
+
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayShieldBreak();
+
+            return;
+        }
 
         if (AudioManager.Instance != null)
         {
@@ -67,6 +140,11 @@ public class PlayerHealth : MonoBehaviour
 
         Haptics.Medium();
 
+        // ZIRH KAPLAMA (kalıcı) ve ZIRH (kart): alınan hasar azalır (en az 1)
+        float armor = PermanentUpgrades.DamageTakenMultiplier *
+                      (PlayerStats.Instance != null ? PlayerStats.Instance.damageTakenMultiplier : 1f);
+        damage = Mathf.Max(1, Mathf.RoundToInt(damage * armor));
+
         // Hardcore modu: her vuruş öldürür.
         if (GameModes.OneHitDeath)
         {
@@ -78,6 +156,9 @@ public class PlayerHealth : MonoBehaviour
         // Ekran kenarında kırmızı flaş (hasar büyüdükçe güçlü)
         ScreenFX.Hurt(maxHealth > 0 ? (float)damage / maxHealth : 1f);
 
+        // Uyarlanabilir zorluk: oyuncu ne kadar zorlanıyor
+        AdaptiveDifficulty.NotifyDamage(maxHealth > 0 ? (float)damage / maxHealth : 1f);
+
         if (currentHealth < 0)
         {
             currentHealth = 0;
@@ -87,7 +168,7 @@ public class PlayerHealth : MonoBehaviour
 
         GameLog.Log("Player hasar aldı: " + damage + " | Kalan can: " + currentHealth);
 
-        if (currentHealth <= 0)
+        if (currentHealth <= 0 && !TrySecondChance())
         {
             Die();
         }

@@ -192,6 +192,8 @@ public class PlayerStats : MonoBehaviour
         // Ana menüden alınan kalıcı yükseltmeler
         damageMultiplier += PermanentUpgrades.BonusDamage;
         fireRateMultiplier += PermanentUpgrades.BonusFireRate;
+        criticalChance = Mathf.Clamp01(criticalChance + PermanentUpgrades.BonusCritChance);
+        criticalDamageMultiplier += PermanentUpgrades.BonusCritDamage;
 
         // Seçili pilot
         Pilots.Pilot pilot = Pilots.Selected;
@@ -199,6 +201,583 @@ public class PlayerStats : MonoBehaviour
         fireRateMultiplier = Mathf.Max(0.1f, fireRateMultiplier + pilot.bonusFireRate);
         criticalChance = Mathf.Clamp01(criticalChance + pilot.bonusCritChance);
         criticalDamageMultiplier += pilot.bonusCritDamage;
+    }
+
+    // ==================================
+    // HAYATTA KALMA VE GANİMET KARTLARI
+    // ==================================
+
+    // Üst sınırlar (kart ne kadar alınırsa alınsın)
+    public const float MaxArmor = 0.4f;            // en fazla %40 az hasar
+    public const float MaxLifestealChance = 0.35f;
+    public const float MaxExecuteThreshold = 0.2f; // canı %20'nin altındaki düşman ölür
+    public const int LifestealHeal = 2;
+
+    public int regenerationLevel = 0;
+    public int regenPerTick = 0;             // her 5 sn'de
+
+    public int lifestealLevel = 0;
+    public float lifestealChance = 0f;       // öldürme başına can kazanma şansı
+
+    public int armorLevel = 0;
+    public float damageTakenMultiplier = 1f;
+
+    public int goldRushLevel = 0;
+    public float runGoldMultiplier = 1f;
+
+    public int luckLevel = 0;
+    public float pickupChanceMultiplier = 1f;
+
+    public int executeLevel = 0;
+    public float executeThreshold = 0f;
+
+    // Sekme: isabet eden mermi en yakın başka düşmana seker
+    public const float RicochetDamage = 0.7f;   // her sekmede hasar bu katla azalır
+    public const float RicochetRange = 5f;
+    public int ricochetLevel = 0;
+    public int ricochets = 0;
+
+    // Öfke: can azaldıkça hasar artar (can 0'a yaklaşırken tam bonus)
+    public const float MaxBerserk = 1f;
+    public int berserkLevel = 0;
+    public float berserkBonus = 0f;
+
+    // Yaralı Av: canı yarının altındaki düşmana fazla hasar
+    public const float WoundedThreshold = 0.5f;
+    public const float MaxWoundedBonus = 0.8f;
+    public int woundedLevel = 0;
+    public float woundedBonus = 0f;
+
+    // Şok Dalgası: belirli aralıklarla oyuncunun etrafına hasar
+    public int shockwaveLevel = 0;
+    public int shockwaveDamage = 0;
+    public float shockwaveInterval = 6f;
+    public float shockwaveRadius = 3f;
+    private float shockwaveTimer = 6f;
+    private static readonly System.Collections.Generic.List<Collider2D> shockwaveBuffer = new System.Collections.Generic.List<Collider2D>();
+
+    // Sersemletme: isabetlerin düşmanı kısa süre dondurma şansı
+    public const float MaxStunChance = 0.25f;
+    public const float StunDuration = 0.6f;
+    public int stunLevel = 0;
+    public float stunChance = 0f;
+
+    // Kombo Ustası: kombo süresi uzar, kombo başına skor artar
+    public int comboMasterLevel = 0;
+    public float comboWindowBonus = 0f;
+    public float comboScoreBonus = 0f;
+
+    // İlk Darbe: canı tam düşmana fazla hasar
+    public const float MaxFirstStrike = 1f;
+    public int firstStrikeLevel = 0;
+    public float firstStrikeBonus = 0f;
+
+    // Kan Coşkusu: her öldürme kısa süre ateş hızını artırır (birikir)
+    public const float BloodlustDuration = 4f;
+    public const int BloodlustMaxStacks = 15;
+    public int bloodlustMaxStacks = BloodlustMaxStacks;   // MERMİ ŞÖLENİ evrimiyle 25
+
+    // Sinerji evrimleri
+    public bool ricochetNoFalloff = false;   // YILDIRIM SEKMESİ
+    public int chillDamage = 0;              // KUTUP FIRTINASI
+    public int bloodlustLevel = 0;
+    public float bloodlustPerKill = 0f;
+    private int bloodlustStacks;
+    private float bloodlustTimer;
+
+    // Bariyer: belirli aralıklarla bir vuruşu tamamen emen kalkan
+    public int barrierLevel = 0;
+    public float barrierCooldown = 20f;
+    public bool barrierReady;
+    private float barrierTimer;
+
+    // Patlayan Ceset: ölen düşman etrafa patlayabilir
+    public const float MaxCorpseChance = 0.5f;
+    public const float CorpseRadius = 1.6f;
+    public int corpseLevel = 0;
+    public float corpseChance = 0f;
+    public int corpseDamage = 0;
+
+    // Buz Aurası: yakındaki düşmanlar yavaşlar
+    public const float MaxChillSlow = 0.6f;
+    public int chillLevel = 0;
+    public float chillSlow = 0f;
+    public float chillRadius = 0f;
+    private float chillTimer;
+    private SpriteRenderer chillRing;
+
+    // İri Mermi: mermi boyutu (isabet alanı)
+    public const float MaxBulletSize = 2f;
+    public int bigBulletLevel = 0;
+    public float bulletSizeMultiplier = 1f;
+
+    // Çift Atış: her atışın ikinci atış yapma şansı
+    public const float MaxDoubleTap = 0.4f;
+    public int doubleTapLevel = 0;
+    public float doubleTapChance = 0f;
+
+    // Bilgelik: fazla tecrübe
+    public const float MaxWisdom = 0.6f;
+    public int wisdomLevel = 0;
+    public float wisdomBonus = 0f;
+
+    // Kırılganlık: vurulan düşman birkaç saniye her kaynaktan fazla hasar alır
+    public const float MaxVulnerability = 0.4f;
+    public const float VulnerabilityDuration = 3f;
+    public int vulnerabilityLevel = 0;
+    public float vulnerabilityBonus = 0f;
+
+    // Gök Gürültüsü: belirli aralıklarla rastgele düşmana yıldırım
+    public int thunderLevel = 0;
+    public int thunderDamage = 0;
+    public float thunderInterval = 8f;
+    private float thunderTimer = 8f;
+
+    // Uzak / Yakın Atış: mesafeye göre fazla hasar
+    public const float LongShotDistance = 6f;
+    public const float PointBlankDistance = 3.5f;
+    public const float MaxLongShot = 0.6f;
+    public const float MaxPointBlank = 0.8f;
+    public int longShotLevel = 0;
+    public float longShotBonus = 0f;
+    public int pointBlankLevel = 0;
+    public float pointBlankBonus = 0f;
+
+    public void UpgradeDoubleTap(float rarity)
+    {
+        doubleTapLevel++;
+        doubleTapChance = Mathf.Min(MaxDoubleTap, doubleTapChance + 0.08f * rarity);
+    }
+
+    public void UpgradeWisdom(float rarity)
+    {
+        wisdomLevel++;
+        wisdomBonus = Mathf.Min(MaxWisdom, wisdomBonus + 0.1f * rarity);
+    }
+
+    public void UpgradeVulnerability(float rarity)
+    {
+        vulnerabilityLevel++;
+        vulnerabilityBonus = Mathf.Min(MaxVulnerability, vulnerabilityBonus + 0.08f * rarity);
+    }
+
+    public void UpgradeThunder(float rarity)
+    {
+        bool first = thunderLevel == 0;
+        thunderLevel++;
+        thunderDamage += Mathf.RoundToInt((first ? 60f : 40f) * rarity);
+
+        if (!first)
+            thunderInterval = Mathf.Max(4f, thunderInterval - 1f);
+
+        thunderTimer = Mathf.Min(thunderTimer, thunderInterval);
+    }
+
+    public void UpgradeLongShot(float rarity)
+    {
+        longShotLevel++;
+        longShotBonus = Mathf.Min(MaxLongShot, longShotBonus + 0.15f * rarity);
+    }
+
+    public void UpgradePointBlank(float rarity)
+    {
+        pointBlankLevel++;
+        pointBlankBonus = Mathf.Min(MaxPointBlank, pointBlankBonus + 0.2f * rarity);
+    }
+
+    // Mesafe kartlarının çarpanı (oyuncu ile düşman arası)
+    public float DistanceMultiplier(Vector3 enemyPosition)
+    {
+        if ((longShotBonus <= 0f && pointBlankBonus <= 0f) || PlayerHealth.Current == null)
+            return 1f;
+
+        float distance = Vector2.Distance(PlayerHealth.Current.transform.position, enemyPosition);
+
+        if (distance >= LongShotDistance)
+            return 1f + longShotBonus;
+
+        if (distance <= PointBlankDistance)
+            return 1f + pointBlankBonus;
+
+        return 1f;
+    }
+
+    void TickThunder(float dt)
+    {
+        thunderTimer -= dt;
+
+        if (thunderTimer > 0f)
+            return;
+
+        thunderTimer = thunderInterval;
+
+        // Kamerada görünen rastgele bir düşman
+        Camera cam = Camera.main;
+        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
+        System.Collections.Generic.List<EnemyHealth> visible = new System.Collections.Generic.List<EnemyHealth>();
+
+        foreach (EnemyHealth enemy in enemies)
+        {
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            if (cam != null)
+            {
+                Vector3 viewport = cam.WorldToViewportPoint(enemy.transform.position);
+                if (viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f)
+                    continue;
+            }
+
+            visible.Add(enemy);
+        }
+
+        if (visible.Count == 0)
+        {
+            thunderTimer = 1f; // kısa süre sonra tekrar dene
+            return;
+        }
+
+        EnemyHealth target = visible[Random.Range(0, visible.Count)];
+        Vector3 position = target.transform.position;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(thunderDamage * damageMultiplier));
+
+        ExplosionBlast.Play(position, 1.2f, Color.white, new Color(1f, 0.95f, 0.4f, 1f));
+        ScreenFX.Flash(new Color(1f, 1f, 0.85f), 0.08f);
+
+        if (CameraShake.Instance != null)
+            CameraShake.Instance.Shake(0.08f, 0.12f);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayExplosion();
+
+        target.TakeDamage(damage, DamageNumbers.Style.Critical);
+    }
+
+    public void UpgradeFirstStrike(float rarity)
+    {
+        firstStrikeLevel++;
+        firstStrikeBonus = Mathf.Min(MaxFirstStrike, firstStrikeBonus + 0.2f * rarity);
+    }
+
+    public void UpgradeBloodlust(float rarity)
+    {
+        bloodlustLevel++;
+        bloodlustPerKill = Mathf.Min(0.06f, bloodlustPerKill + 0.02f * rarity);
+    }
+
+    public void UpgradeBarrier(float rarity)
+    {
+        bool first = barrierLevel == 0;
+        barrierLevel++;
+        barrierCooldown = first ? Mathf.Max(8f, 22f - 2f * rarity) : Mathf.Max(8f, barrierCooldown - 3f * rarity);
+
+        // İlk alışta hemen dolu gelsin
+        if (first)
+            barrierReady = true;
+
+        barrierTimer = barrierCooldown;
+    }
+
+    public void UpgradeCorpseExplosion(float rarity)
+    {
+        corpseLevel++;
+        corpseChance = Mathf.Min(MaxCorpseChance, corpseChance + 0.1f * rarity);
+        corpseDamage += Mathf.RoundToInt(20f * rarity);
+    }
+
+    public void UpgradeChillAura(float rarity)
+    {
+        chillLevel++;
+        chillSlow = Mathf.Min(MaxChillSlow, chillSlow + 0.15f * rarity);
+        chillRadius = chillRadius <= 0f ? 2.4f : chillRadius + 0.3f;
+    }
+
+    public void UpgradeBigBullets(float rarity)
+    {
+        bigBulletLevel++;
+        bulletSizeMultiplier = Mathf.Min(MaxBulletSize, bulletSizeMultiplier + 0.15f * rarity);
+    }
+
+    // Kan Coşkusu ateş hızı çarpanı (WeaponController uygular)
+    public float BloodlustMultiplier => 1f + bloodlustStacks * bloodlustPerKill;
+
+    // EnemyHealth her (boss olmayan) öldürmede çağırır
+    public void OnEnemyKilled(Vector3 position, int enemyMaxHealth)
+    {
+        if (bloodlustPerKill > 0f)
+        {
+            bloodlustStacks = Mathf.Min(bloodlustMaxStacks, bloodlustStacks + 1);
+            bloodlustTimer = BloodlustDuration;
+        }
+
+        if (corpseChance > 0f && Random.value < corpseChance)
+        {
+            CorpseExplode(position);
+        }
+    }
+
+    void CorpseExplode(Vector3 center)
+    {
+        int damage = Mathf.Max(1, Mathf.RoundToInt(corpseDamage * damageMultiplier));
+
+        ExplosionBlast.Play(center, CorpseRadius, new Color(1f, 0.6f, 0.6f, 1f), new Color(0.75f, 0.1f, 0.15f, 1f));
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(center, CorpseRadius, filter, shockwaveBuffer);
+
+        // Zincirleme patlamada liste değişmesin diye kopya
+        Collider2D[] hits = shockwaveBuffer.ToArray();
+        System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
+
+        foreach (Collider2D collider in hits)
+        {
+            EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
+
+            if (enemy != null && !enemy.IsDead() && done.Add(enemy))
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+        }
+    }
+
+    // Bariyer bir vuruşu emer. Emdiyse true.
+    public bool ConsumeBarrier()
+    {
+        if (!barrierReady)
+            return false;
+
+        barrierReady = false;
+        barrierTimer = barrierCooldown;
+        return true;
+    }
+
+    // Oyun tarzı kartlarının zamanlayıcıları (Update'ten)
+    void TickPlaystyleCards()
+    {
+        float dt = Time.deltaTime;
+
+        if (bloodlustStacks > 0)
+        {
+            bloodlustTimer -= dt;
+            if (bloodlustTimer <= 0f)
+                bloodlustStacks = 0;
+        }
+
+        if (barrierLevel > 0 && !barrierReady)
+        {
+            barrierTimer -= dt;
+            if (barrierTimer <= 0f)
+                barrierReady = true;
+        }
+
+        if (chillLevel > 0)
+            TickChillAura(dt);
+
+        if (thunderLevel > 0)
+            TickThunder(dt);
+    }
+
+    void TickChillAura(float dt)
+    {
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player == null)
+            return;
+
+        // Oyuncunun etrafında soluk mavi halka
+        if (chillRing == null)
+        {
+            chillRing = new GameObject("ChillAura").AddComponent<SpriteRenderer>();
+            chillRing.sprite = RuntimeSprites.Ring;
+            chillRing.sortingOrder = 53;
+        }
+
+        chillRing.transform.position = player.transform.position;
+        chillRing.transform.localScale = Vector3.one * chillRadius * 2f;
+        chillRing.color = new Color(0.55f, 0.85f, 1f, 0.18f + 0.06f * Mathf.Sin(Time.time * 3f));
+
+        chillTimer -= dt;
+
+        if (chillTimer > 0f)
+            return;
+
+        chillTimer = 0.5f;
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(player.transform.position, chillRadius, filter, shockwaveBuffer);
+
+        foreach (Collider2D collider in shockwaveBuffer)
+        {
+            EnemyHealth enemy = collider.GetComponentInParent<EnemyHealth>();
+
+            if (enemy == null || enemy.IsDead() || enemy.IsBoss)
+                continue;
+
+            EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+
+            if (movement != null)
+                movement.ApplyFreeze(chillSlow, 0.7f);
+        }
+
+        // KUTUP FIRTINASI: aura içindekilere sürekli hasar (liste kopyası: ölüm zinciri değiştirebilir)
+        if (chillDamage > 0)
+        {
+            int damage = Mathf.Max(1, Mathf.RoundToInt(chillDamage * damageMultiplier));
+            System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
+
+            foreach (Collider2D collider in shockwaveBuffer.ToArray())
+            {
+                EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
+
+                if (enemy != null && !enemy.IsDead() && done.Add(enemy))
+                    enemy.TakeDamage(damage, DamageNumbers.Style.Normal);
+            }
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (chillRing != null)
+            Destroy(chillRing.gameObject);
+    }
+
+    public void AddRicochet()
+    {
+        ricochetLevel++;
+        ricochets++;
+    }
+
+    public void UpgradeBerserk(float rarity)
+    {
+        berserkLevel++;
+        berserkBonus = Mathf.Min(MaxBerserk, berserkBonus + 0.15f * rarity);
+    }
+
+    public void UpgradeWounded(float rarity)
+    {
+        woundedLevel++;
+        woundedBonus = Mathf.Min(MaxWoundedBonus, woundedBonus + 0.12f * rarity);
+    }
+
+    public void UpgradeShockwave(float rarity)
+    {
+        bool first = shockwaveLevel == 0;
+        shockwaveLevel++;
+        shockwaveDamage += Mathf.RoundToInt((first ? 30f : 20f) * rarity);
+
+        if (!first)
+        {
+            shockwaveInterval = Mathf.Max(3f, shockwaveInterval - 0.5f);
+            shockwaveRadius += 0.3f;
+        }
+
+        shockwaveTimer = Mathf.Min(shockwaveTimer, shockwaveInterval);
+    }
+
+    public void UpgradeStun(float rarity)
+    {
+        stunLevel++;
+        stunChance = Mathf.Min(MaxStunChance, stunChance + 0.04f * rarity);
+    }
+
+    public void UpgradeComboMaster(float rarity)
+    {
+        comboMasterLevel++;
+        comboWindowBonus = Mathf.Min(3f, comboWindowBonus + 0.75f * rarity);
+        comboScoreBonus = Mathf.Min(0.015f, comboScoreBonus + 0.005f * rarity);
+    }
+
+    // Öfke çarpanı (mermi hasarına uygulanır)
+    public float BerserkMultiplier
+    {
+        get
+        {
+            if (berserkBonus <= 0f || PlayerHealth.Current == null)
+                return 1f;
+
+            float missing = 1f - Mathf.Clamp01(PlayerHealth.Current.HealthFraction);
+            return 1f + berserkBonus * missing;
+        }
+    }
+
+    // Şok dalgası ve oyun tarzı kartlarının zamanlayıcıları
+    void Update()
+    {
+        if (PlayerHealth.Current == null || PlayerHealth.Current.IsDead)
+            return;
+
+        TickPlaystyleCards();
+
+        if (shockwaveLevel <= 0)
+            return;
+
+        shockwaveTimer -= Time.deltaTime;
+
+        if (shockwaveTimer > 0f)
+            return;
+
+        shockwaveTimer = shockwaveInterval;
+        FireShockwave(PlayerHealth.Current.transform.position);
+    }
+
+    void FireShockwave(Vector3 center)
+    {
+        int damage = Mathf.Max(1, Mathf.RoundToInt(shockwaveDamage * damageMultiplier));
+
+        ExplosionBlast.Play(center, shockwaveRadius, new Color(0.75f, 0.9f, 1f, 1f), new Color(0.3f, 0.6f, 1f, 1f));
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(center, shockwaveRadius, filter, shockwaveBuffer);
+
+        // Kopya: öldürülen düşman Patlayan Ceset ile aynı listeyi yeniden doldurabilir
+        Collider2D[] targets = shockwaveBuffer.ToArray();
+        System.Collections.Generic.HashSet<EnemyHealth> hit = new System.Collections.Generic.HashSet<EnemyHealth>();
+
+        foreach (Collider2D collider in targets)
+        {
+            EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
+
+            if (enemy != null && !enemy.IsDead() && hit.Add(enemy))
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+        }
+    }
+
+    public void UpgradeRegeneration(float rarity)
+    {
+        regenerationLevel++;
+        regenPerTick += Mathf.Max(1, Mathf.RoundToInt(2f * rarity));
+    }
+
+    public void UpgradeLifesteal(float rarity)
+    {
+        lifestealLevel++;
+        lifestealChance = Mathf.Min(MaxLifestealChance, lifestealChance + 0.05f * rarity);
+    }
+
+    public void UpgradeArmor(float rarity)
+    {
+        armorLevel++;
+        float reduction = Mathf.Min(MaxArmor, (1f - damageTakenMultiplier) + 0.05f * rarity);
+        damageTakenMultiplier = 1f - reduction;
+    }
+
+    public void UpgradeGoldRush(float rarity)
+    {
+        goldRushLevel++;
+        runGoldMultiplier += 0.12f * rarity;
+    }
+
+    public void UpgradeLuck(float rarity)
+    {
+        luckLevel++;
+        pickupChanceMultiplier += 0.25f * rarity;
+    }
+
+    public void UpgradeExecute(float rarity)
+    {
+        executeLevel++;
+        executeThreshold = Mathf.Min(MaxExecuteThreshold, executeThreshold + 0.04f * rarity);
     }
 
     // ==================================
@@ -264,6 +843,29 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.EvoClusterBomb:
                 explosionRadius += 1f;
                 explosionDamageMultiplier += 0.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoThunderBounce:
+                ricochets += 2;
+                ricochetNoFalloff = true;
+                chainCount += 1;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoPolarStorm:
+                chillSlow = Mathf.Max(chillSlow, 0.75f);
+                chillRadius += 1f;
+                chillDamage += 12;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoApocalypse:
+                thunderInterval = Mathf.Max(2f, thunderInterval * 0.5f);
+                thunderDamage = Mathf.RoundToInt(thunderDamage * 1.5f);
+                shockwaveDamage = Mathf.RoundToInt(shockwaveDamage * 1.5f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoBulletFeast:
+                doubleTapChance = Mathf.Min(0.65f, doubleTapChance + 0.25f);
+                bloodlustMaxStacks = 25;
                 break;
         }
 
@@ -616,6 +1218,78 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.BossHunter:
                 return bossHunterLevel;
+
+            case UpgradeCardData.UpgradeType.Regeneration:
+                return regenerationLevel;
+
+            case UpgradeCardData.UpgradeType.Lifesteal:
+                return lifestealLevel;
+
+            case UpgradeCardData.UpgradeType.Armor:
+                return armorLevel;
+
+            case UpgradeCardData.UpgradeType.GoldRush:
+                return goldRushLevel;
+
+            case UpgradeCardData.UpgradeType.Luck:
+                return luckLevel;
+
+            case UpgradeCardData.UpgradeType.Execute:
+                return executeLevel;
+
+            case UpgradeCardData.UpgradeType.Ricochet:
+                return ricochetLevel;
+
+            case UpgradeCardData.UpgradeType.Berserk:
+                return berserkLevel;
+
+            case UpgradeCardData.UpgradeType.WoundedHunter:
+                return woundedLevel;
+
+            case UpgradeCardData.UpgradeType.Shockwave:
+                return shockwaveLevel;
+
+            case UpgradeCardData.UpgradeType.Stun:
+                return stunLevel;
+
+            case UpgradeCardData.UpgradeType.ComboMaster:
+                return comboMasterLevel;
+
+            case UpgradeCardData.UpgradeType.FirstStrike:
+                return firstStrikeLevel;
+
+            case UpgradeCardData.UpgradeType.Bloodlust:
+                return bloodlustLevel;
+
+            case UpgradeCardData.UpgradeType.Barrier:
+                return barrierLevel;
+
+            case UpgradeCardData.UpgradeType.CorpseExplosion:
+                return corpseLevel;
+
+            case UpgradeCardData.UpgradeType.ChillAura:
+                return chillLevel;
+
+            case UpgradeCardData.UpgradeType.BigBullets:
+                return bigBulletLevel;
+
+            case UpgradeCardData.UpgradeType.DoubleTap:
+                return doubleTapLevel;
+
+            case UpgradeCardData.UpgradeType.Wisdom:
+                return wisdomLevel;
+
+            case UpgradeCardData.UpgradeType.Vulnerability:
+                return vulnerabilityLevel;
+
+            case UpgradeCardData.UpgradeType.Thunder:
+                return thunderLevel;
+
+            case UpgradeCardData.UpgradeType.LongShot:
+                return longShotLevel;
+
+            case UpgradeCardData.UpgradeType.PointBlank:
+                return pointBlankLevel;
 
             default:
                 return evolutions.Contains(type) ? 1 : 0;

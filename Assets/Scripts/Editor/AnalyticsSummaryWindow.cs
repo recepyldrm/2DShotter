@@ -259,6 +259,26 @@ public class AnalyticsSummaryWindow : EditorWindow
             Rect bar = GUILayoutUtility.GetRect(100, 14, GUILayout.ExpandWidth(true));
             EditorGUI.ProgressBar(bar, deathRate, "ölerek biten: %" + Mathf.RoundToInt(deathRate * 100f));
         }
+
+        // Uyarlanabilir zorluk: çoğu oyunda en üste çıkıyorsa temel zorluk fazla kolay demektir
+        List<AnalyticsRecord> adaptive = Of(GameAnalytics.Adaptive);
+
+        if (adaptive.Count > 0)
+        {
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Uyarlanabilir zorluk (oyunda ulaşılan en yüksek)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Çoğu oyunda üst sınıra çıkıyorsa temel zorluk fazla kolay; hep x1.00'da kalıyorsa ölçüm eşikleri fazla katı olabilir.", EditorStyles.wordWrappedMiniLabel);
+
+            foreach (IGrouping<string, AnalyticsRecord> group in adaptive.GroupBy(r => r.detail).OrderByDescending(g => g.Count()))
+            {
+                EditorGUILayout.LabelField(group.Key,
+                    "ort. x" + (group.Average(r => r.value) / 100f).ToString("0.00") +
+                    "  ·  en yüksek x" + (group.Max(r => r.value) / 100f).ToString("0.00") +
+                    "  ·  artan oyun %" + Mathf.RoundToInt(100f * group.Count(r => r.value > 100) / group.Count()) +
+                    "  ·  ort. başlangıç x" + (group.Average(r => r.score > 0 ? r.score : 100) / 100f).ToString("0.00") +
+                    "  ·  ort. öldürme " + group.Where(r => r.seconds > 0f).Select(r => r.seconds).DefaultIfEmpty(0f).Average().ToString("0.0") + " sn");
+            }
+        }
     }
 
     // Pilot başına: kaç oyun, ortalama seviye ve skor (bir pilot hep öndeyse fazla güçlü olabilir)

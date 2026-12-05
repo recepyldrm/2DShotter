@@ -230,6 +230,11 @@ public class ScreenFX : MonoBehaviour
             if (left < 1.5f && Mathf.Repeat(time * 8f, 1f) < 0.4f)
                 shieldAlpha = 0.15f;
         }
+        else if (player.HasBarrier && !player.IsDead)
+        {
+            // Bariyer dolu: soluk, yavaş nabız
+            shieldAlpha = 0.3f + 0.1f * Mathf.Sin(time * 2.5f);
+        }
 
         Color ring = shieldRing.color;
         ring.a = Mathf.MoveTowards(ring.a, shieldAlpha, Time.unscaledDeltaTime * 6f);

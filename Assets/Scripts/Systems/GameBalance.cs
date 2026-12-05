@@ -29,6 +29,32 @@ public class GameBalance : ScriptableObject
     }
 
     // ==================================
+    // SEVİYE ATLAMA (oyun içi)
+    // ==================================
+
+    [Header("Seviye atlama: bir sonraki seviye için gereken tecrübe")]
+    [Tooltip("1 -> 2 için gereken tecrübe (düşman başına ~20-40 gelir)")]
+    public int levelXpBase = 60;
+    [Tooltip("Her seviyede gereken tecrübe bu oranla katlanır")]
+    public float levelXpGrowth = 1.2f;
+    [Tooltip("Her seviyede gerekene ayrıca eklenen sabit miktar")]
+    public int levelXpLinear = 20;
+
+    [Header("Seviye atlama: boss ve elit tecrübesi")]
+    [Tooltip("Boss normal düşmanın kaç katı tecrübe verir (altın ödülünden ayrı)")]
+    public float bossXpMultiplier = 5f;
+    [Tooltip("Elit normal düşmanın kaç katı tecrübe verir")]
+    public float eliteXpMultiplier = 3f;
+
+    // level -> level+1 için gereken tecrübe
+    public int XpForLevel(int level)
+    {
+        int n = Mathf.Max(1, level) - 1;
+        float needed = levelXpBase * Mathf.Pow(Mathf.Max(1f, levelXpGrowth), n) + levelXpLinear * n;
+        return Mathf.Max(1, Mathf.RoundToInt(needed));
+    }
+
+    // ==================================
     // OYUN MODLARI
     // ==================================
 
@@ -102,6 +128,14 @@ public class GameBalance : ScriptableObject
     // EVRİMLER
     // ==================================
 
+    [Header("Kart ekranı")]
+    [Tooltip("Seviye atlayınca 3 yerine 4 kart göster")]
+    public bool fourCardChoices = true;
+    [Tooltip("Elindeki (seviyesi 1+ olan) kartlar havuzda bu kat daha sık çıkar")]
+    public float ownedCardWeight = 2f;
+    [Tooltip("Kartların boyutu (1 = sahnedeki boyut). Ekrana sığmazsa otomatik küçülür.")]
+    public float cardScreenScale = 1.4f;
+
     [Header("Silah evrimi")]
     [Tooltip("Ana kart en üst seviyede, ikinci kart en az bu seviyede olmalı")]
     public int evolutionSecondaryLevel = 3;
@@ -136,6 +170,63 @@ public class GameBalance : ScriptableObject
     public int[] pilotMasteryRuns = { 5, 15, 30, 50 };
     [Tooltip("Her ustalık seviyesi başına hasar bonusu")]
     public float pilotMasteryDamagePerLevel = 0.03f;
+
+    // ==================================
+    // UYARLANABİLİR ZORLUK
+    // ==================================
+
+    [Header("Uyarlanabilir zorluk (oyun kolaysa düşmanlar güçlenir)")]
+    public bool adaptiveEnabled = true;
+    [Tooltip("Oyunun ilk bu kadar saniyesinde değişiklik yapılmaz")]
+    public float adaptiveStartDelay = 45f;
+    [Tooltip("Kaç saniyede bir ölçülür")]
+    public float adaptiveCheckInterval = 12f;
+    [Tooltip("Kolay ölçümde yoğunluk bu kadar artar")]
+    public float adaptiveStep = 0.06f;
+    [Tooltip("Zorlanırken iniş, artışın bu katı kadar hızlı")]
+    public float adaptiveRelaxMultiplier = 1.5f;
+    [Tooltip("En yüksek yoğunluk (1 = normal)")]
+    public float adaptiveMaxIntensity = 1.8f;
+
+    [Header("Uyarlanabilir zorluk: kolay / zor sayılma eşikleri")]
+    [Range(0f, 1f)] public float adaptiveHealthyAbove = 0.75f;
+    [Range(0f, 1f)] public float adaptiveStrugglingBelow = 0.35f;
+    [Tooltip("Ölçüm aralığında alınan hasar (max cana oranla) bundan azsa 'neredeyse hasar almadı'")]
+    [Range(0f, 1f)] public float adaptiveLowDamage = 0.1f;
+    [Tooltip("Ölçüm aralığında bundan fazla hasar alındıysa 'zorlanıyor'")]
+    [Range(0f, 2f)] public float adaptiveHighDamage = 0.4f;
+    [Tooltip("Sahada en fazla bu kadar düşman varsa 'hepsini hemen temizliyor'")]
+    public int adaptiveClearedCrowd = 6;
+
+    [Header("Uyarlanabilir zorluk: öldürme hızı (sadece klasik oyun)")]
+    [Tooltip("Düşmanlar ilk vuruştan sonra ortalama bu kadar saniyeden kısa sürede ölüyorsa 'çok kolay öldürüyor'")]
+    public float adaptiveFastKillSeconds = 0.6f;
+    [Tooltip("Bundan da kısaysa (neredeyse hepsi tek vuruşta) 'aşırı kolay': zorluk daha büyük adımla artar")]
+    public float adaptiveVeryFastKillSeconds = 0.25f;
+    [Tooltip("Karar için ölçüm aralığında en az bu kadar öldürme gerekir")]
+    public int adaptiveMinKillSamples = 5;
+    [Tooltip("Aşırı kolay öldürmede artış adımı bu katla büyür")]
+    public float adaptiveVeryFastStepMultiplier = 2f;
+
+    [Header("Uyarlanabilir zorluk: yoğunluk 1 arttığında")]
+    [Tooltip("Düşman canı (1 = +%100)")]
+    public float adaptiveHealthFactor = 1f;
+    public float adaptiveDamageFactor = 0.6f;
+    [Tooltip("Düşman çıkma sıklığı")]
+    public float adaptiveSpawnFactor = 0.8f;
+    [Tooltip("Altın ve skor karşılığı")]
+    public float adaptiveRewardFactor = 0.5f;
+
+    [Header("Oyunlar arası zorluk (sadece klasik oyun)")]
+    [Tooltip("Sonraki oyun, bu oyunda ulaşılan en yüksek zorluğa bu oranda yaklaşarak başlar")]
+    [Range(0f, 1f)] public float skillCarryWeight = 0.5f;
+    [Tooltip("En yüksek zorluğun bu kadar altı hedeflenir (hemen tavana yapışmasın)")]
+    public float skillCarryMargin = 0.1f;
+    [Tooltip("Bu seviyeden önce ölünürse başlangıç zorluğu düşer")]
+    public int skillEarlyDeathLevel = 8;
+    public float skillEarlyDeathPenalty = 0.1f;
+    [Tooltip("Bir oyun en fazla bu zorlukla başlayabilir")]
+    public float skillMaxStart = 1.5f;
 
     // ==================================
     // HAFTALIK TURNUVA

@@ -46,6 +46,8 @@ public static class GameKeys
     public const string FpsLimit = "FpsLimit";
     public const string ScreenShake = "ScreenShake";
     public const string DamageNumbersEnabled = "DamageNumbersEnabled";
+    public const string AdaptiveDifficulty = "AdaptiveDifficulty";
+    public const string PlayerSkillStart = "PlayerSkillStart";
     public const string Difficulty = "Difficulty";
     public const string IntroSeenPrefix = "IntroSeen_";
     public const string WeaponLevelPrefix = "WeaponLevel_";

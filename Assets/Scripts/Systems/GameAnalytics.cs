@@ -58,6 +58,7 @@ public static class GameAnalytics
     public const string Elite_Killed = "elite_killed";
     public const string Chest_Opened = "chest_opened";
     public const string Pickup = "pickup";
+    public const string Adaptive = "adaptive";
 
     private static readonly List<IAnalyticsSink> sinks = new List<IAnalyticsSink>();
 
@@ -129,6 +130,11 @@ public static class GameAnalytics
 
     public static void PickupCollected(string kind, int playerLevel) =>
         Send(new AnalyticsRecord { e = Pickup, detail = kind, level = playerLevel });
+
+    // Uyarlanabilir zorluğun bu oyunda ulaştığı en yüksek değer (value = yüzde, 100 = normal)
+    // score = oyunun başladığı yoğunluk (yüzde; oyunlar arası zorluk), seconds = ortalama öldürme süresi
+    public static void AdaptivePeak(string mode, float peak, int level, float start, float averageKillSeconds) =>
+        Send(new AnalyticsRecord { e = Adaptive, detail = mode, value = Mathf.RoundToInt(peak * 100f), level = level, score = Mathf.RoundToInt(start * 100f), seconds = averageKillSeconds });
 
     public static void AccountLevelReached(int level) =>
         Send(new AnalyticsRecord { e = Account_Level, level = level });

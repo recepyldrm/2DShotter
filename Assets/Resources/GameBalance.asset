@@ -12,6 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40802f59fcee07b4e9ad130a8f6d34f2, type: 3}
   m_Name: GameBalance
   m_EditorClassIdentifier: Assembly-CSharp::GameBalance
+  levelXpBase: 60
+  levelXpGrowth: 1.2
+  levelXpLinear: 20
+  bossXpMultiplier: 5
+  eliteXpMultiplier: 3
   timeAttackUnlockLevel: 5
   hordeUnlockLevel: 10
   bossRushUnlockLevel: 15
@@ -46,6 +51,9 @@ MonoBehaviour:
   healFraction: 0.3
   chestGoldBase: 40
   chestGoldPerLevel: 12
+  fourCardChoices: 1
+  ownedCardWeight: 2
+  cardScreenScale: 1.4
   evolutionSecondaryLevel: 3
   accountXpPerKill: 1
   accountXpPerLevelReached: 25
@@ -57,4 +65,28 @@ MonoBehaviour:
   accountRewardEvery5: 1000
   pilotMasteryRuns: 050000000f0000001e00000032000000
   pilotMasteryDamagePerLevel: 0.03
+  adaptiveEnabled: 1
+  adaptiveStartDelay: 45
+  adaptiveCheckInterval: 12
+  adaptiveStep: 0.06
+  adaptiveRelaxMultiplier: 1.5
+  adaptiveMaxIntensity: 1.8
+  adaptiveHealthyAbove: 0.75
+  adaptiveStrugglingBelow: 0.35
+  adaptiveLowDamage: 0.1
+  adaptiveHighDamage: 0.4
+  adaptiveClearedCrowd: 6
+  adaptiveFastKillSeconds: 0.6
+  adaptiveVeryFastKillSeconds: 0.25
+  adaptiveMinKillSamples: 5
+  adaptiveVeryFastStepMultiplier: 2
+  adaptiveHealthFactor: 1
+  adaptiveDamageFactor: 0.6
+  adaptiveSpawnFactor: 0.8
+  adaptiveRewardFactor: 0.5
+  skillCarryWeight: 0.5
+  skillCarryMargin: 0.1
+  skillEarlyDeathLevel: 8
+  skillEarlyDeathPenalty: 0.1
+  skillMaxStart: 1.5
   weeklyParticipationReward: 500

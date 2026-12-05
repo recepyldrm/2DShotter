@@ -97,6 +97,8 @@ public class PrefsSandbox
             GameKeys.ChallengeBest,
             GameKeys.WeeklyTournamentWeek,
             GameKeys.WeeklyTournamentBest,
+            GameKeys.AdaptiveDifficulty,
+            GameKeys.PlayerSkillStart,
             GameKeys.CareerStats,
             GameKeys.CodexSeen,
             GameKeys.SelectedPilot,
@@ -119,6 +121,11 @@ public class PrefsSandbox
         foreach (WeaponCatalog.Weapon weapon in WeaponCatalog.All)
         {
             keys.Add(GameKeys.WeaponLevelPrefix + weapon.id);
+        }
+
+        foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+        {
+            keys.Add(GameKeys.PermanentUpgradePrefix + upgrade.id);
         }
 
         return keys;
