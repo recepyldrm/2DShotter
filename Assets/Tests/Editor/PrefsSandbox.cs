@@ -80,6 +80,7 @@ public class PrefsSandbox
             GameKeys.SelectedCompanionSkin,
             GameKeys.GrantedTransactions,
             GameKeys.StatBestLevel,
+            GameKeys.StatTotalRuns,
             GameKeys.Difficulty,
             GameKeys.QuestDate,
             GameKeys.QuestDate + "_List",

@@ -322,6 +322,9 @@ public class GameManager : MonoBehaviour
 
     void OnApplicationQuit()
     {
+        // Kapanırken görev bildirimi gibi yeni nesneler oluşturulmasın
+        QuestToast.Suppressed = true;
+
         SaveHighScore();
         CommitRunProgress(true);
         SendRunEnded();
@@ -332,6 +335,9 @@ public class GameManager : MonoBehaviour
     {
         if (Instance != this)
             return;
+
+        // Sahne kapanıyor: son kayıt sırasında tamamlanan görev bildirim nesnesi oluşturmasın
+        QuestToast.Suppressed = true;
 
         SaveHighScore();
         CommitRunProgress(true);

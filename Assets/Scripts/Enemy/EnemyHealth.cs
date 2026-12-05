@@ -406,6 +406,12 @@ public class EnemyHealth : MonoBehaviour
         // Uyarlanabilir zorluk (oyun kolay gidiyorsa artar)
         globalHealthMultiplier *= AdaptiveDifficulty.EnemyHealthMultiplier;
 
+        // Yeni oyuncu desteği (ilk oyunlarda zayıf düşmanlar)
+        globalHealthMultiplier *= NewPlayerAssist.EnemyHealthMultiplier;
+
+        // Oyuncu gücü: geliştirmeler / silah seviyesi arttıkça düşman canı da artar
+        globalHealthMultiplier *= PlayerPower.EnemyHealthMultiplier;
+
         // Enemy type
         if (enemyType != null)
         {
@@ -1189,6 +1195,9 @@ public class EnemyHealth : MonoBehaviour
         // BİLGELİK kartı
         if (PlayerStats.Instance != null)
             multiplier *= 1f + PlayerStats.Instance.wisdomBonus;
+
+        // Yeni oyuncu desteği
+        multiplier *= NewPlayerAssist.XpMultiplier;
 
         // Boss / elit: altın ödülünden (10x+) ayrı, ölçülü tecrübe
         multiplier *= SpecialXpMultiplier * VariantRewardMultiplier;

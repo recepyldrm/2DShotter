@@ -224,6 +224,16 @@ public class ProfileUI : MonoBehaviour
         Line(stats, Loc.Pick("Toplanan eşya", "Pickups collected"), CareerStats.Get(CareerStats.PickupsCollected).ToString());
         Line(stats, Loc.Pick("Silah evrimi", "Weapon evolutions"), CareerStats.Get(CareerStats.EvolutionsMade).ToString());
         Line(stats, Loc.Pick("En iyi kombo", "Best combo"), "x" + CareerStats.Get(CareerStats.BestCombo));
+
+        // Oyuncu gücü ve buna göre düşmanlar
+        if (PlayerPower.Active)
+        {
+            Line(stats, Loc.Pick("Saldırı gücü", "Offense power"), "x" + PlayerPower.Offense.ToString("0.00") +
+                Dim(Loc.Pick("  düşman canı x", "  enemy health x") + PlayerPower.EnemyHealthMultiplier.ToString("0.00")));
+            Line(stats, Loc.Pick("Savunma gücü", "Defense power"), "x" + PlayerPower.Defense.ToString("0.00") +
+                Dim(Loc.Pick("  düşman hasarı x", "  enemy damage x") + PlayerPower.EnemyDamageMultiplier.ToString("0.00")));
+            Line(stats, Loc.Pick("Düşman sıklığı", "Enemy spawn rate"), "x" + PlayerPower.SpawnRateMultiplier.ToString("0.00"));
+        }
         Line(stats, Loc.Pick("Codex", "Codex"), Codex.DiscoveredCount + " / " + Codex.All.Count);
 
         string weaponId = CareerStats.TopWithPrefix(CareerStats.WeaponRunsPrefix, out int weaponRuns);

@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Kodla oluşturulan kartların piksel simgeleri (ek görsel gerekmez).
-// Her simge 24x24, Point filtreli, iki renkli ve koyu kenarlıdır; kart arayüzünde
-// diğer kartların görsel simgeleriyle aynı yerde görünür. Simgesi olmayan kart
-// eski davranışla mevcut bir kartın simgesini ödünç alır.
+// Bütün seviye kartlarının piksel simgeleri (ek görsel gerekmez).
+// Her simge 24x24, Point filtreli, renkli ve koyu kenarlıdır. Kart ekranı bunları
+// kart varlığındaki görselin yerine gösterir (varlık dosyası değiştirilmez).
+// Evrim kartları ana kartın simgesini köşesinde altın yıldızla kullanır.
 public static class CardIcons
 {
     private const int Size = 24;
@@ -20,6 +20,22 @@ public static class CardIcons
             return sprite;
 
         Painter painter = PainterFor(type);
+
+        // Evrim: ana kartın simgesi + sağ üstte altın yıldız
+        WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+        if (painter == null && evolution != null)
+        {
+            Painter basePainter = PainterFor(evolution.primary);
+
+            if (basePainter != null)
+            {
+                painter = (x, y) =>
+                    Star(x - 0.62f, y - 0.62f, 0.42f, 5, 0.45f) ? Gold
+                    : Star(x - 0.62f, y - 0.62f, 0.56f, 5, 0.45f) ? Clear
+                    : basePainter(x * 1.12f + 0.1f, y * 1.12f + 0.1f);
+            }
+        }
+
         sprite = painter != null ? Draw(type.ToString(), painter) : null;
         cache[type] = sprite;
         return sprite;
@@ -106,6 +122,116 @@ public static class CardIcons
     {
         switch (type)
         {
+            // ---------- Orijinal kartlar ----------
+
+            // Hasar Artışı: kırmızı yukarı ok
+            case UpgradeCardData.UpgradeType.Damage:
+                return (x, y) =>
+                    Polygon(x, y, 0f, 0.9f, 0.75f, 0.1f, 0.3f, 0.1f, 0.3f, -0.85f, -0.3f, -0.85f, -0.3f, 0.1f, -0.75f, 0.1f)
+                        ? (Box(x, y, -0.1f, -0.7f, 0.1f, 0.2f) ? new Color(1f, 0.55f, 0.5f) : Red)
+                        : Clear;
+
+            // Ateş Hızı: üç mermi ve hız çizgileri
+            case UpgradeCardData.UpgradeType.FireRate:
+                return (x, y) =>
+                    Polygon(x, y, -0.1f, 0.45f, 0.45f, 0.45f, 0.75f, 0.6f, 0.45f, 0.75f, -0.1f, 0.75f) ||
+                    Polygon(x, y, 0.05f, -0.15f, 0.6f, -0.15f, 0.9f, 0f, 0.6f, 0.15f, 0.05f, 0.15f) ||
+                    Polygon(x, y, -0.1f, -0.75f, 0.45f, -0.75f, 0.75f, -0.6f, 0.45f, -0.45f, -0.1f, -0.45f)
+                        ? Gold
+                        : Box(x, y, -0.85f, 0.55f, -0.3f, 0.65f) || Box(x, y, -0.75f, -0.05f, -0.15f, 0.05f) || Box(x, y, -0.85f, -0.65f, -0.3f, -0.55f)
+                            ? White : Clear;
+
+            // Maksimum Can: kalp
+            case UpgradeCardData.UpgradeType.MaxHealth:
+                return (x, y) =>
+                    Circle(x, y, -0.38f, 0.25f, 0.42f) || Circle(x, y, 0.38f, 0.25f, 0.42f) ||
+                    Polygon(x, y, -0.78f, 0.12f, 0.78f, 0.12f, 0f, -0.85f)
+                        ? (Circle(x, y, -0.45f, 0.38f, 0.14f) ? White : Red)
+                        : Clear;
+
+            // Mermi Hızı: yatay mermi ve arkasında hız çizgileri
+            case UpgradeCardData.UpgradeType.BulletSpeed:
+                return (x, y) =>
+                    Polygon(x, y, -0.15f, -0.28f, 0.45f, -0.28f, 0.88f, 0f, 0.45f, 0.28f, -0.15f, 0.28f)
+                        ? (y > 0.1f ? new Color(1f, 0.92f, 0.55f) : Gold)
+                        : Box(x, y, -0.9f, 0.32f, -0.3f, 0.42f) || Box(x, y, -0.75f, -0.05f, -0.25f, 0.05f) || Box(x, y, -0.9f, -0.42f, -0.3f, -0.32f)
+                            ? Cyan : Clear;
+
+            // Kritik Vuruş: kırmızı patlama yıldızı, beyaz ünlem
+            case UpgradeCardData.UpgradeType.CriticalChance:
+                return (x, y) =>
+                    Star(x, y, 0.9f, 8, 0.55f)
+                        ? (Box(x, y, -0.08f, -0.1f, 0.08f, 0.45f) || Box(x, y, -0.08f, -0.38f, 0.08f, -0.24f) ? White : Red)
+                        : Clear;
+
+            // Delici Mermi: ok bir kutuyu deliyor
+            case UpgradeCardData.UpgradeType.Piercing:
+                return (x, y) =>
+                    Box(x, y, -0.25f, -0.6f, 0.15f, 0.6f) && !Box(x, y, -0.3f, -0.09f, 0.2f, 0.09f) ? new Color(0.6f, 0.4f, 0.25f)
+                    : Box(x, y, -0.9f, -0.07f, 0.5f, 0.07f) ? Steel
+                    : Polygon(x, y, 0.4f, -0.25f, 0.9f, 0f, 0.4f, 0.25f) ? White : Clear;
+
+            // Çoklu Atış: yelpaze üç mermi
+            case UpgradeCardData.UpgradeType.ExtraBullet:
+                return (x, y) =>
+                    Line(x, y, -0.55f, -0.7f, -0.45f, 0.45f, 0.13f) || Line(x, y, 0f, -0.7f, 0f, 0.6f, 0.13f) ||
+                    Line(x, y, 0.55f, -0.7f, 0.45f, 0.45f, 0.13f)
+                        ? (y < -0.45f ? DarkGold : Gold)
+                        : Circle(x, y, -0.45f, 0.5f, 0.13f) || Circle(x, y, 0f, 0.65f, 0.13f) || Circle(x, y, 0.45f, 0.5f, 0.13f) ? White : Clear;
+
+            // Patlayıcı Mermi: turuncu patlama
+            case UpgradeCardData.UpgradeType.ExplosiveBullet:
+                return (x, y) =>
+                    Star(x, y, 0.9f, 8, 0.5f)
+                        ? (Star(x, y, 0.5f, 8, 0.55f) ? (Circle(x, y, 0f, 0f, 0.18f) ? White : Gold) : Orange)
+                        : Clear;
+
+            // Dondurucu Mermi: buz kristali
+            case UpgradeCardData.UpgradeType.FreezeBullet:
+                return (x, y) =>
+                    Polygon(x, y, 0f, 0.9f, 0.45f, 0f, 0f, -0.9f, -0.45f, 0f)
+                        ? (x < -0.05f && Polygon(x, y, 0f, 0.7f, -0.3f, 0f, 0f, -0.1f) ? White : Cyan)
+                        : Line(x, y, -0.75f, -0.5f, -0.45f, -0.2f, 0.06f) || Line(x, y, 0.75f, 0.5f, 0.45f, 0.2f, 0.06f) ? Blue : Clear;
+
+            // Yakıcı Mermi: turuncu-sarı alev
+            case UpgradeCardData.UpgradeType.BurnBullet:
+                return (x, y) =>
+                    Circle(x, y, 0f, -0.35f, 0.5f) || Polygon(x, y, -0.48f, -0.25f, 0f, 0.9f, 0.48f, -0.25f)
+                        ? (Circle(x, y, 0f, -0.4f, 0.25f) || Polygon(x, y, -0.22f, -0.35f, 0f, 0.25f, 0.22f, -0.35f) ? Gold : Orange)
+                        : Clear;
+
+            // Zincir Yıldırım: iki nokta arasında zikzak
+            case UpgradeCardData.UpgradeType.ChainLightning:
+                return (x, y) =>
+                    Line(x, y, -0.65f, 0.65f, -0.1f, 0.1f, 0.1f) || Line(x, y, -0.1f, 0.1f, 0.15f, 0.3f, 0.1f) ||
+                    Line(x, y, 0.15f, 0.3f, 0.65f, -0.65f, 0.1f)
+                        ? Cyan
+                        : Circle(x, y, -0.7f, 0.7f, 0.18f) || Circle(x, y, 0.7f, -0.7f, 0.18f) ? Blue : Clear;
+
+            // Kalkan Kırıcı: mavi kalkan, üstünde çekiç
+            case UpgradeCardData.UpgradeType.ShieldBreaker:
+                return (x, y) =>
+                    Box(x, y, 0.1f, 0.35f, 0.85f, 0.65f) ? Steel
+                    : Line(x, y, 0.45f, 0.4f, 0.75f, -0.15f, 0.07f) ? new Color(0.6f, 0.4f, 0.25f)
+                    : Polygon(x, y, -0.8f, 0.45f, 0.15f, 0.45f, 0.15f, -0.15f, -0.32f, -0.85f, -0.8f, -0.15f)
+                        ? (Line(x, y, -0.32f, 0.45f, -0.45f, -0.05f, 0.05f) || Line(x, y, -0.45f, -0.05f, -0.2f, -0.45f, 0.05f) ? Outline : Blue)
+                        : Clear;
+
+            // Bölünme Engeli: mor daire, kırmızı yasak çizgisi
+            case UpgradeCardData.UpgradeType.SplitStopper:
+                return (x, y) =>
+                    Ring(x, y, 0f, 0f, 0.85f, 0.15f) || Line(x, y, -0.55f, 0.55f, 0.55f, -0.55f, 0.1f) ? Red
+                    : Circle(x, y, -0.22f, 0.05f, 0.26f) || Circle(x, y, 0.22f, -0.05f, 0.26f) ? Purple : Clear;
+
+            // Boss Avcısı: altın taç
+            case UpgradeCardData.UpgradeType.BossHunter:
+                return (x, y) =>
+                    Polygon(x, y, -0.8f, -0.5f, 0.8f, -0.5f, 0.8f, 0.5f, 0.4f, 0.05f, 0f, 0.65f, -0.4f, 0.05f, -0.8f, 0.5f)
+                        ? (Box(x, y, -0.8f, -0.5f, 0.8f, -0.3f) ? DarkGold : Gold)
+                        : Circle(x, y, 0f, 0.78f, 0.12f) || Circle(x, y, -0.8f, 0.62f, 0.12f) || Circle(x, y, 0.8f, 0.62f, 0.12f) ? Red : Clear;
+
+            // ---------- Kodla eklenen kartlar ----------
+
             // Yenilenme: yeşil artı, ortası açık
             case UpgradeCardData.UpgradeType.Regeneration:
                 return (x, y) =>

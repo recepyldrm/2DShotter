@@ -47,7 +47,8 @@ public class AdaptiveDifficulty : MonoBehaviour
     public static float EnemyHealthMultiplier => 1f + Extra * B.adaptiveHealthFactor;
     public static float EnemyDamageMultiplier => 1f + Extra * B.adaptiveDamageFactor;
     public static float SpawnRateMultiplier => 1f + Extra * B.adaptiveSpawnFactor;
-    public static float RewardMultiplier => 1f + Extra * B.adaptiveRewardFactor;
+    // Kolaylaşınca ödül düşmez (sadece zorlaşınca artar)
+    public static float RewardMultiplier => 1f + Mathf.Max(0f, Extra) * B.adaptiveRewardFactor;
 
     // Son ölçümden bu yana alınan hasar (max cana oranla)
     private float damageSinceCheck;
@@ -229,7 +230,8 @@ public class AdaptiveDifficulty : MonoBehaviour
 
         if (struggling)
         {
-            Intensity = Mathf.Max(1f, Intensity - B.adaptiveStep * B.adaptiveRelaxMultiplier);
+            // Zorlanan oyuncu için normalin altına da inebilir (en fazla adaptiveMinIntensity)
+            Intensity = Mathf.Max(Mathf.Clamp(B.adaptiveMinIntensity, 0.4f, 1f), Intensity - B.adaptiveStep * B.adaptiveRelaxMultiplier);
         }
         else if (easy)
         {

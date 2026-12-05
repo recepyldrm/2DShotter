@@ -15,6 +15,10 @@ public class ActiveBonusBanner : MonoBehaviour
     {
         List<string> bonuses = PermanentUpgrades.GetActiveBonusTexts();
 
+        // Yeni oyuncu desteği de burada gösterilir
+        if (NewPlayerAssist.Active)
+            bonuses.Insert(0, NewPlayerAssist.BannerText());
+
         if (bonuses.Count == 0)
             return;
 

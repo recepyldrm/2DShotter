@@ -298,6 +298,12 @@ public class EnemyMovement : MonoBehaviour
         // Uyarlanabilir zorluk (oyun kolay gidiyorsa artar)
         globalDamageMultiplier *= AdaptiveDifficulty.EnemyDamageMultiplier;
 
+        // Yeni oyuncu desteği (ilk oyunlarda düşmanlar az vurur)
+        globalDamageMultiplier *= NewPlayerAssist.EnemyDamageMultiplier;
+
+        // Oyuncu gücü: can / zırh geliştirmeleri arttıkça düşman hasarı da artar
+        globalDamageMultiplier *= PlayerPower.EnemyDamageMultiplier;
+
         // ==============================
         // ENEMY TYPE SCALING
         // ==============================

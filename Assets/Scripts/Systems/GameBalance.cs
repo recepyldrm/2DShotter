@@ -175,6 +175,33 @@ public class GameBalance : ScriptableObject
     // UYARLANABİLİR ZORLUK
     // ==================================
 
+    [Header("Oyuncu gücüne göre düşman (geliştirme / silah seviyesi)")]
+    public bool powerScalingEnabled = true;
+    [Tooltip("Hiç geliştirmesi olmayan oyuncuda düşman canı çarpanı")]
+    public float powerBaseEnemyHealth = 0.75f;
+    [Tooltip("Hiç geliştirmesi olmayan oyuncuda düşman hasarı çarpanı")]
+    public float powerBaseEnemyDamage = 0.7f;
+    [Tooltip("Saldırı gücünün ne kadarı düşman canına yansır (1 = tamamı, 0 = hiç)")]
+    [Range(0f, 1f)] public float powerHealthExponent = 0.6f;
+    [Tooltip("Savunma gücünün ne kadarı düşman hasarına yansır")]
+    [Range(0f, 1f)] public float powerDamageExponent = 0.6f;
+    [Tooltip("Hiç geliştirmesi olmayan oyuncuda düşman çıkma sıklığı (0.7 = %30 seyrek)")]
+    public float powerBaseSpawnRate = 0.6f;
+    [Tooltip("Toplam gücün ne kadarı çıkma sıklığına yansır")]
+    [Range(0f, 1f)] public float powerSpawnExponent = 0.7f;
+
+    [Header("Yeni oyuncu desteği (ilk klasik oyunlar)")]
+    [Tooltip("Destek bu kadar oyun sürer ve her oyunda azalır (0 = kapalı)")]
+    public int newPlayerRuns = 6;
+    [Tooltip("İlk oyunda düşman canı çarpanı")]
+    public float newPlayerEnemyHealth = 0.7f;
+    [Tooltip("İlk oyunda düşman hasarı çarpanı")]
+    public float newPlayerEnemyDamage = 0.6f;
+    [Tooltip("İlk oyunda ek tecrübe (0.3 = +%30)")]
+    public float newPlayerXpBonus = 0.3f;
+    [Tooltip("İlk oyunda düşman çıkma sıklığı çarpanı (0.8 = %20 seyrek)")]
+    public float newPlayerSpawnRate = 0.7f;
+
     [Header("Uyarlanabilir zorluk (oyun kolaysa düşmanlar güçlenir)")]
     public bool adaptiveEnabled = true;
     [Tooltip("Oyunun ilk bu kadar saniyesinde değişiklik yapılmaz")]
@@ -187,6 +214,8 @@ public class GameBalance : ScriptableObject
     public float adaptiveRelaxMultiplier = 1.5f;
     [Tooltip("En yüksek yoğunluk (1 = normal)")]
     public float adaptiveMaxIntensity = 1.8f;
+    [Tooltip("Oyuncu zorlanırken inebileceği en düşük yoğunluk (1'in altı = normalden kolay)")]
+    public float adaptiveMinIntensity = 0.75f;
 
     [Header("Uyarlanabilir zorluk: kolay / zor sayılma eşikleri")]
     [Range(0f, 1f)] public float adaptiveHealthyAbove = 0.75f;

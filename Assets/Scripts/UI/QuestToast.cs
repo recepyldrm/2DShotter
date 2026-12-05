@@ -19,10 +19,31 @@ public class QuestToast : MonoBehaviour
     private CanvasGroup group;
     private TextMeshProUGUI text;
 
+    // Sahne kapanırken / uygulama kapanırken true: o sırada yeni nesne oluşturulmaz
+    // (Unity "Some objects were not cleaned up when closing the scene" uyarısı verir).
+    public static bool Suppressed { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Init()
+    {
+        Suppressed = false;
+        Application.quitting -= OnQuitting;
+        Application.quitting += OnQuitting;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    static void OnQuitting() => Suppressed = true;
+
+    // Yeni sahne açıldı: bildirimler yeniden gösterilebilir
+    static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) =>
+        Suppressed = false;
+
     public static void Show(QuestBoard board, QuestBoard.Quest quest)
     {
-        // Editör testlerinde ve ana menüde gösterilmez.
-        if (!Application.isPlaying ||
+        // Editör testlerinde, ana menüde ve sahne kapanırken gösterilmez
+        // (görev yine tamamlanmış sayılır, sadece bildirim çıkmaz).
+        if (!Application.isPlaying || Suppressed ||
             UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene)
             return;
 

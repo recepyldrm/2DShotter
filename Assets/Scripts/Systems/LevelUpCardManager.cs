@@ -1185,8 +1185,13 @@ public class LevelUpCardManager : MonoBehaviour
 
         if (cardUI.icon != null)
         {
-            cardUI.icon.sprite = data.icon;
-            cardUI.icon.enabled = data.icon != null;
+            // Piksel simge (CardIcons) yoksa kart varlığındaki görsel
+            Sprite iconSprite = CardIcons.For(data.upgradeType);
+            if (iconSprite == null)
+                iconSprite = data.icon;
+
+            cardUI.icon.sprite = iconSprite;
+            cardUI.icon.enabled = iconSprite != null;
 
             // Icon'un kendi rengini değiştirmiyoruz.
             // Orijinal sprite rengi korunuyor.

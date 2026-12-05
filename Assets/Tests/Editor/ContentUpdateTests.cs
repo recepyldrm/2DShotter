@@ -281,17 +281,9 @@ public class ContentUpdateTests
     [Test]
     public void CardIcons_ExistForAllRuntimeCards()
     {
-        foreach (UpgradeCardData.UpgradeType type in CardCatalog.Collectible)
+        // Bütün kartların ve evrimlerin piksel simgesi olmalı
+        foreach (UpgradeCardData.UpgradeType type in System.Enum.GetValues(typeof(UpgradeCardData.UpgradeType)))
         {
-            // Varlıktan gelen 11 kartın kendi görseli var; kodla eklenenlerin simgesi olmalı
-            if ((int)type < (int)UpgradeCardData.UpgradeType.ShieldBreaker)
-                continue;
-
-            if (type == UpgradeCardData.UpgradeType.ShieldBreaker ||
-                type == UpgradeCardData.UpgradeType.SplitStopper ||
-                type == UpgradeCardData.UpgradeType.BossHunter)
-                continue;
-
             Assert.IsNotNull(CardIcons.For(type), "Simge eksik: " + type);
         }
     }
@@ -323,6 +315,71 @@ public class ContentUpdateTests
         // Evrimler koleksiyona girmez
         CardCatalog.RecordSeen(UpgradeCardData.UpgradeType.EvoNapalm);
         Assert.AreEqual(0, CardCatalog.Seen(UpgradeCardData.UpgradeType.EvoNapalm));
+    }
+
+    // ---------- Yeni oyuncu desteği ----------
+
+    [Test]
+    public void NewPlayerAssist_FadesOutWithRuns()
+    {
+        GameBalance balance = GameBalance.I;
+
+        PlayerPrefs.SetInt(GameKeys.StatTotalRuns, 0);
+        Assert.IsTrue(NewPlayerAssist.Active);
+        Assert.Less(NewPlayerAssist.EnemyHealthMultiplier, 1f);
+        Assert.Less(NewPlayerAssist.EnemyDamageMultiplier, 1f);
+        Assert.Greater(NewPlayerAssist.XpMultiplier, 1f);
+
+        // Yarı yolda destek azalmış ama sürüyor
+        PlayerPrefs.SetInt(GameKeys.StatTotalRuns, balance.newPlayerRuns / 2);
+        Assert.Greater(NewPlayerAssist.EnemyHealthMultiplier, balance.newPlayerEnemyHealth);
+        Assert.Less(NewPlayerAssist.EnemyHealthMultiplier, 1f);
+
+        // Süre bitince hiçbir etkisi yok
+        PlayerPrefs.SetInt(GameKeys.StatTotalRuns, balance.newPlayerRuns);
+        Assert.IsFalse(NewPlayerAssist.Active);
+        Assert.AreEqual(1f, NewPlayerAssist.EnemyHealthMultiplier);
+        Assert.AreEqual(1f, NewPlayerAssist.EnemyDamageMultiplier);
+        Assert.AreEqual(1f, NewPlayerAssist.XpMultiplier);
+    }
+
+    // ---------- Oyuncu gücü ----------
+
+    [Test]
+    public void PlayerPower_FreshPlayerFacesWeakerEnemies_AndScalesWithUpgrades()
+    {
+        GameBalance balance = GameBalance.I;
+
+        // Hiç geliştirme yok: düşmanlar normalden zayıf
+        Assert.AreEqual(1f, PlayerPower.Offense, 0.001f);
+        Assert.AreEqual(1f, PlayerPower.Defense, 0.001f);
+        Assert.AreEqual(balance.powerBaseEnemyHealth, PlayerPower.EnemyHealthMultiplier, 0.001f);
+        Assert.AreEqual(balance.powerBaseEnemyDamage, PlayerPower.EnemyDamageMultiplier, 0.001f);
+
+        // Hasar ve can geliştirmesi: düşmanlar güçlenir ama oyuncu kadar değil
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Damage.id, PermanentUpgrades.Damage.maxLevel);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.StartHealth.id, PermanentUpgrades.StartHealth.maxLevel);
+
+        float offense = PlayerPower.Offense;
+        Assert.Greater(offense, 1f);
+        Assert.Greater(PlayerPower.EnemyHealthMultiplier, balance.powerBaseEnemyHealth);
+        Assert.Less(PlayerPower.EnemyHealthMultiplier / balance.powerBaseEnemyHealth, offense, "Düşman oyuncudan yavaş güçlenmeli");
+        Assert.Greater(PlayerPower.EnemyDamageMultiplier, balance.powerBaseEnemyDamage);
+    }
+
+    [Test]
+    public void PlayerPower_SpawnRateStartsSlowAndRisesWithUpgrades()
+    {
+        GameBalance balance = GameBalance.I;
+        float fresh = PlayerPower.SpawnRateMultiplier;
+        Assert.AreEqual(balance.powerBaseSpawnRate, fresh, 0.001f);
+        Assert.Less(fresh, 1f, "Yeni oyuncuda düşmanlar seyrek gelmeli");
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Damage.id, PermanentUpgrades.Damage.maxLevel);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.FireRate.id, PermanentUpgrades.FireRate.maxLevel);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.StartHealth.id, PermanentUpgrades.StartHealth.maxLevel);
+
+        Assert.Greater(PlayerPower.SpawnRateMultiplier, fresh, "Geliştirmelerle düşmanlar sıklaşmalı");
     }
 
     // ---------- Seviye atlama ----------
