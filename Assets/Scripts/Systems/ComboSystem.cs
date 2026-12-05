@@ -31,6 +31,7 @@ public class ComboSystem : MonoBehaviour
     private float timer;
     private int nextMilestone;
     private float pulse;
+    private int shownCombo = -1;
 
     private UITheme theme;
     private TextMeshProUGUI label;
@@ -116,6 +117,12 @@ public class ComboSystem : MonoBehaviour
 
         pulse = Mathf.MoveTowards(pulse, 0f, Time.unscaledDeltaTime * 4f);
         label.rectTransform.localScale = Vector3.one * (1f + 0.25f * pulse);
+
+        // Yazı yalnızca kombo değişince yeniden kurulur (her karede yeni metin oluşmasın)
+        if (Current == shownCombo)
+            return;
+
+        shownCombo = Current;
 
         Color color = Current >= 50 ? new Color(1f, 0.55f, 0.15f) : Current >= 25 ? new Color(1f, 0.8f, 0.3f) : theme.mainWhite;
         label.text = UIBuilder.ColorTag(color, Loc.Pick("KOMBO x", "COMBO x") + Current) +

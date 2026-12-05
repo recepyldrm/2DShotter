@@ -31,3 +31,7 @@ Thumbs.db
 
 # Visual Studio yeni çözüm dosyası
 *.slnx
+
+# Unity Test Framework'ün test sırasında oluşturup sildiği geçici dosyalar
+Assets/Resources/PerformanceTestRun*.json
+Assets/Resources/PerformanceTestRun*.json.meta

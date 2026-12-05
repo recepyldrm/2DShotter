@@ -154,6 +154,7 @@ public class EnemyVariant : MonoBehaviour
     private float dashTimer;
     private int dashState; // 0 bekliyor, 1 hazırlanıyor, 2 atılıyor
     private static readonly System.Collections.Generic.List<Collider2D> healBuffer = new System.Collections.Generic.List<Collider2D>();
+    private static readonly System.Collections.Generic.HashSet<EnemyHealth> healDone = new System.Collections.Generic.HashSet<EnemyHealth>();
 
     // Boss kalkanı: süre dolunca kendiliğinden kalkar (0 = süresiz)
     private float temporaryShieldTimer;
@@ -641,7 +642,8 @@ public class EnemyVariant : MonoBehaviour
         Physics2D.OverlapCircle(transform.position, HealRadius, filter, healBuffer);
 
         int healed = 0;
-        System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
+        System.Collections.Generic.HashSet<EnemyHealth> done = healDone;
+        done.Clear();
 
         foreach (Collider2D hit in healBuffer)
         {

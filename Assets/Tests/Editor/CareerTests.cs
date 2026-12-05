@@ -203,6 +203,12 @@ public class CareerTests
 
         // Yeni kayıtta pilot seçilmemişse eskisindeki kaybolmaz.
         Assert.AreEqual("tank", merged.selectedPilot);
+
+        // Oyunlar arası zorluk: en son değişen kazanır, boşsa diğeri
+        a.playerSkillStart = 1.3f;
+        Assert.AreEqual(1.3f, SaveSnapshot.Merge(a, b).playerSkillStart, 0.0001f);
+        b.playerSkillStart = 1.1f;
+        Assert.AreEqual(1.1f, SaveSnapshot.Merge(a, b).playerSkillStart, 0.0001f);
     }
 
     [Test]

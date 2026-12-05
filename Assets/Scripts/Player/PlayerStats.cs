@@ -402,6 +402,8 @@ public class PlayerStats : MonoBehaviour
         return 1f;
     }
 
+    private static readonly System.Collections.Generic.List<EnemyHealth> thunderCandidates = new System.Collections.Generic.List<EnemyHealth>();
+
     void TickThunder(float dt)
     {
         thunderTimer -= dt;
@@ -411,12 +413,12 @@ public class PlayerStats : MonoBehaviour
 
         thunderTimer = thunderInterval;
 
-        // Kamerada görünen rastgele bir düşman
+        // Kamerada görünen rastgele bir düşman (sahne taranmaz: etkin düşman listesi)
         Camera cam = Camera.main;
-        EnemyHealth[] enemies = FindObjectsByType<EnemyHealth>();
-        System.Collections.Generic.List<EnemyHealth> visible = new System.Collections.Generic.List<EnemyHealth>();
+        System.Collections.Generic.List<EnemyHealth> visible = thunderCandidates;
+        visible.Clear();
 
-        foreach (EnemyHealth enemy in enemies)
+        foreach (EnemyHealth enemy in EnemyHealth.Active)
         {
             if (enemy == null || enemy.IsDead())
                 continue;
@@ -521,21 +523,50 @@ public class PlayerStats : MonoBehaviour
         int damage = Mathf.Max(1, Mathf.RoundToInt(corpseDamage * damageMultiplier));
 
         ExplosionBlast.Play(center, CorpseRadius, new Color(1f, 0.6f, 0.6f, 1f), new Color(0.75f, 0.1f, 0.15f, 1f));
+        DamageArea(center, CorpseRadius, damage, DamageNumbers.Style.Explosion, false);
+    }
 
-        ContactFilter2D filter = ContactFilter2D.noFilter;
-        filter.useTriggers = Physics2D.queriesHitTriggers;
-        Physics2D.OverlapCircle(center, CorpseRadius, filter, shockwaveBuffer);
+    // ==================================
+    // ALAN ETKİLERİ (şok dalgası, ceset patlaması, buz aurası)
+    // ==================================
 
-        // Zincirleme patlamada liste değişmesin diye kopya
-        Collider2D[] hits = shockwaveBuffer.ToArray();
-        System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
+    // Tamponlar havuzdan kiralanır: bir hasar başka bir ölümü, o da yeni bir
+    // patlamayı tetikleyebilir (iç içe çağrı); her çağrı kendi tamponunu kullanır.
+    // Böylece her patlamada yeni liste oluşturulmaz (telefonda takılma yapmaz).
+    private static readonly System.Collections.Generic.Stack<System.Collections.Generic.List<Collider2D>> colliderPool =
+        new System.Collections.Generic.Stack<System.Collections.Generic.List<Collider2D>>();
+    private static readonly System.Collections.Generic.Stack<System.Collections.Generic.HashSet<EnemyHealth>> enemySetPool =
+        new System.Collections.Generic.Stack<System.Collections.Generic.HashSet<EnemyHealth>>();
 
-        foreach (Collider2D collider in hits)
+    // Dairenin içindeki her düşmana (birden fazla çarpışma kutusu olsa da) bir kez hasar verir.
+    static void DamageArea(Vector3 center, float radius, int damage, DamageNumbers.Style style, bool skipBosses)
+    {
+        System.Collections.Generic.List<Collider2D> colliders = colliderPool.Count > 0 ? colliderPool.Pop() : new System.Collections.Generic.List<Collider2D>();
+        System.Collections.Generic.HashSet<EnemyHealth> done = enemySetPool.Count > 0 ? enemySetPool.Pop() : new System.Collections.Generic.HashSet<EnemyHealth>();
+
+        try
         {
-            EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
+            ContactFilter2D filter = ContactFilter2D.noFilter;
+            filter.useTriggers = Physics2D.queriesHitTriggers;
+            Physics2D.OverlapCircle(center, radius, filter, colliders);
 
-            if (enemy != null && !enemy.IsDead() && done.Add(enemy))
-                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+            for (int i = 0; i < colliders.Count; i++)
+            {
+                Collider2D collider = colliders[i];
+                EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
+
+                if (enemy == null || enemy.IsDead() || (skipBosses && enemy.IsBoss) || !done.Add(enemy))
+                    continue;
+
+                enemy.TakeDamage(damage, style);
+            }
+        }
+        finally
+        {
+            colliders.Clear();
+            done.Clear();
+            colliderPool.Push(colliders);
+            enemySetPool.Push(done);
         }
     }
 
@@ -602,13 +633,14 @@ public class PlayerStats : MonoBehaviour
 
         chillTimer = 0.5f;
 
+        // Yavaşlatma (hasar vermez, listeyi değiştirmez: ortak tampon yeterli)
         ContactFilter2D filter = ContactFilter2D.noFilter;
         filter.useTriggers = Physics2D.queriesHitTriggers;
         Physics2D.OverlapCircle(player.transform.position, chillRadius, filter, shockwaveBuffer);
 
-        foreach (Collider2D collider in shockwaveBuffer)
+        for (int i = 0; i < shockwaveBuffer.Count; i++)
         {
-            EnemyHealth enemy = collider.GetComponentInParent<EnemyHealth>();
+            EnemyHealth enemy = shockwaveBuffer[i] != null ? shockwaveBuffer[i].GetComponentInParent<EnemyHealth>() : null;
 
             if (enemy == null || enemy.IsDead() || enemy.IsBoss)
                 continue;
@@ -619,19 +651,11 @@ public class PlayerStats : MonoBehaviour
                 movement.ApplyFreeze(chillSlow, 0.7f);
         }
 
-        // KUTUP FIRTINASI: aura içindekilere sürekli hasar (liste kopyası: ölüm zinciri değiştirebilir)
+        // KUTUP FIRTINASI: aura içindekilere sürekli hasar
         if (chillDamage > 0)
         {
             int damage = Mathf.Max(1, Mathf.RoundToInt(chillDamage * damageMultiplier));
-            System.Collections.Generic.HashSet<EnemyHealth> done = new System.Collections.Generic.HashSet<EnemyHealth>();
-
-            foreach (Collider2D collider in shockwaveBuffer.ToArray())
-            {
-                EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
-
-                if (enemy != null && !enemy.IsDead() && done.Add(enemy))
-                    enemy.TakeDamage(damage, DamageNumbers.Style.Normal);
-            }
+            DamageArea(player.transform.position, chillRadius, damage, DamageNumbers.Style.Normal, false);
         }
     }
 
@@ -726,21 +750,7 @@ public class PlayerStats : MonoBehaviour
 
         ExplosionBlast.Play(center, shockwaveRadius, new Color(0.75f, 0.9f, 1f, 1f), new Color(0.3f, 0.6f, 1f, 1f));
 
-        ContactFilter2D filter = ContactFilter2D.noFilter;
-        filter.useTriggers = Physics2D.queriesHitTriggers;
-        Physics2D.OverlapCircle(center, shockwaveRadius, filter, shockwaveBuffer);
-
-        // Kopya: öldürülen düşman Patlayan Ceset ile aynı listeyi yeniden doldurabilir
-        Collider2D[] targets = shockwaveBuffer.ToArray();
-        System.Collections.Generic.HashSet<EnemyHealth> hit = new System.Collections.Generic.HashSet<EnemyHealth>();
-
-        foreach (Collider2D collider in targets)
-        {
-            EnemyHealth enemy = collider != null ? collider.GetComponentInParent<EnemyHealth>() : null;
-
-            if (enemy != null && !enemy.IsDead() && hit.Add(enemy))
-                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
-        }
+        DamageArea(center, shockwaveRadius, damage, DamageNumbers.Style.Explosion, false);
     }
 
     public void UpgradeRegeneration(float rarity)

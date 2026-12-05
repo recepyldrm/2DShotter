@@ -186,7 +186,8 @@ public static class Pickups
         if (CameraShake.Instance != null)
             CameraShake.Instance.Shake(0.3f, 0.35f);
 
-        foreach (EnemyHealth enemy in Object.FindObjectsByType<EnemyHealth>())
+        // Kopya: öldürülen / bölünen düşmanlar listeyi değiştirebilir
+        foreach (EnemyHealth enemy in new System.Collections.Generic.List<EnemyHealth>(EnemyHealth.Active))
         {
             if (enemy == null || enemy.IsDead())
                 continue;

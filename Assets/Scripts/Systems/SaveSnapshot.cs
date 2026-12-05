@@ -62,6 +62,9 @@ public class SaveSnapshot
 
     public string selectedPilot;
 
+    // Oyunlar arası zorluk: sonraki klasik oyunun başlangıcı (0 = kayıt yok); en son değişen
+    public float playerSkillStart;
+
     public string ToJson() => JsonUtility.ToJson(this);
 
     public static SaveSnapshot FromJson(string json)
@@ -120,7 +123,8 @@ public class SaveSnapshot
             careerStats = CareerStats.Capture(),
             modeBests = CaptureModeBests(),
             codexSeen = Codex.SeenList(),
-            selectedPilot = PlayerPrefs.GetString(GameKeys.SelectedPilot, string.Empty)
+            selectedPilot = PlayerPrefs.GetString(GameKeys.SelectedPilot, string.Empty),
+            playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f
         };
     }
 
@@ -191,6 +195,11 @@ public class SaveSnapshot
             PlayerPrefs.SetString(GameKeys.SelectedPilot, selectedPilot);
         }
 
+        if (playerSkillStart > 0f)
+        {
+            PlayerPrefs.SetFloat(GameKeys.PlayerSkillStart, playerSkillStart);
+        }
+
         PlayerPrefs.SetString(GameKeys.ProgressModifiedAt, modifiedAtUtc.ToString(CultureInfo.InvariantCulture));
         PlayerPrefs.Save();
 
@@ -235,7 +244,9 @@ public class SaveSnapshot
             modeBests = MergeUpgrades(a.modeBests, b.modeBests),
             codexSeen = Union(a.codexSeen, b.codexSeen),
             selectedPilot = !string.IsNullOrEmpty(newer.selectedPilot) ? newer.selectedPilot :
-                            (a == newer ? b.selectedPilot : a.selectedPilot)
+                            (a == newer ? b.selectedPilot : a.selectedPilot),
+            playerSkillStart = newer.playerSkillStart > 0f ? newer.playerSkillStart :
+                               (a == newer ? b.playerSkillStart : a.playerSkillStart)
         };
 
         MergeSeason(a, b, merged);

@@ -218,6 +218,11 @@ public class EnemyHealth : MonoBehaviour
     // Sahnedeki etkin düşman sayısı (Kuşatma modunda üst sınır için)
     public static int ActiveCount { get; private set; }
 
+    // Etkin düşmanlar: yıldırım, bomba gibi etkiler sahneyi taramadan buradan bakar
+    private static readonly System.Collections.Generic.List<EnemyHealth> active = new System.Collections.Generic.List<EnemyHealth>();
+
+    public static System.Collections.Generic.IReadOnlyList<EnemyHealth> Active => active;
+
     // KIRILGANLIK kartı: bu süre boyunca her kaynaktan fazla hasar alır
     private float vulnerableUntil;
     private float vulnerableBonus;
@@ -235,6 +240,7 @@ public class EnemyHealth : MonoBehaviour
     void OnEnable()
     {
         ActiveCount++;
+        active.Add(this);
         firstHitTime = -1f;
         vulnerableUntil = 0f;
         vulnerableBonus = 0f;
@@ -316,6 +322,7 @@ public class EnemyHealth : MonoBehaviour
     void OnDisable()
     {
         ActiveCount = Mathf.Max(0, ActiveCount - 1);
+        active.Remove(this);
         CancelInvoke();
 
         if (burnCoroutine != null)
