@@ -183,7 +183,7 @@ public static class WeaponCatalog
         {
             // Günlük meydan okumada herkes aynı silahla oynar.
             if (DailyChallenge.IsActive)
-                return DailyChallenge.TodayWeapon;
+                return DailyChallenge.ActiveWeapon;
 
             Weapon weapon = Find(PlayerProgress.SelectedWeapon);
             return weapon != null && IsOwned(weapon) ? weapon : Rifle;

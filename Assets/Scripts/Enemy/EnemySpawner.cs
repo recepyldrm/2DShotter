@@ -69,17 +69,8 @@ public class EnemySpawner : MonoBehaviour
     // ELİT
     // ==================================
 
-    [Header("Elit")]
-    [Tooltip("Elit düşmanlar bu oyuncu seviyesinden sonra çıkar.")]
-    public int eliteUnlockLevel = 4;
-
-    [Tooltip("İki elit arasındaki süre (saniye, rastgele).")]
-    public float eliteIntervalMin = 40f;
-    public float eliteIntervalMax = 65f;
-
-    public float eliteHealthMultiplier = 6f;
-    public float eliteRewardMultiplier = 5f;
-    public float eliteScale = 1.35f;
+    // Elit ayarları: Assets/Resources/GameBalance.asset
+    static GameBalance Balance => GameBalance.I;
 
     private static readonly Color EliteTint = new Color(1f, 0.85f, 0.35f, 1f);
 
@@ -90,7 +81,7 @@ public class EnemySpawner : MonoBehaviour
         while (true)
         {
             yield return new WaitForSeconds(
-                Random.Range(eliteIntervalMin, eliteIntervalMax)
+                Random.Range(Balance.eliteIntervalMin, Mathf.Max(Balance.eliteIntervalMin, Balance.eliteIntervalMax))
             );
 
             // Boss sahadayken ya da önceki elit yaşarken beklenir.
@@ -105,7 +96,7 @@ public class EnemySpawner : MonoBehaviour
 
     bool CanSpawnElite()
     {
-        if (GetCurrentLevel() < eliteUnlockLevel)
+        if (GetCurrentLevel() < Balance.eliteUnlockLevel)
             return false;
 
         if (BossWaveManager.IsBossActive)
@@ -141,7 +132,7 @@ public class EnemySpawner : MonoBehaviour
         // Havuzdan değil: elit değişiklikleri havuzdaki düşmanlara bulaşmasın.
         GameObject elite = Instantiate(data.prefab, transform.position, Quaternion.identity);
         elite.name = "ELITE " + data.prefab.name;
-        elite.transform.localScale *= eliteScale;
+        elite.transform.localScale *= Balance.eliteScale;
 
         activeElite = elite.GetComponent<EnemyHealth>();
 
@@ -151,8 +142,13 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        activeElite.ConfigureAsElite(eliteHealthMultiplier, eliteRewardMultiplier, EliteTint);
+        activeElite.ConfigureAsElite(Balance.eliteHealthMultiplier, Balance.eliteRewardMultiplier, EliteTint);
         EliteAura.Attach(elite, EliteTint);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayEliteWarning();
+        }
 
         EnemyIntroUI.ShowOnce(
             Codex.EliteId,

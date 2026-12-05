@@ -100,6 +100,7 @@ public class GameManager : MonoBehaviour
         RunStats.Reset();
         Pickups.ResetRun();
         ScreenFX.Create();
+        StageAmbience.Create();
         AccountLevel.ResetRun();
         GameAnalytics.RunStarted(
             WeaponCatalog.Selected.id + "|" + Difficulty.Current +
@@ -108,7 +109,7 @@ public class GameManager : MonoBehaviour
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
         {
-            StageThemes.StartFixed(DailyChallenge.TodayStage);
+            StageThemes.StartFixed(DailyChallenge.ActiveStage);
             return;
         }
 
@@ -339,6 +340,19 @@ public class GameManager : MonoBehaviour
             isGameOver,
             WeaponCatalog.Selected.id
         );
+
+        // Mod / pilot / evrim dengesi için
+        GameAnalytics.RunMeta(
+            DailyChallenge.IsActive ? "DailyChallenge" : GameModes.Current.ToString(),
+            Pilots.Selected.id,
+            WeaponCatalog.Selected.id,
+            CurrentLevel,
+            score,
+            killsThisRun,
+            Time.timeSinceLevelLoad,
+            RunStats.Evolutions,
+            isGameOver && !timeUp
+        );
     }
 
     public void AddGold(int amount)
@@ -455,7 +469,7 @@ public class GameManager : MonoBehaviour
         {
             bestScoreText.text =
                 Loc.T("EN İYİ: ") +
-                (DailyChallenge.IsActive ? DailyChallenge.BestToday :
+                (DailyChallenge.IsActive ? DailyChallenge.ActiveBest :
                  GameModes.IsActive ? GameModes.Best(GameModes.Current) : highScore);
         }
 

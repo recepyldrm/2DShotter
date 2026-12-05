@@ -95,6 +95,8 @@ public class PrefsSandbox
             GameKeys.SelectedBulletSkin,
             GameKeys.ChallengeDate,
             GameKeys.ChallengeBest,
+            GameKeys.WeeklyTournamentWeek,
+            GameKeys.WeeklyTournamentBest,
             GameKeys.CareerStats,
             GameKeys.CodexSeen,
             GameKeys.SelectedPilot,

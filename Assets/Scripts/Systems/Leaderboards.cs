@@ -8,7 +8,8 @@ public enum LeaderboardKind
     TimeAttack,
     Horde,
     BossRush,
-    Hardcore
+    Hardcore,
+    WeeklyTournament
 }
 
 // Liderlik tablosunu sağlayan servis (Google Play Games, Game Center...).

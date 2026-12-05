@@ -32,6 +32,9 @@ public static class GooglePlayGamesConfig
     public const string LeaderboardIdBossRush = "";
     public const string LeaderboardIdHardcore = "";
 
+    // Haftalık turnuva tablosu (Play Console'da "haftalık" görünümüyle bakılabilir)
+    public const string LeaderboardIdWeeklyTournament = "";
+
     public static string LeaderboardIdFor(LeaderboardKind kind)
     {
         switch (kind)
@@ -43,6 +46,7 @@ public static class GooglePlayGamesConfig
             case LeaderboardKind.Horde: return LeaderboardIdHorde;
             case LeaderboardKind.BossRush: return LeaderboardIdBossRush;
             case LeaderboardKind.Hardcore: return LeaderboardIdHardcore;
+            case LeaderboardKind.WeeklyTournament: return LeaderboardIdWeeklyTournament;
             default: return LeaderboardIdNormal;
         }
     }
@@ -55,7 +59,8 @@ public static class GooglePlayGamesConfig
         !string.IsNullOrEmpty(LeaderboardIdTimeAttack) ||
         !string.IsNullOrEmpty(LeaderboardIdHorde) ||
         !string.IsNullOrEmpty(LeaderboardIdBossRush) ||
-        !string.IsNullOrEmpty(LeaderboardIdHardcore);
+        !string.IsNullOrEmpty(LeaderboardIdHardcore) ||
+        !string.IsNullOrEmpty(LeaderboardIdWeeklyTournament);
 
     // Bulut kayıt dosyasının adı (değiştirme; oyuncuların kayıtları bu adla saklanır).
     public const string SaveFileName = "progress";

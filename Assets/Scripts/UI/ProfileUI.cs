@@ -271,8 +271,8 @@ public class ProfileUI : MonoBehaviour
     void BuildPilots()
     {
         AddTextRow(Dim(Loc.Pick(
-            "Pilotlar hesap seviyesiyle açılır. Seçtiğin pilot bir sonraki oyunda geçerli olur (günlük meydan okuma hariç).",
-            "Pilots unlock with account level. Your pick applies from the next run (except the daily challenge).")), 26f);
+            "Pilotlar hesap seviyesiyle açılır. Bir pilotla oynadıkça ustalığı artar ve küçük bir hasar bonusu kazanır. Seçim bir sonraki oyunda geçerli olur (meydan okumalar hariç).",
+            "Pilots unlock with account level. Playing a pilot raises its mastery for a small damage bonus. Your pick applies from the next run (except challenges).")), 26f);
 
         Pilots.Pilot selected = Pilots.Selected;
 
@@ -284,7 +284,8 @@ public class ProfileUI : MonoBehaviour
             RectTransform row = CreateRow(160f);
 
             TextMeshProUGUI text = CreateRowText(row,
-                (isSelected ? Accent(pilot.Title) : pilot.Title) + "\n<size=70%>" + Dim(pilot.Description) + "</size>",
+                (isSelected ? Accent(pilot.Title) : pilot.Title) + "  <size=60%>" + MasteryLabel(pilot) + "</size>" +
+                "\n<size=70%>" + Dim(pilot.Description) + "</size>",
                 38f, TextAlignmentOptions.MidlineLeft);
             text.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX + 280f + 30f), -UITheme.NoticeInsetTop);
 
@@ -353,13 +354,34 @@ public class ProfileUI : MonoBehaviour
                 // Evrim tarifleri gizli değil: oyuncu neyi hedefleyeceğini bilsin.
                 WeaponEvolutions.Evolution evolution = FindEvolution(entry.id);
                 text.Append(Dim(evolution != null
-                    ? Loc.Pick("Tarif: ", "Recipe: ") + WeaponEvolutions.Recipe(evolution, 5)
+                    ? Loc.Pick("Tarif: ", "Recipe: ") + WeaponEvolutions.Recipe(evolution, WeaponEvolutions.PrimaryMaxLevel(evolution.primary))
                     : Loc.Pick("Henüz karşılaşılmadı.", "Not encountered yet.")));
                 text.Append("</size>");
             }
 
             AddTextRow(text.ToString(), 34f);
         }
+    }
+
+    // "USTALIK ★★☆☆  12/15" (yıldız yerine piksel fonta uygun dolu/boş kare)
+    string MasteryLabel(Pilots.Pilot pilot)
+    {
+        int level = Pilots.MasteryLevel(pilot);
+        int max = Pilots.MaxMastery;
+
+        string pips = UIBuilder.ColorTag(theme.mainRedHover, new string('■', level)) +
+                      UIBuilder.ColorTag(theme.greyLight, new string('□', Mathf.Max(0, max - level)));
+
+        int next = Pilots.NextMasteryRuns(pilot);
+        string progress = next > 0
+            ? "  " + Pilots.RunsWith(pilot) + "/" + next
+            : "  " + Loc.Pick("TAM", "MAX");
+
+        string bonus = level > 0
+            ? "  +" + Mathf.RoundToInt(Pilots.MasteryDamageBonus(pilot) * 100f) + Loc.Pick("% hasar", "% dmg")
+            : string.Empty;
+
+        return Dim(Loc.Pick("USTALIK ", "MASTERY ")) + pips + Dim(progress + bonus);
     }
 
     static WeaponEvolutions.Evolution FindEvolution(string codexId)

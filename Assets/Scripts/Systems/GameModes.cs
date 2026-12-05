@@ -25,18 +25,21 @@ public static class GameModes
         Mode.Hardcore
     };
 
+    // Denge değerleri Assets/Resources/GameBalance.asset'ten okunur.
+    static GameBalance B => GameBalance.I;
+
     // Zamana Karşı süresi (saniye)
-    public const float TimeAttackSeconds = 300f;
+    public static float TimeAttackSeconds => B.timeAttackSeconds;
 
     // Kuşatma: düşman akını
-    public const float HordeStartInterval = 0.6f;
-    public const float HordeMinInterval = 0.15f;
-    public const float HordeHalvingSeconds = 120f; // aralık bu sürede yarıya iner
-    public const int HordeBurst = 2;
-    public const int HordeMaxEnemies = 140;
+    public static float HordeStartInterval => B.hordeStartInterval;
+    public static float HordeMinInterval => B.hordeMinInterval;
+    public static float HordeHalvingSeconds => Mathf.Max(1f, B.hordeHalvingSeconds); // aralık bu sürede yarıya iner
+    public static int HordeBurst => Mathf.Max(1, B.hordeBurst);
+    public static int HordeMaxEnemies => B.hordeMaxEnemies;
 
     // Boss Rush: iki boss arası nefes payı (saniye)
-    public const float BossRushRestSeconds = 3f;
+    public static float BossRushRestSeconds => B.bossRushRestSeconds;
 
     public static Mode Current { get; private set; } = Mode.Classic;
 
@@ -53,10 +56,10 @@ public static class GameModes
     {
         switch (mode)
         {
-            case Mode.TimeAttack: return 5;
-            case Mode.Horde: return 10;
-            case Mode.BossRush: return 15;
-            case Mode.Hardcore: return 20;
+            case Mode.TimeAttack: return B.timeAttackUnlockLevel;
+            case Mode.Horde: return B.hordeUnlockLevel;
+            case Mode.BossRush: return B.bossRushUnlockLevel;
+            case Mode.Hardcore: return B.hardcoreUnlockLevel;
             default: return 0;
         }
     }
@@ -130,15 +133,15 @@ public static class GameModes
         {
             switch (Current)
             {
-                case Mode.TimeAttack: return 1.5f;
-                case Mode.Horde: return 0.5f;
+                case Mode.TimeAttack: return B.timeAttackXpMultiplier;
+                case Mode.Horde: return B.hordeXpMultiplier;
                 default: return 1f;
             }
         }
     }
 
     // Kuşatma: düşmanlar zayıf ama sayısız.
-    public static float EnemyHealthMultiplier => Current == Mode.Horde ? 0.45f : 1f;
+    public static float EnemyHealthMultiplier => Current == Mode.Horde ? B.hordeEnemyHealthMultiplier : 1f;
 
     public static float GoldMultiplier
     {
@@ -146,14 +149,14 @@ public static class GameModes
         {
             switch (Current)
             {
-                case Mode.Hardcore: return 2f;
-                case Mode.Horde: return 0.5f;
+                case Mode.Hardcore: return B.hardcoreGoldMultiplier;
+                case Mode.Horde: return B.hordeGoldMultiplier;
                 default: return 1f;
             }
         }
     }
 
-    public static float ScoreMultiplier => Current == Mode.Hardcore ? 2f : 1f;
+    public static float ScoreMultiplier => Current == Mode.Hardcore ? B.hardcoreScoreMultiplier : 1f;
 
     public static bool ReviveAllowed => Current != Mode.Hardcore;
 

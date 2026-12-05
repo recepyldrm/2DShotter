@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40802f59fcee07b4e9ad130a8f6d34f2, type: 3}
+  m_Name: GameBalance
+  m_EditorClassIdentifier: Assembly-CSharp::GameBalance
+  timeAttackUnlockLevel: 5
+  hordeUnlockLevel: 10
+  bossRushUnlockLevel: 15
+  hardcoreUnlockLevel: 20
+  timeAttackSeconds: 300
+  timeAttackXpMultiplier: 1.5
+  hordeStartInterval: 0.6
+  hordeMinInterval: 0.15
+  hordeHalvingSeconds: 120
+  hordeBurst: 2
+  hordeMaxEnemies: 140
+  hordeEnemyHealthMultiplier: 0.45
+  hordeXpMultiplier: 0.5
+  hordeGoldMultiplier: 0.5
+  bossRushRestSeconds: 3
+  hardcoreGoldMultiplier: 2
+  hardcoreScoreMultiplier: 2
+  eliteUnlockLevel: 4
+  eliteIntervalMin: 40
+  eliteIntervalMax: 65
+  eliteHealthMultiplier: 6
+  eliteRewardMultiplier: 5
+  eliteScale: 1.35
+  pickupDropChance: 0.012
+  hordePickupDropChance: 0.004
+  maxActivePickups: 3
+  bombRadius: 9
+  bombBossDamageFraction: 0.08
+  shieldSeconds: 6
+  frenzySeconds: 8
+  frenzyFireRateMultiplier: 1.6
+  healFraction: 0.3
+  chestGoldBase: 40
+  chestGoldPerLevel: 12
+  evolutionSecondaryLevel: 3
+  accountXpPerKill: 1
+  accountXpPerLevelReached: 25
+  accountXpPerBoss: 150
+  accountXpBase: 400
+  accountXpStep: 200
+  accountRewardBase: 100
+  accountRewardPerLevel: 25
+  accountRewardEvery5: 1000
+  pilotMasteryRuns: 050000000f0000001e00000032000000
+  pilotMasteryDamagePerLevel: 0.03
+  weeklyParticipationReward: 500

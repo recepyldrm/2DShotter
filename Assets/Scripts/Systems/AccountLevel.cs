@@ -7,10 +7,11 @@ public static class AccountLevel
 {
     public const int MaxLevel = 50;
 
-    // Bir oyunun tecrübesi
-    public const int XpPerKill = 1;
-    public const int XpPerLevelReached = 25;
-    public const int XpPerBoss = 150;
+    // Bir oyunun tecrübesi (denge ayarlarından)
+    static GameBalance B => GameBalance.I;
+    public static int XpPerKill => B.accountXpPerKill;
+    public static int XpPerLevelReached => B.accountXpPerLevelReached;
+    public static int XpPerBoss => B.accountXpPerBoss;
 
     // Son oyunda kazanılanlar (oyun sonu özeti için)
     public static int LastRunXp { get; private set; }
@@ -20,7 +21,7 @@ public static class AccountLevel
     public static int TotalXp => CareerStats.Get(CareerStats.AccountXp);
 
     // level -> level+1 için gereken tecrübe
-    public static int XpForNext(int level) => 400 + 200 * (Mathf.Max(1, level) - 1);
+    public static int XpForNext(int level) => Mathf.Max(1, B.accountXpBase + B.accountXpStep * (Mathf.Max(1, level) - 1));
 
     public static int LevelForXp(int xp)
     {
@@ -55,7 +56,7 @@ public static class AccountLevel
 
     // Bu seviyeye ulaşınca verilen altın (her 5 seviyede büyük ödül)
     public static int GoldRewardFor(int level) =>
-        level <= 1 ? 0 : 100 + 25 * level + (level % 5 == 0 ? 1000 : 0);
+        level <= 1 ? 0 : B.accountRewardBase + B.accountRewardPerLevel * level + (level % 5 == 0 ? B.accountRewardEvery5 : 0);
 
     public static int RunXp(int kills, int levelReached, int bossKills) =>
         Mathf.Max(0, kills) * XpPerKill +

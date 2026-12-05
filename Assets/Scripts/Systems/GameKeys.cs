@@ -62,6 +62,8 @@ public static class GameKeys
     public const string SelectedBulletSkin = "SelectedBulletSkin";
     public const string ChallengeDate = "ChallengeDate";
     public const string ChallengeBest = "ChallengeBest";
+    public const string WeeklyTournamentWeek = "WeeklyTournamentWeek";
+    public const string WeeklyTournamentBest = "WeeklyTournamentBest";
     public const string ModeBestPrefix = "ModeBest_";
     public const string CareerStats = "CareerStats";
     public const string CodexSeen = "CodexSeen";

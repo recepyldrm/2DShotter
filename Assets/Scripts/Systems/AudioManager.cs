@@ -638,6 +638,30 @@ public class AudioManager : MonoBehaviour
         Play(eventChannel, OrSynth(questCompleteClip, SynthSounds.Sound.QuestComplete), rewardVolume);
     }
 
+    // Silah evrimi
+    public void PlayEvolution()
+    {
+        Play(eventChannel, SynthSounds.Get(SynthSounds.Sound.Evolution), rewardVolume);
+    }
+
+    // Ödül sandığı açıldı
+    public void PlayChestOpen()
+    {
+        Play(eventChannel, SynthSounds.Get(SynthSounds.Sound.ChestOpen), rewardVolume);
+    }
+
+    // Eşya toplandı (kalkan, çılgınlık, şifa)
+    public void PlayPickup()
+    {
+        Play(uiChannel, SynthSounds.Get(SynthSounds.Sound.Pickup), rewardVolume * 0.8f, 1f, 0.05f);
+    }
+
+    // Elit düşman sahaya çıktı
+    public void PlayEliteWarning()
+    {
+        Play(eventChannel, SynthSounds.Get(SynthSounds.Sound.EliteRoar), rewardVolume);
+    }
+
     // Boss uyarısı: çok derin bir darbe
     public void PlayBossWarning()
     {

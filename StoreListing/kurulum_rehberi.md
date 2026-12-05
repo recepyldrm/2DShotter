@@ -53,6 +53,8 @@ senin yapman gereken kısımlar. Sırayla gitmek en kolayı.
    Oyun modları için dört tablo daha oluştur ("Zamana Karşı", "Kuşatma", "Boss Rush", "Hardcore";
    hepsi büyük olan daha iyi) ve kimliklerini `LeaderboardIdTimeAttack`, `LeaderboardIdHorde`,
    `LeaderboardIdBossRush`, `LeaderboardIdHardcore` satırlarına yapıştır.
+   Haftalık turnuva için de bir tablo ("Haftalık Turnuva") oluşturup kimliğini
+   `LeaderboardIdWeeklyTournament` satırına yapıştır.
 6. Unity'de **Window > Google Play Games > Setup > Android Setup** ekranına
    Play Console'un verdiği kaynak XML'ini yapıştır > **Setup**.
 7. **Test kullanıcıları:** Play Games Hizmetleri > Test kullanıcıları'na kendi Gmail adresini ekle.

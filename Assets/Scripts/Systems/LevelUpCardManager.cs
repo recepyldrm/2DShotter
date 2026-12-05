@@ -423,6 +423,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         Codex.Discover(evolution.CodexId);
         CareerStats.Add(CareerStats.EvolutionsMade, 1);
+        RunStats.EvolutionMade(type);
         Haptics.Heavy();
 
         if (CameraShake.Instance != null)
@@ -433,6 +434,11 @@ public class LevelUpCardManager : MonoBehaviour
         if (player != null)
         {
             ScreenFX.Evolution(player.transform.position);
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayEvolution();
         }
 
         if (RewardPopupManager.Instance != null && player != null)

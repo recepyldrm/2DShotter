@@ -84,9 +84,11 @@ public class RunSummaryUI : MonoBehaviour
         Line(text, Loc.Pick("Süre", "Time"), minutes + ":" + secs.ToString("00"));
         if (DailyChallenge.IsActive)
         {
-            titleText.text = Loc.Pick("MEYDAN OKUMA", "DAILY CHALLENGE");
-            Line(text, Loc.Pick("Günün en iyisi", "Today's best"), "<color=#" + accent + ">" + DailyChallenge.BestToday + "</color>");
-            Line(text, Loc.Pick("Kural", "Rule"), DailyChallenge.ModifierName(DailyChallenge.TodayModifier));
+            bool weekly = DailyChallenge.IsWeekly;
+            titleText.text = weekly ? Loc.Pick("TURNUVA", "TOURNAMENT") : Loc.Pick("MEYDAN OKUMA", "DAILY CHALLENGE");
+            Line(text, weekly ? Loc.Pick("Haftanın en iyisi", "Week's best") : Loc.Pick("Günün en iyisi", "Today's best"),
+                "<color=#" + accent + ">" + DailyChallenge.ActiveBest + "</color>");
+            Line(text, Loc.Pick("Kural", "Rule"), DailyChallenge.ActiveModifierNames);
 
             if (DailyChallenge.LastReward > 0)
                 Line(text, Loc.Pick("Katılım ödülü", "Entry reward"), "+" + DailyChallenge.LastReward);

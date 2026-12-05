@@ -86,6 +86,10 @@ public class AnalyticsSummaryWindow : EditorWindow
         scroll = EditorGUILayout.BeginScrollView(scroll);
 
         DrawRuns();
+        DrawModes();
+        DrawPilots();
+        DrawEvolutions();
+        DrawLoot();
         DrawCards();
         DrawOther();
 
@@ -216,6 +220,135 @@ public class AnalyticsSummaryWindow : EditorWindow
             Rect bar = GUILayoutUtility.GetRect(100, 16, GUILayout.ExpandWidth(true));
             EditorGUI.ProgressBar(bar, rate, (rate * 100f).ToString("0") + "%");
             EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    // ==================================
+    // OYUN MODLARI / PİLOTLAR / EVRİMLER / GANİMET
+    // ==================================
+
+    // Mod başına: oyun sayısı, ortalama seviye / süre / skor, ölüm oranı
+    void DrawModes()
+    {
+        List<AnalyticsRecord> metas = Of(GameAnalytics.Run_Meta);
+
+        Header("OYUN MODLARI");
+
+        if (metas.Count == 0)
+        {
+            EditorGUILayout.LabelField("Henüz mod bilgili oyun yok (yeni sürümle oynanınca dolar).");
+            return;
+        }
+
+        EditorGUILayout.LabelField("Ölüm oranı çok yüksekse mod fazla zor, çok düşükse fazla kolay olabilir.", EditorStyles.wordWrappedMiniLabel);
+
+        foreach (IGrouping<string, AnalyticsRecord> group in metas.GroupBy(r => r.detail).OrderByDescending(g => g.Count()))
+        {
+            int count = group.Count();
+            float deathRate = (float)group.Count(r => r.flag) / count;
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(group.Key, EditorStyles.boldLabel, GUILayout.Width(130));
+            EditorGUILayout.LabelField(
+                count + " oyun  ·  sv. " + group.Average(r => r.level).ToString("0.0") +
+                "  ·  " + FormatTime(group.Average(r => r.seconds)) +
+                "  ·  skor " + group.Average(r => r.score).ToString("0") +
+                "  ·  max skor " + group.Max(r => r.score));
+            EditorGUILayout.EndHorizontal();
+
+            Rect bar = GUILayoutUtility.GetRect(100, 14, GUILayout.ExpandWidth(true));
+            EditorGUI.ProgressBar(bar, deathRate, "ölerek biten: %" + Mathf.RoundToInt(deathRate * 100f));
+        }
+    }
+
+    // Pilot başına: kaç oyun, ortalama seviye ve skor (bir pilot hep öndeyse fazla güçlü olabilir)
+    void DrawPilots()
+    {
+        List<AnalyticsRecord> metas = Of(GameAnalytics.Run_Meta);
+
+        if (metas.Count == 0)
+            return;
+
+        Header("PİLOTLAR");
+        EditorGUILayout.LabelField("Ortalama seviyesi diğerlerinden belirgin yüksek pilot fazla güçlü olabilir.", EditorStyles.wordWrappedMiniLabel);
+
+        float best = metas.GroupBy(r => r.card).Max(g => (float)g.Average(r => r.level));
+
+        foreach (IGrouping<string, AnalyticsRecord> group in metas.GroupBy(r => r.card).OrderByDescending(g => g.Average(r => r.level)))
+        {
+            float average = (float)group.Average(r => r.level);
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(group.Key, GUILayout.Width(130));
+            Rect bar = GUILayoutUtility.GetRect(100, 16, GUILayout.ExpandWidth(true));
+            EditorGUI.ProgressBar(bar, best > 0f ? average / best : 0f,
+                "ort. sv. " + average.ToString("0.0") + "  ·  skor " + group.Average(r => r.score).ToString("0") + "  ·  " + group.Count() + " oyun");
+            EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    // Evrim başına: kaç kez yapıldı, ortalama hangi oyuncu seviyesinde / dakikada
+    void DrawEvolutions()
+    {
+        List<AnalyticsRecord> evolutions = Of(GameAnalytics.Evolution);
+        List<AnalyticsRecord> metas = Of(GameAnalytics.Run_Meta);
+
+        Header("SİLAH EVRİMLERİ");
+
+        if (metas.Count > 0)
+        {
+            int withEvolution = metas.Count(r => r.value > 0);
+            EditorGUILayout.LabelField("En az bir evrim yapılan oyun",
+                withEvolution + " / " + metas.Count + "  (%" + Mathf.RoundToInt(100f * withEvolution / metas.Count) + ")");
+        }
+
+        if (evolutions.Count == 0)
+        {
+            EditorGUILayout.LabelField("Henüz evrim yapılmadı. Hiç çıkmıyorsa evrim şartı (Denge Ayarları) fazla zor olabilir.", EditorStyles.wordWrappedLabel);
+            return;
+        }
+
+        int max = evolutions.GroupBy(r => r.card).Max(g => g.Count());
+
+        foreach (IGrouping<string, AnalyticsRecord> group in evolutions.GroupBy(r => r.card).OrderByDescending(g => g.Count()))
+        {
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(group.Key.Replace("Evo", string.Empty), GUILayout.Width(130));
+            Rect bar = GUILayoutUtility.GetRect(100, 16, GUILayout.ExpandWidth(true));
+            EditorGUI.ProgressBar(bar, (float)group.Count() / max,
+                group.Count() + " kez  ·  ort. sv. " + group.Average(r => r.level).ToString("0.0") + "  ·  " + FormatTime(group.Average(r => r.seconds)));
+            EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    // Elit, sandık ve düşen eşyalar: oyun başına ortalamalar
+    void DrawLoot()
+    {
+        List<AnalyticsRecord> metas = Of(GameAnalytics.Run_Meta);
+        List<AnalyticsRecord> elites = Of(GameAnalytics.Elite_Killed);
+        List<AnalyticsRecord> chests = Of(GameAnalytics.Chest_Opened);
+        List<AnalyticsRecord> pickups = Of(GameAnalytics.Pickup);
+
+        if (elites.Count + chests.Count + pickups.Count == 0)
+            return;
+
+        Header("ELİT / SANDIK / EŞYA");
+
+        float runs = Mathf.Max(1, metas.Count);
+
+        EditorGUILayout.LabelField("Öldürülen elit", elites.Count + "  (oyun başına " + (elites.Count / runs).ToString("0.0") + ")");
+
+        if (elites.Count > 0)
+            EditorGUILayout.LabelField("Elit öldürme anı (ort.)", FormatTime(elites.Average(r => r.seconds)) + "  ·  sv. " + elites.Average(r => r.level).ToString("0.0"));
+
+        EditorGUILayout.LabelField("Açılan sandık", chests.Count + "  (oyun başına " + (chests.Count / runs).ToString("0.0") +
+            (chests.Count > 0 ? ",  ort. " + chests.Average(r => r.value).ToString("0") + " altın" : string.Empty) + ")");
+
+        EditorGUILayout.LabelField("Toplanan eşya", pickups.Count + "  (oyun başına " + (pickups.Count / runs).ToString("0.0") + ")");
+
+        foreach (IGrouping<string, AnalyticsRecord> group in pickups.GroupBy(r => r.detail).OrderByDescending(g => g.Count()))
+        {
+            EditorGUILayout.LabelField("   " + group.Key, group.Count().ToString());
         }
     }
 

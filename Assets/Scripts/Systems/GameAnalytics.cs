@@ -53,6 +53,11 @@ public static class GameAnalytics
     public const string Boss_Spawned = "boss_spawned";
     public const string Boss_Defeated = "boss_defeated";
     public const string Account_Level = "account_level";
+    public const string Run_Meta = "run_meta";
+    public const string Evolution = "evolution";
+    public const string Elite_Killed = "elite_killed";
+    public const string Chest_Opened = "chest_opened";
+    public const string Pickup = "pickup";
 
     private static readonly List<IAnalyticsSink> sinks = new List<IAnalyticsSink>();
 
@@ -105,6 +110,25 @@ public static class GameAnalytics
     // Oyun bitti ya da yarıda bırakıldı: oyuncunun bıraktığı son durum.
     public static void RunEnded(int level, int score, int kills, float seconds, bool died, string weapon) =>
         Send(new AnalyticsRecord { e = Run_End, level = level, score = score, kills = kills, seconds = seconds, flag = died, detail = weapon });
+
+    // Oyun sonu özeti: mod, pilot ve silah ile bu oyundaki evrim / elit / sandık / eşya sayıları.
+    // detail = mod, card = pilot, rarity = silah, value = evrim sayısı,
+    // kills = öldürme, flag = öldü mü (yarıda bırakma / süre dolması değil).
+    // Elit, sandık ve eşya sayıları kendi olaylarından (EliteKilled, ChestOpened, PickupCollected) sayılır.
+    public static void RunMeta(string mode, string pilot, string weapon, int level, int score, int kills, float seconds, int evolutions, bool died) =>
+        Send(new AnalyticsRecord { e = Run_Meta, detail = mode, card = pilot, rarity = weapon, level = level, score = score, kills = kills, seconds = seconds, value = evolutions, flag = died });
+
+    public static void EvolutionMade(string evolution, int playerLevel, float seconds) =>
+        Send(new AnalyticsRecord { e = Evolution, card = evolution, level = playerLevel, seconds = seconds, detail = GameModes.Current.ToString() });
+
+    public static void EliteKilled(int playerLevel, float seconds) =>
+        Send(new AnalyticsRecord { e = Elite_Killed, level = playerLevel, seconds = seconds, detail = GameModes.Current.ToString() });
+
+    public static void ChestOpened(int playerLevel, int gold) =>
+        Send(new AnalyticsRecord { e = Chest_Opened, level = playerLevel, value = gold, detail = GameModes.Current.ToString() });
+
+    public static void PickupCollected(string kind, int playerLevel) =>
+        Send(new AnalyticsRecord { e = Pickup, detail = kind, level = playerLevel });
 
     public static void AccountLevelReached(int level) =>
         Send(new AnalyticsRecord { e = Account_Level, level = level });

@@ -15,16 +15,19 @@ public static class Pickups
         Chest    // Elitten düşer: altın + ücretsiz kart seçimi
     }
 
-    public const float DropChance = 0.012f;
-    public const float HordeDropChance = 0.004f;
-    public const int MaxActive = 3;
+    // Denge değerleri Assets/Resources/GameBalance.asset'ten okunur.
+    static GameBalance B => GameBalance.I;
 
-    public const float BombRadius = 9f;
-    public const float BombBossDamageFraction = 0.08f;
-    public const float ShieldSeconds = 6f;
-    public const float FrenzySeconds = 8f;
-    public const float FrenzyFireRateMultiplier = 1.6f;
-    public const float HealFraction = 0.3f;
+    public static float DropChance => B.pickupDropChance;
+    public static float HordeDropChance => B.hordePickupDropChance;
+    public static int MaxActive => B.maxActivePickups;
+
+    public static float BombRadius => B.bombRadius;
+    public static float BombBossDamageFraction => B.bombBossDamageFraction;
+    public static float ShieldSeconds => B.shieldSeconds;
+    public static float FrenzySeconds => B.frenzySeconds;
+    public static float FrenzyFireRateMultiplier => Mathf.Max(1f, B.frenzyFireRateMultiplier);
+    public static float HealFraction => B.healFraction;
 
     // Çılgınlık süresi (oyun zamanı)
     private static float frenzyUntil;
@@ -110,6 +113,9 @@ public static class Pickups
     public static void Apply(Kind kind, Vector3 position)
     {
         CareerStats.Add(CareerStats.PickupsCollected, 1);
+
+        if (kind != Kind.Chest)
+            RunStats.PickupCollected(kind.ToString());
         Haptics.Light();
 
         if (RewardPopupManager.Instance != null)
@@ -148,8 +154,10 @@ public static class Pickups
         {
             if (kind == Kind.Bomb)
                 AudioManager.Instance.PlayExplosion();
+            else if (kind == Kind.Chest)
+                AudioManager.Instance.PlayChestOpen();
             else
-                AudioManager.Instance.PlayGoldPickup();
+                AudioManager.Instance.PlayPickup();
         }
     }
 
@@ -178,7 +186,7 @@ public static class Pickups
     }
 
     // Sandık: seviyeye göre altın + ücretsiz kart seçimi (evrim hazırsa o da çıkabilir)
-    public static int ChestGold(int playerLevel) => 40 + 12 * Mathf.Max(1, playerLevel);
+    public static int ChestGold(int playerLevel) => B.chestGoldBase + B.chestGoldPerLevel * Mathf.Max(1, playerLevel);
 
     static void OpenChest(Vector3 position)
     {
@@ -192,6 +200,8 @@ public static class Pickups
         {
             GameManager.Instance.AddGold(gold);
         }
+
+        RunStats.ChestOpened(gold);
 
         if (RewardPopupManager.Instance != null)
         {

@@ -81,6 +81,43 @@ public static class Pilots
 
     public static bool IsUnlocked(Pilot pilot) => AccountLevel.Current >= pilot.unlockLevel;
 
+    // ==================================
+    // USTALIK: bir pilotla oynadıkça küçük kalıcı hasar bonusu
+    // ==================================
+
+    public static int RunsWith(Pilot pilot) => CareerStats.Get(CareerStats.PilotRunsPrefix + pilot.id);
+
+    public static int MaxMastery => GameBalance.I.pilotMasteryRuns.Length;
+
+    public static int MasteryLevel(Pilot pilot)
+    {
+        int runs = RunsWith(pilot);
+        int level = 0;
+
+        foreach (int needed in GameBalance.I.pilotMasteryRuns)
+        {
+            if (runs >= needed)
+                level++;
+        }
+
+        return level;
+    }
+
+    // Sıradaki ustalık seviyesi için gereken oyun (hepsi tamamsa 0)
+    public static int NextMasteryRuns(Pilot pilot)
+    {
+        int level = MasteryLevel(pilot);
+        int[] thresholds = GameBalance.I.pilotMasteryRuns;
+        return level < thresholds.Length ? thresholds[level] : 0;
+    }
+
+    public static float MasteryDamageBonus(Pilot pilot) =>
+        MasteryLevel(pilot) * GameBalance.I.pilotMasteryDamagePerLevel;
+
+    // Oyunda uygulanan bonus (günlük meydan okumada kapalı: herkes eşit)
+    public static float ActiveMasteryDamageBonus =>
+        DailyChallenge.IsActive ? 0f : MasteryDamageBonus(Selected);
+
     // Seçili pilot (kilitliyse ya da günlük meydan okumadaysa ÇAYLAK)
     public static Pilot Selected
     {

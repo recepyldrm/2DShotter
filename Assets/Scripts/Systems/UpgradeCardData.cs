@@ -30,7 +30,10 @@ public class UpgradeCardData : ScriptableObject
         EvoStorm,
         EvoAbsoluteZero,
         EvoPiercingRain,
-        EvoRailgun
+        EvoRailgun,
+        EvoArmorPiercer,
+        EvoExecutioner,
+        EvoClusterBomb
     }
 
     public enum Rarity

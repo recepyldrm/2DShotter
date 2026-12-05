@@ -15,7 +15,11 @@ public static class SynthSounds
         ShieldHit,
         ShieldBreak,
         RewardChime,
-        QuestComplete
+        QuestComplete,
+        Evolution,   // silah evrimi: yükselen akor + parıltı
+        ChestOpen,   // sandık: kilit tıkı + parlak çan
+        Pickup,      // eşya: kısa yükselen "blip"
+        EliteRoar    // elit geldi: alçak, kirli uğultu
     }
 
     private const int SampleRate = 22050;
@@ -48,6 +52,10 @@ public static class SynthSounds
             case Sound.ShieldHit: return Build("ShieldHit", 0.16f, ShieldHit);
             case Sound.ShieldBreak: return Build("ShieldBreak", 0.4f, ShieldBreak);
             case Sound.RewardChime: return Build("RewardChime", 0.55f, RewardChime);
+            case Sound.Evolution: return Build("Evolution", 1.1f, Evolution);
+            case Sound.ChestOpen: return Build("ChestOpen", 0.6f, ChestOpen);
+            case Sound.Pickup: return Build("Pickup", 0.16f, Pickup);
+            case Sound.EliteRoar: return Build("EliteRoar", 0.7f, EliteRoar);
             default: return Build("QuestComplete", 0.42f, QuestComplete);
         }
     }
@@ -157,6 +165,56 @@ public static class SynthSounds
         }
 
         return value * 0.45f;
+    }
+
+    // Evrim: hızla yükselen arpej, sonunda tutulan parlak akor ve hafif parıltı gürültüsü
+    static float Evolution(float t, float p)
+    {
+        float[] notes = { 392f, 523.25f, 659.25f, 783.99f, 1046.5f };
+        float step = 0.07f;
+        float value = 0f;
+
+        for (int i = 0; i < notes.Length; i++)
+        {
+            float local = t - i * step;
+            if (local < 0f) continue;
+
+            // Son nota uzun tutulur
+            float decay = i == notes.Length - 1 ? 2.2f : 9f;
+            float envelope = Mathf.Exp(-local * decay);
+            value += (Sine(notes[i], local) * 0.45f + Sine(notes[i] * 1.5f, local) * 0.15f) * envelope;
+        }
+
+        float shimmer = Noise() * 0.06f * Mathf.Sin(Mathf.PI * p) * Sine(9f, t);
+        return (value + shimmer) * 0.5f;
+    }
+
+    // Sandık: kısa metalik kilit tıkı, ardından iki parlak çan
+    static float ChestOpen(float t, float p)
+    {
+        float click = (Noise() * 0.5f + Sine(1800f, t) * 0.4f) * Mathf.Exp(-t * 90f);
+        float local1 = t - 0.06f;
+        float bell1 = local1 > 0f ? (Sine(1174.7f, local1) * 0.4f + Sine(2349.3f, local1) * 0.15f) * Mathf.Exp(-local1 * 6f) : 0f;
+        float local2 = t - 0.16f;
+        float bell2 = local2 > 0f ? (Sine(1568f, local2) * 0.4f + Sine(3136f, local2) * 0.12f) * Mathf.Exp(-local2 * 5f) : 0f;
+        return (click + bell1 + bell2) * 0.6f;
+    }
+
+    // Eşya: perdesi hızla yükselen kısa kare dalga
+    static float Pickup(float t, float p)
+    {
+        float frequency = Mathf.Lerp(600f, 1500f, p);
+        return Mathf.Sign(Sine(frequency, t)) * 0.25f * (1f - p);
+    }
+
+    // Elit: alçak, titreşimli, gürültülü uğultu
+    static float EliteRoar(float t, float p)
+    {
+        float wobble = 1f + 0.08f * Sine(11f, t);
+        float body = Sine(70f * wobble, t) * 0.6f + Sine(105f * wobble, t) * 0.3f;
+        float grit = Noise() * 0.25f;
+        float envelope = Mathf.Sin(Mathf.PI * Mathf.Min(1f, p * 1.4f));
+        return (body + grit) * envelope * 0.7f;
     }
 
     // Görev tamamlandı: iki notalı kısa "ding-dong"

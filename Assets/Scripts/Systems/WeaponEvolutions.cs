@@ -1,3 +1,5 @@
+using UnityEngine;
+
 // Silah evrimleri: bir kart en üst seviyeye (ana kart) ve ikinci bir kart belirli
 // seviyeye ulaşınca kart ekranında özel bir EVRİM kartı çıkar. Evrim, iki kartın
 // gücünü birleştiren kalıcı (o oyun boyunca) bir etki verir.
@@ -5,7 +7,8 @@
 // All listesine satır ekle, etkisini PlayerStats.ApplyEvolution'a yaz.
 public static class WeaponEvolutions
 {
-    public const int SecondaryLevel = 3;
+    // Denge ayarlarından (GameBalance)
+    public static int SecondaryLevel => Mathf.Max(1, GameBalance.I.evolutionSecondaryLevel);
 
     public class Evolution
     {
@@ -76,7 +79,43 @@ public static class WeaponEvolutions
             "RAYLI TOP", "RAILGUN",
             "Hasar %40 artar, mermiler 2 düşmanı daha deler ve kritik hasarı +0,25 kat.",
             "Damage rises by 40%, bullets pierce 2 more enemies and critical damage +0.25x."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoArmorPiercer,
+            UpgradeCardData.UpgradeType.ShieldBreaker,
+            UpgradeCardData.UpgradeType.Piercing,
+            "ZIRH DELİCİ", "ARMOR PIERCER",
+            "Kalkanlara 2 kat daha fazla hasar verirsin ve mermiler 2 düşmanı daha deler.",
+            "You deal 2x more damage to shields and bullets pierce 2 more enemies."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoExecutioner,
+            UpgradeCardData.UpgradeType.BossHunter,
+            UpgradeCardData.UpgradeType.Damage,
+            "İNFAZCI", "EXECUTIONER",
+            "Bosslara %75 daha fazla hasar verirsin ve kritik hasarı +0,25 kat.",
+            "You deal 75% more damage to bosses and critical damage +0.25x."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoClusterBomb,
+            UpgradeCardData.UpgradeType.ExplosiveBullet,
+            UpgradeCardData.UpgradeType.ExtraBullet,
+            "PARÇA BOMBASI", "CLUSTER BOMB",
+            "Patlama alanı 1 birim büyür ve patlama hasarı %50 artar.",
+            "Explosion radius grows by 1 unit and explosion damage rises by 50%."),
     };
+
+    // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)
+    public static int PrimaryMaxLevel(UpgradeCardData.UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeCardData.UpgradeType.ShieldBreaker: return 3;
+            case UpgradeCardData.UpgradeType.SplitStopper: return 3;
+            case UpgradeCardData.UpgradeType.BossHunter: return 4;
+            default: return 5;
+        }
+    }
 
     public static Evolution Find(UpgradeCardData.UpgradeType type)
     {
@@ -112,6 +151,9 @@ public static class WeaponEvolutions
             case UpgradeCardData.UpgradeType.FreezeBullet: return Loc.Pick("DONDURUCU MERMİ", "FREEZE BULLET");
             case UpgradeCardData.UpgradeType.BurnBullet: return Loc.Pick("YAKICI MERMİ", "BURN BULLET");
             case UpgradeCardData.UpgradeType.ChainLightning: return Loc.Pick("ZİNCİR YILDIRIM", "CHAIN LIGHTNING");
+            case UpgradeCardData.UpgradeType.ShieldBreaker: return Loc.Pick("KALKAN KIRICI", "SHIELD BREAKER");
+            case UpgradeCardData.UpgradeType.BossHunter: return Loc.Pick("BOSS AVCISI", "BOSS HUNTER");
+            case UpgradeCardData.UpgradeType.SplitStopper: return Loc.Pick("BÖLÜNME ENGELİ", "SPLIT STOPPER");
             default: return type.ToString();
         }
     }

@@ -97,6 +97,9 @@ public class StageThemes : MonoBehaviour
 
     public static string StageName(int stage) => Loc.T(ThemeForStage(stage).name);
 
+    // Şu anki bölüm temasının sırası (atmosfer efektleri için; 0 = Çorak Topraklar)
+    public static int CurrentThemeIndex => System.Array.IndexOf(Themes, activeTheme);
+
     private static StageThemes instance;
 
     private readonly List<SpriteRenderer> renderers = new List<SpriteRenderer>();
@@ -151,10 +154,10 @@ public class StageThemes : MonoBehaviour
     {
         yield return new WaitForSeconds(0.5f);
 
-        bannerTitle.text = Loc.Pick("GÜNLÜK MEYDAN OKUMA", "DAILY CHALLENGE");
+        bannerTitle.text = DailyChallenge.ActiveTitle;
         bannerName.text = Loc.T(target.name);
         bannerRule.text = Loc.Pick(target.ruleTurkish, target.ruleEnglish) + "  ·  " +
-                          DailyChallenge.ModifierName(DailyChallenge.TodayModifier);
+                          DailyChallenge.ActiveModifierNames;
 
         yield return FadeBanner();
     }

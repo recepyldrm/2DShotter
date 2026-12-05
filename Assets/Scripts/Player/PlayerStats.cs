@@ -195,7 +195,7 @@ public class PlayerStats : MonoBehaviour
 
         // Seçili pilot
         Pilots.Pilot pilot = Pilots.Selected;
-        damageMultiplier = Mathf.Max(0.1f, damageMultiplier + pilot.bonusDamage);
+        damageMultiplier = Mathf.Max(0.1f, damageMultiplier + pilot.bonusDamage + Pilots.ActiveMasteryDamageBonus);
         fireRateMultiplier = Mathf.Max(0.1f, fireRateMultiplier + pilot.bonusFireRate);
         criticalChance = Mathf.Clamp01(criticalChance + pilot.bonusCritChance);
         criticalDamageMultiplier += pilot.bonusCritDamage;
@@ -249,6 +249,21 @@ public class PlayerStats : MonoBehaviour
                 damageMultiplier *= 1.4f;
                 piercing += 2;
                 criticalDamageMultiplier += 0.25f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoArmorPiercer:
+                shieldDamageMultiplier *= 2f;
+                piercing += 2;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoExecutioner:
+                bossDamageMultiplier += 0.75f;
+                criticalDamageMultiplier += 0.25f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoClusterBomb:
+                explosionRadius += 1f;
+                explosionDamageMultiplier += 0.5f;
                 break;
         }
 

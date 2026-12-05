@@ -22,6 +22,10 @@ public static class RunStats
     public static int BossStuns { get; private set; }
     public static int ShieldsBroken { get; private set; }
     public static int KillGold { get; private set; }
+    public static int Evolutions { get; private set; }
+    public static int ElitesKilled { get; private set; }
+    public static int ChestsOpened { get; private set; }
+    public static int PickupsCollected { get; private set; }
 
     public static void Reset()
     {
@@ -33,6 +37,43 @@ public static class RunStats
         BossStuns = 0;
         ShieldsBroken = 0;
         KillGold = 0;
+        Evolutions = 0;
+        ElitesKilled = 0;
+        ChestsOpened = 0;
+        PickupsCollected = 0;
+    }
+
+    public static void RegisterEvolution() => Evolutions++;
+    public static void RegisterEliteKill() => ElitesKilled++;
+    public static void RegisterChest() => ChestsOpened++;
+    public static void RegisterPickup() => PickupsCollected++;
+
+    static int PlayerLevel => LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0;
+    static float RunSeconds => Time.timeSinceLevelLoad;
+
+    // Analitikle birlikte kaydeden kısa yollar
+    public static void EvolutionMade(UpgradeCardData.UpgradeType type)
+    {
+        RegisterEvolution();
+        GameAnalytics.EvolutionMade(type.ToString(), PlayerLevel, RunSeconds);
+    }
+
+    public static void EliteKilled()
+    {
+        RegisterEliteKill();
+        GameAnalytics.EliteKilled(PlayerLevel, RunSeconds);
+    }
+
+    public static void ChestOpened(int gold)
+    {
+        RegisterChest();
+        GameAnalytics.ChestOpened(PlayerLevel, gold);
+    }
+
+    public static void PickupCollected(string kind)
+    {
+        RegisterPickup();
+        GameAnalytics.PickupCollected(kind, PlayerLevel);
     }
 
     public static void AddDamage(DamageNumbers.Style style, int amount)
