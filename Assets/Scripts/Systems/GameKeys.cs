@@ -71,6 +71,7 @@ public static class GameKeys
     public const string CodexSeen = "CodexSeen";
     public const string SelectedPilot = "SelectedPilot";
     public const string PilotsSeenLevel = "PilotsSeenLevel";
+    public const string HintsSeen = "HintsSeen";
     public const string NotificationsEnabled = "NotificationsEnabled";
     public const string NotificationPermissionAsked = "NotificationPermissionAsked";
 

@@ -273,6 +273,11 @@ public class AdaptiveDifficulty : MonoBehaviour
 
         lastAnnouncedStep = step;
 
+        GameHints.ShowOnce("adaptive",
+            Loc.Pick("OYUN SANA AYARLANIYOR", "THE GAME ADAPTS"),
+            Loc.Pick("Çok kolay gidiyor: düşmanlar güçlendi, karşılığında altın ve skor da arttı. Zorlanırsan tekrar rahatlar.",
+                     "It's going too easy: enemies got stronger, and gold and score rose too. If you struggle, it eases off again."));
+
         if (RewardPopupManager.Instance != null && player != null)
         {
             RewardPopupManager.Instance.ShowReward(

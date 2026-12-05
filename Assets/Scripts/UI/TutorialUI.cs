@@ -36,6 +36,10 @@ public class TutorialUI : MonoBehaviour
             "Düşman öldürerek tecrübe puanı kazan. Her seviye atladığında geliştirme kartlarından birini seçersin; elindeki kartlar daha sık çıkar.\n\nNADİR, EPİK ve EFSANEVİ kartlar daha güçlüdür. Bir kartı beğenmedin mi? YENİLE ile değiştir."
         ),
         new Page(
+            "SİLAH EVRİMLERİ",
+            "Bir kartı en üst seviyeye, eşini 3. seviyeye çıkarırsan altın yıldızlı EVRİM kartı çıkar: iki kartın gücünü birleştirir.\n\nTarifler PROFİL > CODEX'te. Bir kart en üst seviyeye ulaşınca oyun hangi evrime yaklaştığını söyler."
+        ),
+        new Page(
             "ALTIN",
             "Düşmanlar altın düşürür. Oyun sırasında altını kart yenilemeye ve geliştirmelere harcayabilirsin.\n\nBir oyunda kazandığın tüm altınlar MAĞAZA için kasana da eklenir."
         ),
@@ -46,6 +50,14 @@ public class TutorialUI : MonoBehaviour
         new Page(
             "BOSSLAR VE BÖLÜMLER",
             "Her 5 seviyede bir boss gelir; her boss tipinin kendine özgü saldırısı var. Her 10 seviyede yeni bir bölüme geçersin ve bölümün kuralları değişir.\n\nAna menüden ZORLUK seçebilirsin: zor modda daha çok altın kazanırsın."
+        ),
+        new Page(
+            "ÖDÜLLER VE TEHLİKELER",
+            "Altın parıltılı ELİT düşmanlar ödül sandığı bırakır: altın ve ücretsiz kart. Düşmanlar bazen bomba, kalkan, çılgınlık ya da şifa düşürür; kendiliğinden sana uçar.\n\nArt arda öldürmeler KOMBO yapar: skor artar, 10, 25 ve 50 komboda altın kazanırsın. Oyun sana göre ayarlanır: çok kolay gidersen düşmanlar güçlenir, zorlanırsan rahatlar."
+        ),
+        new Page(
+            "MODLAR VE PROFİL",
+            "İlerledikçe yeni OYUN MODLARI açılır. MEYDAN OKUMALAR'da herkes aynı şartlarda yarışır: günlük ve haftalık.\n\nHer oyun hesap tecrübesi kazandırır; hesap seviyesi yeni PİLOTLAR açar. Kariyerin, Codex ve kart koleksiyonun PROFİL ekranında."
         ),
         new Page(
             "HER GÜN GEL",

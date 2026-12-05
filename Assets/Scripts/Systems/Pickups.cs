@@ -104,6 +104,21 @@ public static class Pickups
 
     public static void Spawn(Kind kind, Vector3 position)
     {
+        if (kind == Kind.Chest)
+        {
+            GameHints.ShowOnce("chest",
+                Loc.Pick("ÖDÜL SANDIĞI", "REWARD CHEST"),
+                Loc.Pick("Elitler sandık bırakır: sana uçar, altın ve ücretsiz kart seçimi verir.",
+                         "Elites drop a chest: it flies to you and gives gold and a free card pick."));
+        }
+        else
+        {
+            GameHints.ShowOnce("pickup",
+                Loc.Pick("DÜŞEN EŞYA", "PICKUP"),
+                Loc.Pick("Eşyalar kendiliğinden sana uçar: bomba etrafı temizler, kalkan korur, çılgınlık ateş hızını artırır, şifa can verir.",
+                         "Pickups fly to you on their own: bombs clear the area, shields protect, frenzy boosts fire rate, heals restore health."));
+        }
+
         GameObject go = new GameObject("Pickup_" + kind);
         go.transform.position = new Vector3(position.x, position.y, 0f);
         go.AddComponent<Pickup>().Setup(kind);

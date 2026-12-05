@@ -103,7 +103,8 @@ public class PrefsSandbox
             GameKeys.CareerStats,
             GameKeys.CodexSeen,
             GameKeys.SelectedPilot,
-            GameKeys.PilotsSeenLevel
+            GameKeys.PilotsSeenLevel,
+            GameKeys.HintsSeen
         };
 
         foreach (GameModes.Mode mode in GameModes.Playable)

@@ -652,6 +652,44 @@ public class LevelUpCardManager : MonoBehaviour
                stats.GetUpgradeLevel(evolution.secondary) >= WeaponEvolutions.SecondaryLevel;
     }
 
+    // Kart seçilince: bu kartla ilgili bir evrim hazırsa ya da yaklaştıysa bir kerelik ipucu
+    void HintEvolutionProgress(UpgradeCardData.UpgradeType picked)
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null || WeaponEvolutions.IsEvolution(picked))
+            return;
+
+        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+        {
+            if (evolution.primary != picked && evolution.secondary != picked)
+                continue;
+
+            if (stats.HasEvolution(evolution.type))
+                continue;
+
+            if (IsEvolutionReady(evolution.type))
+            {
+                GameHints.ShowOnce("evo_ready_" + evolution.type,
+                    Loc.Pick("EVRİM HAZIR", "EVOLUTION READY"),
+                    Loc.Pick(evolution.Title + " evrimi bir sonraki kart ekranında altın yıldızla çıkacak!",
+                             evolution.Title + " will appear with a gold star on the next card screen!"));
+                continue;
+            }
+
+            // Ana kart en üst seviyede, ikinci kart eksik
+            if (evolution.primary == picked && stats.GetUpgradeLevel(picked) >= MaxLevelOf(picked))
+            {
+                GameHints.ShowOnce("evo_near_" + evolution.type,
+                    Loc.Pick("EVRİME YAKIN", "EVOLUTION CLOSE"),
+                    Loc.Pick(WeaponEvolutions.CardName(picked) + " en üst seviyede! " + WeaponEvolutions.CardName(evolution.secondary) +
+                             " kartını " + WeaponEvolutions.SecondaryLevel + ". seviyeye çıkarırsan " + evolution.Title + " evrimi açılır.",
+                             WeaponEvolutions.CardName(picked) + " is maxed! Raise " + WeaponEvolutions.CardName(evolution.secondary) +
+                             " to level " + WeaponEvolutions.SecondaryLevel + " to unlock " + evolution.Title + "."));
+            }
+        }
+    }
+
     // Hazır evrim kartları listenin başına alınır: kart ekranında mutlaka görünür.
     void MoveEvolutionsToFront(List<UpgradeCardData> cardsList)
     {
@@ -1770,6 +1808,8 @@ public class LevelUpCardManager : MonoBehaviour
                 }
                 break;
         }
+
+        HintEvolutionProgress(data.upgradeType);
 
         GameLog.Log(
             data.cardName +

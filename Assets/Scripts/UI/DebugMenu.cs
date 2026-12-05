@@ -243,6 +243,7 @@ public class DebugMenu : MonoBehaviour
     {
         EnemyIntroUI.ResetAll(EnemyVariant.IntroIds);
         EnemyIntroUI.ResetAll(BossWaveManager.IntroIds);
+        GameHints.ResetAll();
     }
 
     void ResetDailyReward()
@@ -269,6 +270,7 @@ public class DebugMenu : MonoBehaviour
         // Bellekteki önbellekler de sıfırlansın
         CareerStats.Reload();
         Codex.Reload();
+        GameHints.ResetAll();
 
         Close();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

@@ -128,6 +128,11 @@ public class ComboSystem : MonoBehaviour
         if (nextMilestone >= Milestones.Length || Current < Milestones[nextMilestone])
             return;
 
+        GameHints.ShowOnce("combo",
+            Loc.Pick("KOMBO", "COMBO"),
+            Loc.Pick("Art arda hızlı öldürmeler komboyu büyütür: her kombo skoru artırır, 10, 25 ve 50'de altın kazanırsın.",
+                     "Quick consecutive kills grow your combo: each one boosts score, and you earn gold at 10, 25 and 50."));
+
         int gold = Mathf.RoundToInt(MilestoneGold[nextMilestone] * GameModes.GoldMultiplier);
         int reached = Milestones[nextMilestone];
         nextMilestone++;
