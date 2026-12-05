@@ -39,6 +39,122 @@ public static class RuntimeSprites
             return Mathf.Lerp(0.35f, 1f, edge) * fade;
         });
 
+    // ==================================
+    // HALKA VE EKRAN KENARI
+    // ==================================
+
+    private static Sprite ring;
+    private static Sprite vignette;
+
+    // İnce, kenarları yumuşak halka (kalkan, aura)
+    public static Sprite Ring =>
+        ring != null ? ring : ring = Create(96, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            float inner = Mathf.Clamp01((d - 0.74f) / 0.08f);
+            float outer = Mathf.Clamp01((0.98f - d) / 0.08f);
+            return inner * outer;
+        });
+
+    // Ortası boş, kenarları koyulaşan ekran çerçevesi (hasar flaşı)
+    public static Sprite Vignette =>
+        vignette != null ? vignette : vignette = Create(128, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x * 0.85f + y * y * 0.85f);
+            float a = Mathf.Clamp01((d - 0.55f) / 0.6f);
+            return a * a;
+        });
+
+    // ==================================
+    // PİKSEL İKONLAR (eşyalar ve efektler)
+    // ==================================
+
+    private static Sprite iconPlus;
+    private static Sprite iconBolt;
+    private static Sprite iconShield;
+    private static Sprite iconBomb;
+    private static Sprite iconChest;
+    private static Sprite iconStar;
+
+    public static Sprite IconPlus =>
+        iconPlus != null ? iconPlus : iconPlus = CreatePixel(16, (x, y) =>
+            (Mathf.Abs(x) < 0.25f && Mathf.Abs(y) < 0.75f) || (Mathf.Abs(y) < 0.25f && Mathf.Abs(x) < 0.75f));
+
+    public static Sprite IconBolt =>
+        iconBolt != null ? iconBolt : iconBolt = CreatePixel(16, (x, y) => InPolygon(x, y, new[]
+        {
+            new Vector2(0.2f, 0.9f), new Vector2(-0.55f, -0.05f), new Vector2(-0.05f, -0.05f),
+            new Vector2(-0.25f, -0.9f), new Vector2(0.55f, 0.15f), new Vector2(0.05f, 0.15f)
+        }));
+
+    public static Sprite IconShield =>
+        iconShield != null ? iconShield : iconShield = CreatePixel(16, (x, y) => InPolygon(x, y, new[]
+        {
+            new Vector2(-0.7f, 0.75f), new Vector2(0f, 0.9f), new Vector2(0.7f, 0.75f),
+            new Vector2(0.7f, 0.05f), new Vector2(0f, -0.9f), new Vector2(-0.7f, 0.05f)
+        }));
+
+    public static Sprite IconBomb =>
+        iconBomb != null ? iconBomb : iconBomb = CreatePixel(16, (x, y) =>
+        {
+            float bx = x + 0.1f;
+            float by = y + 0.15f;
+            bool body = bx * bx + by * by < 0.62f * 0.62f;
+            bool fuse = x > 0.2f && x < 0.45f && y > 0.35f && y < 0.65f;
+            float sx = x - 0.6f;
+            float sy = y - 0.75f;
+            bool spark = sx * sx + sy * sy < 0.2f * 0.2f;
+            return body || fuse || spark;
+        });
+
+    public static Sprite IconChest =>
+        iconChest != null ? iconChest : iconChest = CreatePixel(16, (x, y) =>
+        {
+            bool body = Mathf.Abs(x) < 0.8f && y > -0.65f && y < 0.55f;
+            bool seam = y > 0.12f && y < 0.24f;
+            bool keyhole = Mathf.Abs(x) < 0.13f && y > -0.2f && y < 0.12f;
+            return body && !seam && !keyhole;
+        });
+
+    public static Sprite IconStar =>
+        iconStar != null ? iconStar : iconStar = CreatePixel(16, (x, y) =>
+        {
+            Vector2[] points = new Vector2[10];
+
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = Mathf.PI / 2f + i * Mathf.PI / 5f;
+                float radius = i % 2 == 0 ? 0.95f : 0.4f;
+                points[i] = new Vector2(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
+            }
+
+            return InPolygon(x, y, points);
+        });
+
+    // Keskin kenarlı küçük piksel ikon (oyunun piksel sanatına uysun diye Point filtre)
+    static Sprite CreatePixel(int size, System.Func<float, float, bool> inside)
+    {
+        Sprite sprite = Create(size, (x, y) => inside(x, y) ? 1f : 0f);
+        sprite.texture.filterMode = FilterMode.Point;
+        return sprite;
+    }
+
+    static bool InPolygon(float x, float y, Vector2[] polygon)
+    {
+        bool inside = false;
+
+        for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)
+        {
+            Vector2 a = polygon[i];
+            Vector2 b = polygon[j];
+
+            if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                inside = !inside;
+        }
+
+        return inside;
+    }
+
     // alpha(x, y): x ve y -1..1 aralığında
     static Sprite Create(int size, System.Func<float, float, float> alpha)
     {

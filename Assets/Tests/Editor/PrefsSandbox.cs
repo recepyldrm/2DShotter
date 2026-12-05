@@ -31,6 +31,10 @@ public class PrefsSandbox
 
             PlayerPrefs.DeleteKey(key);
         }
+
+        // Önbellekli sistemler temiz kayıttan okusun
+        CareerStats.Reload();
+        Codex.Reload();
     }
 
     public void Restore()
@@ -58,6 +62,9 @@ public class PrefsSandbox
         }
 
         PlayerPrefs.Save();
+
+        CareerStats.Reload();
+        Codex.Reload();
     }
 
     // İlerlemeye dokunan testlerin ortak anahtar listesi
@@ -87,8 +94,17 @@ public class PrefsSandbox
             GameKeys.OwnedBulletSkins,
             GameKeys.SelectedBulletSkin,
             GameKeys.ChallengeDate,
-            GameKeys.ChallengeBest
+            GameKeys.ChallengeBest,
+            GameKeys.CareerStats,
+            GameKeys.CodexSeen,
+            GameKeys.SelectedPilot,
+            GameKeys.PilotsSeenLevel
         };
+
+        foreach (GameModes.Mode mode in GameModes.Playable)
+        {
+            keys.Add(GameKeys.ModeBestPrefix + mode);
+        }
 
         for (int i = 0; i < QuestBoard.QuestCount; i++)
         {

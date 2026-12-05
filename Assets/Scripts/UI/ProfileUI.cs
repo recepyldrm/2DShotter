@@ -1,0 +1,497 @@
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Ana menünün sol altındaki PROFİL butonu ve penceresi. Üç sekme:
+// PROFİL (hesap seviyesi ve kariyer istatistikleri), PİLOTLAR (seçim),
+// CODEX (karşılaşılan düşmanlar, bosslar ve silah evrimleri).
+public class ProfileUI : MonoBehaviour
+{
+    private enum Tab
+    {
+        Profile,
+        Pilots,
+        Codex
+    }
+
+    private UITheme theme;
+    private GameObject panel;
+    private TextMeshProUGUI buttonText;
+    private RectTransform badge;
+    private Button profileTab;
+    private Button pilotsTab;
+    private Button codexTab;
+    private RectTransform content;
+    private ScrollRect scroll;
+    private Tab current = Tab.Profile;
+
+    void Start()
+    {
+        theme = UITheme.Load();
+
+        Transform canvas = UIBuilder.CreateCanvas(transform, "ProfileCanvas", 146);
+        RectTransform safeRoot = UIBuilder.CreateSafeRoot(canvas);
+
+        // Oyun modları butonunun üstünde
+        Button open = UIBuilder.CreateButton(theme, safeRoot, "ProfileButton", string.Empty, false, out buttonText);
+        UIBuilder.Place((RectTransform)open.transform, new Vector2(0f, 0f), new Vector2(40f, 260f), new Vector2(440f, 95f));
+        UIMotion.SlideIn((RectTransform)open.transform, new Vector2(-520f, 0f), 0.05f);
+        open.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            Show(Tab.Profile);
+        });
+
+        badge = UIBuilder.CreateBadge(theme, (RectTransform)open.transform);
+
+        BuildPanel(canvas);
+        RefreshButton();
+
+        CareerStats.OnChanged += RefreshButton;
+    }
+
+    void OnDestroy()
+    {
+        CareerStats.OnChanged -= RefreshButton;
+    }
+
+    void RefreshButton()
+    {
+        if (buttonText != null)
+        {
+            buttonText.text = Loc.Pick("PROFİL", "PROFILE") + "  ·  " + Loc.Pick("SV. ", "LV. ") + AccountLevel.Current;
+        }
+
+        // Açılmış ama hiç seçilmemiş yeni pilot varsa rozet
+        if (badge != null)
+        {
+            badge.gameObject.SetActive(HasUnseenPilot());
+        }
+    }
+
+    static bool HasUnseenPilot()
+    {
+        int seenLevel = PlayerPrefs.GetInt(GameKeys.PilotsSeenLevel, 1);
+
+        foreach (Pilots.Pilot pilot in Pilots.All)
+        {
+            if (Pilots.IsUnlocked(pilot) && pilot.unlockLevel > seenLevel)
+                return true;
+        }
+
+        return false;
+    }
+
+    void Show(Tab tab)
+    {
+        panel.SetActive(true);
+        SelectTab(tab);
+    }
+
+    void Close()
+    {
+        UIBuilder.PlayClick();
+        panel.SetActive(false);
+    }
+
+    void SelectTab(Tab tab)
+    {
+        current = tab;
+
+        theme.ApplyButton(profileTab, (Image)profileTab.targetGraphic, tab == Tab.Profile);
+        theme.ApplyButton(pilotsTab, (Image)pilotsTab.targetGraphic, tab == Tab.Pilots);
+        theme.ApplyButton(codexTab, (Image)codexTab.targetGraphic, tab == Tab.Codex);
+
+        if (tab == Tab.Pilots)
+        {
+            PlayerPrefs.SetInt(GameKeys.PilotsSeenLevel, AccountLevel.Current);
+            PlayerPrefs.Save();
+            RefreshButton();
+        }
+
+        Rebuild();
+    }
+
+    // ==================================
+    // İÇERİK
+    // ==================================
+
+    void Rebuild()
+    {
+        // Önce ayır: Destroy kare sonunda çalışır, eski satırlar yerleşimi bozmasın.
+        for (int i = content.childCount - 1; i >= 0; i--)
+        {
+            Transform child = content.GetChild(i);
+            child.SetParent(null, false);
+            Destroy(child.gameObject);
+        }
+
+        switch (current)
+        {
+            case Tab.Profile: BuildProfile(); break;
+            case Tab.Pilots: BuildPilots(); break;
+            default: BuildCodex(); break;
+        }
+
+        scroll.verticalNormalizedPosition = 1f;
+    }
+
+    string Accent(string text) => UIBuilder.ColorTag(theme.mainRedHover, text);
+
+    string Dim(string text) => UIBuilder.ColorTag(theme.greyLight, text);
+
+    static void Line(StringBuilder text, string label, string value)
+    {
+        text.Append(label).Append("<pos=62%>").Append(value).Append('\n');
+    }
+
+    static string Duration(int totalSeconds)
+    {
+        int hours = totalSeconds / 3600;
+        int minutes = (totalSeconds % 3600) / 60;
+        int seconds = totalSeconds % 60;
+
+        return hours > 0
+            ? hours + Loc.Pick(" sa ", "h ") + minutes + Loc.Pick(" dk", "m")
+            : minutes + ":" + seconds.ToString("00");
+    }
+
+    void BuildProfile()
+    {
+        // Hesap seviyesi kartı
+        int level = AccountLevel.Current;
+        AccountLevel.Progress(out int into, out int needed);
+
+        // Kart yukarıdan aşağı bantlar: başlık + TP | çubuk | sonraki ödül | ipucu
+        const float cardHeight = 256f;
+        RectTransform card = CreateRow(cardHeight);
+
+        TextMeshProUGUI header = CreateRowText(card,
+            Loc.Pick("HESAP SEVİYESİ ", "ACCOUNT LEVEL ") + Accent(level.ToString()),
+            40f, TextAlignmentOptions.MidlineLeft);
+        SetTopBand(header.rectTransform, UITheme.NoticeInsetTop, 54f, 0.6f);
+
+        TextMeshProUGUI xp = CreateRowText(card,
+            Dim(needed > 0 ? into + " / " + needed + Loc.Pick(" TP", " XP") : Loc.Pick("En yüksek seviye!", "Max level!")),
+            28f, TextAlignmentOptions.MidlineRight);
+        SetTopBand(xp.rectTransform, UITheme.NoticeInsetTop, 54f, 0.4f, true);
+
+        RectTransform bar = UIBuilder.CreateProgressBar(theme, card, out RectTransform fill);
+        SetTopBand(bar, UITheme.NoticeInsetTop + 62f, 22f, 1f);
+        fill.anchorMax = new Vector2(needed > 0 ? (float)into / needed : 1f, 1f);
+
+        StringBuilder next = new StringBuilder();
+
+        if (needed > 0)
+        {
+            next.Append(Loc.Pick("Sonraki seviye: ", "Next level: ")).Append(Accent("+" + AccountLevel.GoldRewardFor(level + 1) + " " + Loc.T("ALTIN")));
+        }
+
+        Pilots.Pilot nextPilot = Pilots.NextLocked;
+
+        if (nextPilot != null)
+        {
+            next.Append("   ").Append(Dim(Loc.Pick("Sv. ", "Lv. ") + nextPilot.unlockLevel + ": ")).Append(nextPilot.Title);
+        }
+
+        TextMeshProUGUI footer = CreateRowText(card, next.ToString(), 28f, TextAlignmentOptions.MidlineLeft);
+        SetTopBand(footer.rectTransform, UITheme.NoticeInsetTop + 94f, 42f, 1f);
+
+        TextMeshProUGUI hint = CreateRowText(card,
+            Dim(Loc.Pick("Her oyun hesap tecrübesi kazandırır: öldürme, seviye ve boss.", "Every run earns account XP: kills, levels and bosses.")),
+            24f, TextAlignmentOptions.MidlineLeft);
+        SetTopBand(hint.rectTransform, UITheme.NoticeInsetTop + 140f, cardHeight - UITheme.NoticeInsetTop - 140f - UITheme.NoticeInsetBottom, 1f);
+
+        // Kariyer istatistikleri
+        StringBuilder stats = new StringBuilder();
+        stats.Append(Accent(Loc.Pick("KARİYER", "CAREER"))).Append("\n\n");
+        Line(stats, Loc.Pick("Oynanan oyun", "Runs played"), PlayerProgress.TotalRuns.ToString());
+        Line(stats, Loc.Pick("Toplam süre", "Total play time"), Duration(CareerStats.Get(CareerStats.PlaySeconds)));
+        Line(stats, Loc.Pick("En uzun oyun", "Longest run"), Duration(CareerStats.Get(CareerStats.LongestRunSeconds)));
+        Line(stats, Loc.Pick("En iyi seviye", "Best level"), PlayerProgress.BestLevel.ToString());
+        Line(stats, Loc.Pick("En iyi skor", "Best score"), PlayerProgress.BestScore.ToString());
+        Line(stats, Loc.Pick("Öldürülen düşman", "Enemies killed"), PlayerProgress.TotalKills.ToString());
+        Line(stats, Loc.Pick("Yenilen boss", "Bosses defeated"), PlayerProgress.TotalBossKills.ToString());
+        Line(stats, Loc.Pick("Öldürülen elit", "Elites killed"), CareerStats.Get(CareerStats.ElitesKilled).ToString());
+        Line(stats, Loc.Pick("Kazanılan altın", "Gold earned"), PlayerProgress.TotalGoldEarned.ToString());
+        Line(stats, Loc.Pick("Açılan sandık", "Chests opened"), CareerStats.Get(CareerStats.ChestsOpened).ToString());
+        Line(stats, Loc.Pick("Toplanan eşya", "Pickups collected"), CareerStats.Get(CareerStats.PickupsCollected).ToString());
+        Line(stats, Loc.Pick("Silah evrimi", "Weapon evolutions"), CareerStats.Get(CareerStats.EvolutionsMade).ToString());
+        Line(stats, Loc.Pick("Codex", "Codex"), Codex.DiscoveredCount + " / " + Codex.All.Count);
+
+        string weaponId = CareerStats.TopWithPrefix(CareerStats.WeaponRunsPrefix, out int weaponRuns);
+        WeaponCatalog.Weapon weapon = weaponId != null ? WeaponCatalog.Find(weaponId) : null;
+        if (weapon != null)
+            Line(stats, Loc.Pick("Favori silah", "Favourite weapon"), Loc.T(weapon.title) + Dim("  (" + weaponRuns + ")"));
+
+        string pilotId = CareerStats.TopWithPrefix(CareerStats.PilotRunsPrefix, out int pilotRuns);
+        Pilots.Pilot pilot = pilotId != null ? Pilots.Find(pilotId) : null;
+        if (pilot != null)
+            Line(stats, Loc.Pick("Favori pilot", "Favourite pilot"), pilot.Title + Dim("  (" + pilotRuns + ")"));
+
+        AddTextRow(stats.ToString(), 32f);
+
+        // Mod rekorları
+        StringBuilder modes = new StringBuilder();
+        modes.Append(Accent(Loc.Pick("OYUN MODLARI", "GAME MODES"))).Append("\n\n");
+
+        foreach (GameModes.Mode mode in GameModes.Playable)
+        {
+            if (!GameModes.IsUnlocked(mode))
+            {
+                Line(modes, GameModes.Title(mode), Dim(Loc.Pick("Kilitli", "Locked")));
+                continue;
+            }
+
+            string extra;
+
+            switch (mode)
+            {
+                case GameModes.Mode.TimeAttack:
+                    extra = Loc.Pick("sv. ", "lv. ") + CareerStats.Get(CareerStats.TimeAttackBestLevel);
+                    break;
+                case GameModes.Mode.Horde:
+                    extra = Duration(CareerStats.Get(CareerStats.HordeBestSeconds));
+                    break;
+                case GameModes.Mode.BossRush:
+                    extra = CareerStats.Get(CareerStats.BossRushBestBosses) + Loc.Pick(" boss", " bosses");
+                    break;
+                default:
+                    extra = Loc.Pick("sv. ", "lv. ") + CareerStats.Get(CareerStats.HardcoreBestLevel);
+                    break;
+            }
+
+            Line(modes, GameModes.Title(mode), GameModes.Best(mode) + Dim("  ·  " + extra));
+        }
+
+        AddTextRow(modes.ToString(), 32f);
+    }
+
+    void BuildPilots()
+    {
+        AddTextRow(Dim(Loc.Pick(
+            "Pilotlar hesap seviyesiyle açılır. Seçtiğin pilot bir sonraki oyunda geçerli olur (günlük meydan okuma hariç).",
+            "Pilots unlock with account level. Your pick applies from the next run (except the daily challenge).")), 26f);
+
+        Pilots.Pilot selected = Pilots.Selected;
+
+        foreach (Pilots.Pilot pilot in Pilots.All)
+        {
+            bool unlocked = Pilots.IsUnlocked(pilot);
+            bool isSelected = pilot == selected;
+
+            RectTransform row = CreateRow(160f);
+
+            TextMeshProUGUI text = CreateRowText(row,
+                (isSelected ? Accent(pilot.Title) : pilot.Title) + "\n<size=70%>" + Dim(pilot.Description) + "</size>",
+                38f, TextAlignmentOptions.MidlineLeft);
+            text.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX + 280f + 30f), -UITheme.NoticeInsetTop);
+
+            Button button = UIBuilder.CreateButton(theme, row, "SelectPilot", string.Empty, !isSelected && unlocked, out TextMeshProUGUI label);
+            UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, (UITheme.NoticeInsetBottom - UITheme.NoticeInsetTop) / 2f), new Vector2(280f, 84f));
+
+            if (!unlocked)
+            {
+                label.text = Loc.Pick("SV. ", "LV. ") + pilot.unlockLevel;
+                button.interactable = false;
+            }
+            else if (isSelected)
+            {
+                label.text = Loc.Pick("SEÇİLİ", "SELECTED");
+                button.interactable = false;
+            }
+            else
+            {
+                label.text = Loc.Pick("SEÇ", "SELECT");
+                Pilots.Pilot target = pilot;
+                button.onClick.AddListener(() =>
+                {
+                    UIBuilder.PlayClick();
+                    Pilots.Select(target);
+                    Rebuild();
+                });
+            }
+        }
+    }
+
+    void BuildCodex()
+    {
+        AddTextRow(
+            Loc.Pick("Keşfedilen: ", "Discovered: ") + Accent(Codex.DiscoveredCount + " / " + Codex.All.Count) + "\n<size=75%>" +
+            Dim(Loc.Pick("Bir kayıt ilk öldürmede (evrimlerde ilk yapılışta) açılır.", "An entry unlocks on the first kill (evolutions: when first made).")) + "</size>",
+            32f);
+
+        Codex.Category? lastCategory = null;
+
+        foreach (Codex.Entry entry in Codex.All)
+        {
+            if (lastCategory != entry.category)
+            {
+                lastCategory = entry.category;
+                AddTextRow(Accent(CategoryName(entry.category)), 34f, false);
+            }
+
+            bool discovered = Codex.IsDiscovered(entry.id);
+            StringBuilder text = new StringBuilder();
+
+            if (discovered)
+            {
+                text.Append(entry.Title);
+
+                if (entry.category != Codex.Category.Evolution)
+                {
+                    text.Append("<size=70%>").Append(Dim("   " + Loc.Pick("Öldürülen: ", "Killed: ") + Codex.Kills(entry.id))).Append("</size>");
+                }
+
+                text.Append("\n<size=70%>").Append(Dim(entry.Description)).Append("</size>");
+            }
+            else
+            {
+                text.Append(Dim("???")).Append("\n<size=70%>");
+
+                // Evrim tarifleri gizli değil: oyuncu neyi hedefleyeceğini bilsin.
+                WeaponEvolutions.Evolution evolution = FindEvolution(entry.id);
+                text.Append(Dim(evolution != null
+                    ? Loc.Pick("Tarif: ", "Recipe: ") + WeaponEvolutions.Recipe(evolution, 5)
+                    : Loc.Pick("Henüz karşılaşılmadı.", "Not encountered yet.")));
+                text.Append("</size>");
+            }
+
+            AddTextRow(text.ToString(), 34f);
+        }
+    }
+
+    static WeaponEvolutions.Evolution FindEvolution(string codexId)
+    {
+        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+        {
+            if (evolution.CodexId == codexId)
+                return evolution;
+        }
+
+        return null;
+    }
+
+    static string CategoryName(Codex.Category category)
+    {
+        switch (category)
+        {
+            case Codex.Category.Enemy: return Loc.Pick("DÜŞMANLAR", "ENEMIES");
+            case Codex.Category.Special: return Loc.Pick("ÖZEL DÜŞMANLAR", "SPECIAL ENEMIES");
+            case Codex.Category.Boss: return Loc.Pick("BOSSLAR", "BOSSES");
+            default: return Loc.Pick("SİLAH EVRİMLERİ", "WEAPON EVOLUTIONS");
+        }
+    }
+
+    // ==================================
+    // SATIR YARDIMCILARI
+    // ==================================
+
+    // Kartın üstünden fromTop kadar aşağıda, height yüksekliğinde bant.
+    // widthPart: genişliğin ne kadarı (soldan; alignRight ise sağdan).
+    static void SetTopBand(RectTransform rect, float fromTop, float height, float widthPart, bool alignRight = false)
+    {
+        float inset = UITheme.NoticeInsetX;
+
+        rect.anchorMin = new Vector2(alignRight ? 1f - widthPart : 0f, 1f);
+        rect.anchorMax = new Vector2(alignRight ? 1f : widthPart, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.offsetMin = new Vector2(alignRight ? 0f : inset, -fromTop - height);
+        rect.offsetMax = new Vector2(alignRight || widthPart >= 1f ? -inset : 0f, -fromTop);
+    }
+
+    RectTransform CreateRow(float height, bool background = true)
+    {
+        RectTransform row = UIBuilder.CreateRect("Row", content);
+
+        if (background)
+        {
+            theme.ApplyNotice(row.gameObject.AddComponent<Image>());
+        }
+
+        LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
+        layout.minHeight = height;
+        layout.preferredHeight = height;
+        return row;
+    }
+
+    TextMeshProUGUI CreateRowText(RectTransform row, string text, float size, TextAlignmentOptions alignment)
+    {
+        TextMeshProUGUI tmp = UIBuilder.CreateText(theme, row, string.Empty, size, alignment, theme.mainWhite);
+        UIBuilder.Stretch(tmp.rectTransform);
+        // Satırın kırmızı iç çerçevesinin içinde
+        tmp.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
+        tmp.rectTransform.offsetMax = new Vector2(-UITheme.NoticeInsetX, -UITheme.NoticeInsetTop);
+        tmp.text = text;
+        return tmp;
+    }
+
+    // Yüksekliği metne göre büyüyen tek metinli satır
+    void AddTextRow(string text, float size, bool background = true)
+    {
+        RectTransform row = UIBuilder.CreateRect("Row", content);
+
+        if (background)
+        {
+            theme.ApplyNotice(row.gameObject.AddComponent<Image>());
+        }
+
+        VerticalLayoutGroup layout = row.gameObject.AddComponent<VerticalLayoutGroup>();
+        // Arka planlı satırda yazı kırmızı iç çerçevenin içinde kalır
+        int inset = (int)UITheme.NoticeInsetX;
+        layout.padding = background
+            ? new RectOffset(inset, inset, (int)UITheme.NoticeInsetTop + 6, (int)UITheme.NoticeInsetBottom + 6)
+            : new RectOffset(inset, inset, 12, 4);
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        TextMeshProUGUI tmp = UIBuilder.CreateText(theme, row, string.Empty, size, TextAlignmentOptions.TopLeft, theme.mainWhite);
+
+        // Satır yüksekliği yazıya göre büyür; küçülmesine gerek yok.
+        tmp.enableAutoSizing = false;
+        tmp.fontSize = size;
+        tmp.text = text;
+    }
+
+    // ==================================
+    // PENCERE
+    // ==================================
+
+    void BuildPanel(Transform canvas)
+    {
+        RectTransform dim = UIBuilder.CreateDim(canvas, "ProfilePanel");
+        panel = dim.gameObject;
+
+        RectTransform window = UIBuilder.CreateWindow(
+            theme,
+            UIBuilder.CreateSafeRoot(dim),
+            new Vector2(0.14f, 0.06f),
+            new Vector2(0.86f, 0.94f)
+        );
+
+        UIBuilder.CreateWindowTitle(theme, window, Loc.Pick("PROFİL", "PROFILE"));
+        UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
+
+        profileTab = UIBuilder.CreateButton(theme, window, "ProfileTab", Loc.Pick("PROFİL", "PROFILE"), true, out _);
+        UIBuilder.Place((RectTransform)profileTab.transform, new Vector2(0.5f, 1f), new Vector2(-330f, -195f), new Vector2(300f, 80f));
+        profileTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Profile); });
+
+        pilotsTab = UIBuilder.CreateButton(theme, window, "PilotsTab", Loc.Pick("PİLOTLAR", "PILOTS"), false, out _);
+        UIBuilder.Place((RectTransform)pilotsTab.transform, new Vector2(0.5f, 1f), new Vector2(0f, -195f), new Vector2(300f, 80f));
+        pilotsTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Pilots); });
+
+        codexTab = UIBuilder.CreateButton(theme, window, "CodexTab", "CODEX", false, out _);
+        UIBuilder.Place((RectTransform)codexTab.transform, new Vector2(0.5f, 1f), new Vector2(330f, -195f), new Vector2(300f, 80f));
+        codexTab.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(Tab.Codex); });
+
+        // Sekmelerin (195-275) altından başlar
+        content = UIBuilder.CreateScrollList(window, new Vector2(60f, 40f), new Vector2(-60f, -290f));
+        scroll = content.GetComponentInParent<ScrollRect>();
+
+        panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
+    }
+}

@@ -212,7 +212,7 @@ public class GameOverAdOffers : MonoBehaviour
 
         // Alt satır: küçük, soluk "watch ad" notu
         string subColor = ColorUtility.ToHtmlStringRGB(theme.greyLight);
-        text.text = label + "\n<size=24><color=#" + subColor + ">" + Loc.Pick("reklam izle", "watch ad") + "</color></size>";
+        text.text = label + "\n<size=55%><color=#" + subColor + ">" + Loc.Pick("reklam izle", "watch ad") + "</color></size>";
         text.fontSize = 44f;
         text.lineSpacing = -10f;
         text.alignment = TextAlignmentOptions.Center;

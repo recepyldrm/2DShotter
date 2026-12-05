@@ -14,6 +14,9 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI vibrationText;
     private TextMeshProUGUI notificationsText;
     private TextMeshProUGUI graphicsText;
+    private TextMeshProUGUI fpsText;
+    private TextMeshProUGUI shakeText;
+    private TextMeshProUGUI damageNumbersText;
     private TextMeshProUGUI languageText;
 
     public System.Action OnClosed;
@@ -62,6 +65,9 @@ public class SettingsUI : MonoBehaviour
         if (notificationsText != null)
             notificationsText.text = Loc.T(GameNotifications.Enabled ? "AÇIK" : "KAPALI");
         graphicsText.text = GraphicsQuality.Label(GraphicsQuality.Current);
+        fpsText.text = GraphicsQuality.FpsLabel(GraphicsQuality.FpsSetting);
+        shakeText.text = Loc.T(GraphicsQuality.ScreenShake ? "AÇIK" : "KAPALI");
+        damageNumbersText.text = Loc.T(GraphicsQuality.DamageNumbers ? "AÇIK" : "KAPALI");
         if (languageText != null)
             languageText.text = Loc.LanguageName(Loc.Current);
     }
@@ -140,6 +146,24 @@ public class SettingsUI : MonoBehaviour
         );
         hint.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
 
+        fpsText = CreateToggleButton(CreateRow(content, Loc.Pick("KARE HIZI", "FRAME RATE")), () =>
+        {
+            GraphicsQuality.FpsSetting = GraphicsQuality.NextFpsOption(GraphicsQuality.FpsSetting);
+        });
+
+        shakeText = CreateToggleButton(CreateRow(content, Loc.Pick("EKRAN SARSINTISI", "SCREEN SHAKE")), () =>
+        {
+            GraphicsQuality.ScreenShake = !GraphicsQuality.ScreenShake;
+
+            if (GraphicsQuality.ScreenShake && CameraShake.Instance != null)
+                CameraShake.Instance.Shake(0.12f, 0.2f);
+        });
+
+        damageNumbersText = CreateToggleButton(CreateRow(content, Loc.Pick("HASAR SAYILARI", "DAMAGE NUMBERS")), () =>
+        {
+            GraphicsQuality.DamageNumbers = !GraphicsQuality.DamageNumbers;
+        });
+
         // Dil değişince sahne yeniden yüklenir; oyun sırasında bu oyunu
         // sıfırlayacağı için dil sadece ana menüden değiştirilebilir.
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene)
@@ -151,6 +175,11 @@ public class SettingsUI : MonoBehaviour
         }
 
         panel.SetActive(false);
+        // Duraklatma menüsünün üstünde açılan ayarlar gruba girmez (menü kapanmasın).
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene)
+        {
+            ExclusiveWindow.Register(panel);
+        }
     }
 
     // Solda başlık, sağda kontrol alanı olan satır. Kontrol alanını döner.
@@ -158,12 +187,12 @@ public class SettingsUI : MonoBehaviour
     {
         RectTransform row = UIBuilder.CreateRect("Row_" + label, content);
         theme.ApplyNotice(row.gameObject.AddComponent<Image>());
-        row.gameObject.AddComponent<LayoutElement>().preferredHeight = 120f;
+        row.gameObject.AddComponent<LayoutElement>().preferredHeight = 130f;
 
         TextMeshProUGUI title = UIBuilder.CreateText(theme, row, label, 38f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
         title.rectTransform.anchorMin = new Vector2(0f, 0f);
         title.rectTransform.anchorMax = new Vector2(0.45f, 1f);
-        title.rectTransform.offsetMin = new Vector2(45f, 0f);
+        title.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, 0f);
         title.rectTransform.offsetMax = Vector2.zero;
         title.enableAutoSizing = true;
         title.fontSizeMin = 22f;
@@ -172,8 +201,9 @@ public class SettingsUI : MonoBehaviour
         RectTransform control = UIBuilder.CreateRect("Control", row);
         control.anchorMin = new Vector2(0.48f, 0f);
         control.anchorMax = new Vector2(1f, 1f);
-        control.offsetMin = new Vector2(0f, 15f);
-        control.offsetMax = new Vector2(-40f, -15f);
+        // Satırın kırmızı iç çerçevesinin içinde
+        control.offsetMin = new Vector2(0f, UITheme.NoticeInsetBottom);
+        control.offsetMax = new Vector2(-UITheme.NoticeInsetX, -UITheme.NoticeInsetTop);
 
         return control;
     }

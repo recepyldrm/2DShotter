@@ -10,7 +10,10 @@ public static class AchievementCatalog
         TotalRuns,
         BestScore,
         TotalGoldEarned,
-        TotalBossKills
+        TotalBossKills,
+        Career,          // CareerStats'teki bir sayaç (careerKey)
+        AccountLevel,
+        CodexDiscovered
     }
 
     public class Achievement
@@ -32,6 +35,15 @@ public static class AchievementCatalog
             this.target = target;
             this.goldReward = goldReward;
             this.skinReward = skinReward;
+        }
+
+        // Stat.Career için hangi kariyer sayacı
+        public readonly string careerKey;
+
+        public Achievement(string id, string title, string description, string careerKey, int target, int goldReward)
+            : this(id, title, description, Stat.Career, target, goldReward)
+        {
+            this.careerKey = careerKey;
         }
 
         public bool HasSkinReward => !string.IsNullOrEmpty(skinReward);
@@ -58,6 +70,22 @@ public static class AchievementCatalog
 
         new Achievement("boss_1", "DEV AVCISI", "İlk boss'u yen", Stat.TotalBossKills, 1, 200),
         new Achievement("boss_10", "BOSS KATİLİ", "Toplam 10 boss yen", Stat.TotalBossKills, 10, 1000),
+
+        // Oyun modları
+        new Achievement("mode_ta_15", "SAATE KARŞI", "Zamana Karşı modunda 15. seviyeye ulaş", CareerStats.TimeAttackBestLevel, 15, 600),
+        new Achievement("mode_horde_300", "KUŞATMAYA DİRENEN", "Kuşatma modunda 5 dakika hayatta kal", CareerStats.HordeBestSeconds, 300, 800),
+        new Achievement("mode_bossrush_5", "BOSS FIRTINASI", "Boss Rush modunda tek oyunda 5 boss yen", CareerStats.BossRushBestBosses, 5, 1000),
+        new Achievement("mode_hardcore_10", "TEK NEFES", "Hardcore modunda 10. seviyeye ulaş", CareerStats.HardcoreBestLevel, 10, 1500),
+
+        // Elitler, sandıklar, evrimler
+        new Achievement("elite_10", "ELİT AVCISI", "10 elit düşman öldür", CareerStats.ElitesKilled, 10, 400),
+        new Achievement("chest_25", "SANDIK USTASI", "25 ödül sandığı aç", CareerStats.ChestsOpened, 25, 600),
+        new Achievement("evo_1", "EVRİM", "İlk silah evrimini yap", CareerStats.EvolutionsMade, 1, 300),
+        new Achievement("evo_10", "SİLAH USTASI", "Toplam 10 silah evrimi yap", CareerStats.EvolutionsMade, 10, 1000),
+
+        // Hesap ve Codex
+        new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
+        new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),
     };
 
     public static int GetProgress(Achievement achievement)
@@ -81,6 +109,15 @@ public static class AchievementCatalog
 
             case Stat.TotalBossKills:
                 return PlayerProgress.TotalBossKills;
+
+            case Stat.Career:
+                return CareerStats.Get(achievement.careerKey);
+
+            case Stat.AccountLevel:
+                return global::AccountLevel.Current;
+
+            case Stat.CodexDiscovered:
+                return Codex.DiscoveredCount;
 
             default:
                 return 0;

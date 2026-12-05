@@ -80,6 +80,34 @@ public class EnemyHealth : MonoBehaviour
     // Ölünce haber verir (boss can barı / boss yönetimi için).
     public event System.Action<EnemyHealth> OnDied;
 
+    // ==================================
+    // ELİT
+    // ==================================
+
+    // Elit düşmanlar iri, altın parıltılı ve dayanıklıdır; ölünce ödül sandığı bırakır.
+    // Boss gibi havuzdan değil Instantiate ile oluşturulur, ölünce yok edilir.
+    private float eliteHealthMultiplier = 1f;
+    private float eliteRewardMultiplier = 1f;
+
+    public bool IsElite => eliteHealthMultiplier > 1f;
+
+    float SpecialRewardMultiplier => bossRewardMultiplier * eliteRewardMultiplier;
+
+    public void ConfigureAsElite(float healthMultiplier, float rewardMultiplier, Color tint)
+    {
+        eliteHealthMultiplier = Mathf.Max(1.01f, healthMultiplier);
+        eliteRewardMultiplier = Mathf.Max(1f, rewardMultiplier);
+        poolKey = null;
+
+        if (spriteRenderer != null)
+        {
+            originalColor = tint;
+            spriteRenderer.color = tint;
+        }
+
+        ApplyHealthScaling();
+    }
+
     // Havuzdan değil Instantiate ile oluşturulmuş bir düşmanı boss yapar.
     // Boss havuza geri dönmez, ölünce yok edilir.
     public void ConfigureAsBoss(float healthMultiplier, float rewardMultiplier)
@@ -163,8 +191,12 @@ public class EnemyHealth : MonoBehaviour
     // ON ENABLE
     // ==================================
 
+    // Sahnedeki etkin düşman sayısı (Kuşatma modunda üst sınır için)
+    public static int ActiveCount { get; private set; }
+
     void OnEnable()
     {
+        ActiveCount++;
         CancelInvoke();
 
         isDead = false;
@@ -242,6 +274,7 @@ public class EnemyHealth : MonoBehaviour
 
     void OnDisable()
     {
+        ActiveCount = Mathf.Max(0, ActiveCount - 1);
         CancelInvoke();
 
         if (burnCoroutine != null)
@@ -326,6 +359,9 @@ public class EnemyHealth : MonoBehaviour
         // Bölüm kuralı (örn. Buzul Sınır: dayanıklı düşmanlar)
         globalHealthMultiplier *= StageThemes.HealthMultiplier;
 
+        // Oyun modu (Kuşatma: zayıf düşmanlar)
+        globalHealthMultiplier *= GameModes.EnemyHealthMultiplier;
+
         // Enemy type
         if (enemyType != null)
         {
@@ -340,6 +376,7 @@ public class EnemyHealth : MonoBehaviour
                 typeHealthMultiplier *
                 globalHealthMultiplier *
                 bossHealthMultiplier *
+                eliteHealthMultiplier *
                 VariantHealthMultiplier
             )
         );
@@ -731,6 +768,8 @@ public class EnemyHealth : MonoBehaviour
 
         RunStats.RegisterKill(Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None, IsBoss);
 
+        RecordCodexAndDrops();
+
         OnDied?.Invoke(this);
 
         // ==================================
@@ -788,7 +827,7 @@ public class EnemyHealth : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.AddScore(
-                Mathf.RoundToInt(scoreValue * bossRewardMultiplier)
+                Mathf.RoundToInt(scoreValue * SpecialRewardMultiplier)
             );
 
             // Başarım istatistiği
@@ -894,6 +933,41 @@ public class EnemyHealth : MonoBehaviour
             nameof(ReturnToPool),
             2f
         );
+    }
+
+    // ==================================
+    // CODEX / ELİT SANDIĞI / EŞYA
+    // ==================================
+
+    void RecordCodexAndDrops()
+    {
+        // Boss kaydını BossWaveManager tutar (tipini o bilir).
+        if (IsBoss)
+            return;
+
+        if (enemyType != null)
+        {
+            Codex.RecordKill(Codex.EnemyId(enemyType.enemyType));
+        }
+
+        EnemyVariant.Kind kind = Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None;
+
+        switch (kind)
+        {
+            case EnemyVariant.Kind.Ranged: Codex.RecordKill(EnemyVariant.IntroIds[0]); break;
+            case EnemyVariant.Kind.Shielded: Codex.RecordKill(EnemyVariant.IntroIds[1]); break;
+            case EnemyVariant.Kind.Splitter: Codex.RecordKill(EnemyVariant.IntroIds[2]); break;
+        }
+
+        if (IsElite)
+        {
+            Codex.RecordKill(Codex.EliteId);
+            CareerStats.Add(CareerStats.ElitesKilled, 1);
+            Pickups.Spawn(Pickups.Kind.Chest, transform.position);
+            return;
+        }
+
+        Pickups.TryDropFromKill(transform.position);
     }
 
     // ==================================
@@ -1017,7 +1091,13 @@ public class EnemyHealth : MonoBehaviour
         // Kalıcı "Hızlı Öğrenme" yükseltmesi
         multiplier *= PermanentUpgrades.XpMultiplier;
 
-        multiplier *= bossRewardMultiplier * VariantRewardMultiplier;
+        // Oyun modu (Zamana Karşı hızlı, Kuşatma yavaş seviye)
+        multiplier *= GameModes.XpMultiplier;
+
+        // Pilot (Bilge)
+        multiplier *= Pilots.Selected.xpMultiplier;
+
+        multiplier *= SpecialRewardMultiplier * VariantRewardMultiplier;
 
         int finalXP =
             Mathf.Max(
@@ -1089,8 +1169,8 @@ public class EnemyHealth : MonoBehaviour
         if (deathGoldMax <= 0)
             return;
 
-        // Boss her zaman altın bırakır.
-        if (!IsBoss &&
+        // Boss ve elit her zaman altın bırakır.
+        if (!IsBoss && !IsElite &&
             Random.value >
             deathGoldChance)
         {
@@ -1124,7 +1204,13 @@ public class EnemyHealth : MonoBehaviour
         // Günlük meydan okuma "Çift Altın" kuralı (üst sınırın dışında)
         multiplier *= DailyChallenge.GoldMultiplier;
 
-        multiplier *= bossRewardMultiplier * VariantRewardMultiplier;
+        // Oyun modu (Hardcore x2, Kuşatma yarı)
+        multiplier *= GameModes.GoldMultiplier;
+
+        // Pilot (Tüccar)
+        multiplier *= Pilots.Selected.goldMultiplier;
+
+        multiplier *= SpecialRewardMultiplier * VariantRewardMultiplier;
 
         int finalAmount =
             Mathf.Max(

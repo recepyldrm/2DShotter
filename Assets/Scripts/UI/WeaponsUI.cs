@@ -143,7 +143,7 @@ public class WeaponsUI : MonoBehaviour
 
         theme.ApplyButton(row.upgradeButton, image, false);
         row.upgradeButton.interactable = canAfford;
-        row.upgradeText.text = Loc.T("GÜÇLENDİR") + "  " + cost;
+        row.upgradeText.text = Loc.T("GÜÇLENDİR") + "\n<size=75%>" + cost + " " + Loc.T("ALTIN") + "</size>";
         row.upgradeText.color = canAfford ? theme.mainWhite : theme.greyLight;
     }
 
@@ -163,21 +163,33 @@ public class WeaponsUI : MonoBehaviour
     // Satın almak için iki kez basılır: ilk basış fiyatı gösterir.
     private BulletSkins.Skin pendingPurchase;
 
+    // Mermi görünümü seçicisi: ipucu yazısının altında, ortalı kendi satırı.
+    // (Eskiden sağ üst köşedeydi; başlığa ve kapatma butonuna biniyordu.)
+    private const float BulletRowTop = 200f;
+    private const float BulletRowHeight = 60f;
+
     void BuildBulletSkinRow(RectTransform window)
     {
-        const float size = 62f;
-        const float spacing = 12f;
+        const float size = BulletRowHeight;
+        const float spacing = 14f;
+        const float labelWidth = 190f;
+        const float labelGap = 18f;
 
-        TextMeshProUGUI label = UIBuilder.CreateText(theme, window, Loc.Pick("MERMİ", "BULLETS"), 32f, TextAlignmentOptions.MidlineRight, theme.greyLight);
-        float rowWidth = BulletSkins.All.Length * (size + spacing);
-        UIBuilder.Place(label.rectTransform, new Vector2(1f, 1f), new Vector2(-110f - rowWidth, -45f), new Vector2(160f, size));
+        int count = BulletSkins.All.Length;
+        float swatchesWidth = count * size + (count - 1) * spacing;
 
-        for (int i = 0; i < BulletSkins.All.Length; i++)
+        RectTransform row = UIBuilder.CreateRect("BulletSkinRow", window);
+        UIBuilder.Place(row, new Vector2(0.5f, 1f), new Vector2(0f, -BulletRowTop), new Vector2(labelWidth + labelGap + swatchesWidth, size));
+
+        TextMeshProUGUI label = UIBuilder.CreateText(theme, row, Loc.Pick("MERMİ", "BULLETS"), 32f, TextAlignmentOptions.MidlineRight, theme.greyLight);
+        UIBuilder.Place(label.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(labelWidth, size));
+
+        for (int i = 0; i < count; i++)
         {
             BulletSkins.Skin skin = BulletSkins.All[i];
 
-            RectTransform rect = UIBuilder.CreateRect("BulletSkin_" + skin.id, window);
-            UIBuilder.Place(rect, new Vector2(1f, 1f), new Vector2(-100f - (BulletSkins.All.Length - 1 - i) * (size + spacing), -45f), new Vector2(size, size));
+            RectTransform rect = UIBuilder.CreateRect("BulletSkin_" + skin.id, row);
+            UIBuilder.Place(rect, new Vector2(0f, 0.5f), new Vector2(labelWidth + labelGap + i * (size + spacing), 0f), new Vector2(size, size));
 
             Image image = rect.gameObject.AddComponent<Image>();
             Button button = rect.gameObject.AddComponent<Button>();
@@ -358,8 +370,7 @@ public class WeaponsUI : MonoBehaviour
         UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
 
         goldLabel = UIBuilder.CreateText(theme, window, string.Empty, 40f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        UIBuilder.AnchorTop(goldLabel.rectTransform, 25f, 100f);
-        goldLabel.rectTransform.offsetMin = new Vector2(70f, goldLabel.rectTransform.offsetMin.y);
+        UIBuilder.PlaceTitleRowLeft(goldLabel.rectTransform);
 
         hint = UIBuilder.CreateText(
             theme,
@@ -373,7 +384,8 @@ public class WeaponsUI : MonoBehaviour
 
         BuildBulletSkinRow(window);
 
-        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 45f), new Vector2(-60f, -200f));
+        // Silah listesi mermi satırının altından başlar
+        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 45f), new Vector2(-60f, -(BulletRowTop + BulletRowHeight + 22f)));
 
         foreach (WeaponCatalog.Weapon weapon in WeaponCatalog.All)
         {
@@ -381,52 +393,70 @@ public class WeaponsUI : MonoBehaviour
         }
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
+    }
+
+    private const float RowHeight = 210f;
+    private const float ButtonWidth = 320f;
+    private const float ButtonGap = 10f;
+
+    // Satır içinde soldan / sağdan ve alttan / üstten verilen boşluklarla yatay bant
+    static void SetBand(RectTransform rect, float left, float right, float fromBottom, float fromTop)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left, fromBottom);
+        rect.offsetMax = new Vector2(right, -fromTop);
     }
 
     Row CreateRow(RectTransform content, WeaponCatalog.Weapon weapon)
     {
         RectTransform rowRect = UIBuilder.CreateRect("Weapon_" + weapon.id, content);
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
-        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 175f;
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = RowHeight;
+
+        // Her şey satırın kırmızı iç çerçevesinin içinde kalır.
+        const float top = UITheme.NoticeInsetTop;
+        const float bottom = UITheme.NoticeInsetBottom;
+        const float left = UITheme.NoticeInsetX;
+        const float textLeft = left + 34f;
+        const float textRight = -(UITheme.NoticeInsetX + ButtonWidth + 30f);
 
         // Mermi rengini gösteren küçük şerit
         RectTransform swatch = UIBuilder.CreateRect("Swatch", rowRect);
-        UIBuilder.Place(swatch, new Vector2(0f, 0.5f), new Vector2(45f, 0f), new Vector2(14f, 110f));
+        UIBuilder.Place(swatch, new Vector2(0f, 0.5f), new Vector2(left, 0f), new Vector2(14f, RowHeight - top - bottom - 20f));
         Image swatchImage = swatch.gameObject.AddComponent<Image>();
         swatchImage.color = weapon.tint;
         swatchImage.raycastTarget = false;
 
-        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, weapon.title, 42f, TextAlignmentOptions.BottomLeft, theme.mainWhite);
-        title.rectTransform.anchorMin = new Vector2(0f, 0.6f);
-        title.rectTransform.anchorMax = new Vector2(1f, 1f);
-        title.rectTransform.offsetMin = new Vector2(85f, 0f);
-        title.rectTransform.offsetMax = new Vector2(-380f, -14f);
+        // Başlık (üst bant), açıklama (orta), istatistik (alt bant)
+        float inner = RowHeight - top - bottom;
 
-        TextMeshProUGUI description = UIBuilder.CreateText(theme, rowRect, weapon.description, 27f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        description.rectTransform.anchorMin = new Vector2(0f, 0.3f);
-        description.rectTransform.anchorMax = new Vector2(1f, 0.6f);
-        description.rectTransform.offsetMin = new Vector2(85f, 0f);
-        description.rectTransform.offsetMax = new Vector2(-380f, 0f);
-        description.enableAutoSizing = true;
-        description.fontSizeMin = 18f;
-        description.fontSizeMax = 27f;
+        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, weapon.title, 40f, TextAlignmentOptions.BottomLeft, theme.mainWhite);
+        SetBand(title.rectTransform, textLeft, textRight, bottom + inner * 0.62f, top);
 
-        TextMeshProUGUI stats = UIBuilder.CreateText(theme, rowRect, GetStatsLine(weapon), 22f, TextAlignmentOptions.TopLeft, theme.greyLight);
-        stats.rectTransform.anchorMin = new Vector2(0f, 0f);
-        stats.rectTransform.anchorMax = new Vector2(1f, 0.3f);
-        stats.rectTransform.offsetMin = new Vector2(85f, 14f);
-        stats.rectTransform.offsetMax = new Vector2(-380f, 0f);
-        stats.enableAutoSizing = true;
-        stats.fontSizeMin = 16f;
-        stats.fontSizeMax = 22f;
+        TextMeshProUGUI description = UIBuilder.CreateText(theme, rowRect, weapon.description, 26f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        SetBand(description.rectTransform, textLeft, textRight, bottom + inner * 0.3f, RowHeight - bottom - inner * 0.62f);
+        description.fontSizeMin = 16f;
+
+        TextMeshProUGUI stats = UIBuilder.CreateText(theme, rowRect, GetStatsLine(weapon), 22f, TextAlignmentOptions.MidlineLeft, theme.greyLight);
+        SetBand(stats.rectTransform, textLeft, textRight, bottom, RowHeight - bottom - inner * 0.3f);
+        stats.fontSizeMin = 14f;
+
+        // Sağda üst üste iki buton (çerçevenin içinde)
+        float buttonHeight = (inner - ButtonGap) / 2f;
+        float buttonOffset = (buttonHeight + ButtonGap) / 2f;
 
         Button button = UIBuilder.CreateButton(theme, rowRect, "ActionButton", string.Empty, true, out TextMeshProUGUI buttonText);
-        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-40f, 42f), new Vector2(300f, 76f));
+        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, buttonOffset + (bottom - top) / 2f), new Vector2(ButtonWidth, buttonHeight));
+        buttonText.fontSizeMax = 32f;
         button.onClick.AddListener(() => OnWeaponClicked(weapon));
 
         // Güçlendirme: sahip olunan silah 5 seviyeye kadar altınla güçlenir.
         Button upgradeButton = UIBuilder.CreateButton(theme, rowRect, "UpgradeButton", string.Empty, false, out TextMeshProUGUI upgradeText);
-        UIBuilder.Place((RectTransform)upgradeButton.transform, new Vector2(1f, 0.5f), new Vector2(-40f, -42f), new Vector2(300f, 76f));
+        UIBuilder.Place((RectTransform)upgradeButton.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, -buttonOffset + (bottom - top) / 2f), new Vector2(ButtonWidth, buttonHeight));
+        upgradeText.fontSizeMax = 30f;
+        upgradeText.margin = new Vector4(12f, 0f, 12f, 0f);
         upgradeButton.onClick.AddListener(() => OnUpgradeClicked(weapon));
 
         return new Row

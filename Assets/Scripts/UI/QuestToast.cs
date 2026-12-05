@@ -37,7 +37,7 @@ public class QuestToast : MonoBehaviour
 
         instance.queue.Enqueue(
             UIBuilder.ColorTag(instance.theme.mainRedHover, header) +
-            "\n<size=26>" + quest.Title + "</size>"
+            "\n<size=87%>" + quest.Title + "</size>"
         );
 
         if (!instance.showing)
@@ -54,7 +54,7 @@ public class QuestToast : MonoBehaviour
         RectTransform safeRoot = UIBuilder.CreateSafeRoot(canvas);
 
         RectTransform panel = UIBuilder.CreateRect("Toast", safeRoot);
-        UIBuilder.Place(panel, new Vector2(0f, 1f), new Vector2(40f, -150f), new Vector2(560f, 110f));
+        UIBuilder.Place(panel, new Vector2(0f, 1f), new Vector2(40f, -150f), new Vector2(600f, 130f));
 
         Image background = panel.gameObject.AddComponent<Image>();
         theme.ApplyNotice(background);
@@ -65,7 +65,7 @@ public class QuestToast : MonoBehaviour
 
         text = UIBuilder.CreateText(theme, panel, string.Empty, 30f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
         UIBuilder.Stretch(text.rectTransform);
-        text.margin = new Vector4(28f, 8f, 20f, 8f);
+        text.margin = new Vector4(UITheme.NoticeInsetX, UITheme.NoticeInsetTop, UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
         text.enableAutoSizing = true;
         text.fontSizeMin = 18f;
         text.fontSizeMax = 30f;

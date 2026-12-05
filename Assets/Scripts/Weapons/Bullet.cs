@@ -237,7 +237,16 @@ public class Bullet : MonoBehaviour
             critMultiplier = Mathf.Max(PlayerStats.Instance.criticalDamageMultiplier, 1.5f);
         }
 
-        if (Random.value < critChance)
+        // MUTLAK SIFIR evrimi: yavaşlamış düşmana her vuruş kritik
+        bool frozenCrit = false;
+
+        if (PlayerStats.Instance != null && PlayerStats.Instance.absoluteZero)
+        {
+            EnemyMovement frozenCheck = enemyHealth.GetComponent<EnemyMovement>();
+            frozenCrit = frozenCheck != null && frozenCheck.IsFrozen();
+        }
+
+        if (frozenCrit || Random.value < critChance)
         {
             isCritical = true;
             finalDamage = Mathf.RoundToInt(finalDamage * critMultiplier);
@@ -729,6 +738,16 @@ public class Bullet : MonoBehaviour
                 explosionDamage,
                 DamageNumbers.Style.Explosion
             );
+
+            // NAPALM evrimi: patlama vurduğu her düşmanı tutuşturur
+            if (PlayerStats.Instance != null && PlayerStats.Instance.napalm && !enemy.IsDead())
+            {
+                enemy.ApplyBurn(
+                    PlayerStats.Instance.burnDamage,
+                    PlayerStats.Instance.burnDuration,
+                    PlayerStats.Instance.burnTickRate
+                );
+            }
         }
 
         damagedEnemies.Clear();

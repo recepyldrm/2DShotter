@@ -51,6 +51,17 @@ public class SaveSnapshot
     public string seasonFreeClaimed;
     public string seasonPremiumClaimed;
 
+    // Kariyer sayaçları "anahtar:değer" (hesap tecrübesi dahil); birleşirken büyük olan
+    public List<string> careerStats = new List<string>();
+
+    // Oyun modu rekorları "mod:skor"; birleşirken büyük olan
+    public List<string> modeBests = new List<string>();
+
+    // Codex'te açılan kayıtlar; birleşim
+    public List<string> codexSeen = new List<string>();
+
+    public string selectedPilot;
+
     public string ToJson() => JsonUtility.ToJson(this);
 
     public static SaveSnapshot FromJson(string json)
@@ -105,8 +116,28 @@ public class SaveSnapshot
             seasonPoints = PlayerPrefs.GetInt(GameKeys.SeasonPoints, 0),
             seasonPremium = PlayerPrefs.GetInt(GameKeys.SeasonPremium, 0),
             seasonFreeClaimed = PlayerPrefs.GetString(GameKeys.SeasonFreeClaimed, string.Empty),
-            seasonPremiumClaimed = PlayerPrefs.GetString(GameKeys.SeasonPremiumClaimed, string.Empty)
+            seasonPremiumClaimed = PlayerPrefs.GetString(GameKeys.SeasonPremiumClaimed, string.Empty),
+            careerStats = CareerStats.Capture(),
+            modeBests = CaptureModeBests(),
+            codexSeen = Codex.SeenList(),
+            selectedPilot = PlayerPrefs.GetString(GameKeys.SelectedPilot, string.Empty)
         };
+    }
+
+    static List<string> CaptureModeBests()
+    {
+        List<string> list = new List<string>();
+
+        foreach (GameModes.Mode mode in GameModes.Playable)
+        {
+            if (PlayerPrefs.HasKey(GameKeys.ModeBestPrefix + mode))
+            {
+                list.Add(mode + ":" + GameModes.Best(mode).ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        list.Sort(StringComparer.Ordinal);
+        return list;
     }
 
     // Paketi cihaza yazar (değişiklik zamanını da paketinkiyle aynı yapar).
@@ -147,6 +178,19 @@ public class SaveSnapshot
         PlayerPrefs.SetInt(GameKeys.StatBestLevel, bestLevel);
         PlayerPrefs.SetInt(GameKeys.StatTotalGoldEarned, totalGoldEarned);
         PlayerPrefs.SetInt(GameKeys.StatTotalBossKills, totalBossKills);
+        foreach (KeyValuePair<string, int> best in ParseUpgrades(modeBests))
+        {
+            PlayerPrefs.SetInt(GameKeys.ModeBestPrefix + best.Key, best.Value);
+        }
+
+        CareerStats.ApplyFromCloud(careerStats);
+        Codex.ApplyFromCloud(codexSeen);
+
+        if (!string.IsNullOrEmpty(selectedPilot))
+        {
+            PlayerPrefs.SetString(GameKeys.SelectedPilot, selectedPilot);
+        }
+
         PlayerPrefs.SetString(GameKeys.ProgressModifiedAt, modifiedAtUtc.ToString(CultureInfo.InvariantCulture));
         PlayerPrefs.Save();
 
@@ -186,7 +230,12 @@ public class SaveSnapshot
             totalRuns = Math.Max(a.totalRuns, b.totalRuns),
             bestLevel = Math.Max(a.bestLevel, b.bestLevel),
             totalGoldEarned = Math.Max(a.totalGoldEarned, b.totalGoldEarned),
-            totalBossKills = Math.Max(a.totalBossKills, b.totalBossKills)
+            totalBossKills = Math.Max(a.totalBossKills, b.totalBossKills),
+            careerStats = CareerStats.Merge(a.careerStats, b.careerStats),
+            modeBests = MergeUpgrades(a.modeBests, b.modeBests),
+            codexSeen = Union(a.codexSeen, b.codexSeen),
+            selectedPilot = !string.IsNullOrEmpty(newer.selectedPilot) ? newer.selectedPilot :
+                            (a == newer ? b.selectedPilot : a.selectedPilot)
         };
 
         MergeSeason(a, b, merged);

@@ -29,7 +29,7 @@ public class ActiveBonusBanner : MonoBehaviour
         RectTransform safeRoot = UIBuilder.CreateSafeRoot(canvas);
 
         RectTransform banner = UIBuilder.CreateRect("Banner", safeRoot);
-        UIBuilder.Place(banner, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1300f, 120f));
+        UIBuilder.Place(banner, new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(1300f, 150f));
 
         Image background = banner.gameObject.AddComponent<Image>();
         theme.ApplyNotice(background);
@@ -38,14 +38,14 @@ public class ActiveBonusBanner : MonoBehaviour
         TextMeshProUGUI text = UIBuilder.CreateText(
             theme,
             banner,
-            UIBuilder.ColorTag(theme.mainRedHover, Loc.Pick("KALICI BONUSLAR", "PERMANENT BONUSES")) + "\n<size=28>" +
+            UIBuilder.ColorTag(theme.mainRedHover, Loc.Pick("KALICI BONUSLAR", "PERMANENT BONUSES")) + "\n<size=80%>" +
             string.Join("   ·   ", bonuses) + "</size>",
             34f,
             TextAlignmentOptions.Center,
             theme.mainWhite
         );
         UIBuilder.Stretch(text.rectTransform);
-        text.margin = new Vector4(50f, 8f, 50f, 8f);
+        text.margin = new Vector4(UITheme.NoticeInsetX, UITheme.NoticeInsetTop, UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
         text.enableAutoSizing = true;
         text.fontSizeMin = 18f;
         text.fontSizeMax = 34f;

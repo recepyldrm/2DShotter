@@ -311,13 +311,20 @@ public class StageThemes : MonoBehaviour
         bannerGroup.gameObject.SetActive(false);
     }
 
+    // Çerçevenin köşe karelerinin içinde kalsın
+    static void InsetX(RectTransform rect)
+    {
+        rect.offsetMin = new Vector2(UITheme.NoticeInsetX, rect.offsetMin.y);
+        rect.offsetMax = new Vector2(-UITheme.NoticeInsetX, rect.offsetMax.y);
+    }
+
     void BuildBanner()
     {
         Transform canvas = UIBuilder.CreateCanvas(transform, "StageCanvas", 380);
         RectTransform safeRoot = UIBuilder.CreateSafeRoot(canvas);
 
         RectTransform banner = UIBuilder.CreateRect("StageBanner", safeRoot);
-        UIBuilder.Place(banner, new Vector2(0.5f, 1f), new Vector2(0f, -260f), new Vector2(900f, 215f));
+        UIBuilder.Place(banner, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(900f, 235f));
 
         Image background = banner.gameObject.AddComponent<Image>();
         theme.ApplyNotice(background);
@@ -328,13 +335,16 @@ public class StageThemes : MonoBehaviour
         bannerGroup.interactable = false;
 
         bannerTitle = UIBuilder.CreateText(theme, banner, string.Empty, 34f, TextAlignmentOptions.Center, theme.greyLight);
-        UIBuilder.AnchorTop(bannerTitle.rectTransform, 18f, 45f);
+        UIBuilder.AnchorTop(bannerTitle.rectTransform, UITheme.NoticeInsetTop + 2f, 40f);
+        InsetX(bannerTitle.rectTransform);
 
         bannerName = UIBuilder.CreateText(theme, banner, string.Empty, 64f, TextAlignmentOptions.Center, theme.mainRedHover);
-        UIBuilder.AnchorTop(bannerName.rectTransform, 62f, 85f);
+        UIBuilder.AnchorTop(bannerName.rectTransform, 72f, 80f);
+        InsetX(bannerName.rectTransform);
 
         bannerRule = UIBuilder.CreateText(theme, banner, string.Empty, 28f, TextAlignmentOptions.Center, theme.mainWhite);
-        UIBuilder.AnchorTop(bannerRule.rectTransform, 150f, 45f);
+        UIBuilder.AnchorTop(bannerRule.rectTransform, 155f, 235f - 155f - UITheme.NoticeInsetBottom);
+        InsetX(bannerRule.rectTransform);
 
         banner.gameObject.SetActive(false);
     }

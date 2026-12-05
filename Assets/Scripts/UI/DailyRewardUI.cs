@@ -55,8 +55,8 @@ public class DailyRewardUI : MonoBehaviour
 
     void Update()
     {
-        // İlk açılışta önce eğitim gösterilir.
-        if (autoShowPending && !TutorialUI.IsShowing)
+        // İlk açılışta önce eğitim gösterilir; başka pencere açıksa kapanması beklenir.
+        if (autoShowPending && !TutorialUI.IsShowing && !ExclusiveWindow.AnyOpen)
         {
             autoShowPending = false;
 
@@ -226,6 +226,7 @@ public class DailyRewardUI : MonoBehaviour
         claimButton.onClick.AddListener(Claim);
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
     }
 
     DayTile CreateDayTile(RectTransform row, int index)
@@ -246,13 +247,14 @@ public class DailyRewardUI : MonoBehaviour
             theme,
             tileRect,
             isBigDay
-                ? Loc.Pick("GÜN 7\n<size=22>BÜYÜK ÖDÜL</size>", "DAY 7\n<size=22>BIG REWARD</size>")
+                ? Loc.Pick("GÜN 7\n<size=73%>BÜYÜK ÖDÜL</size>", "DAY 7\n<size=73%>BIG REWARD</size>")
                 : Loc.Pick("GÜN ", "DAY ") + (index + 1),
             30f,
             TextAlignmentOptions.Center,
             isBigDay ? theme.mainRedHover : theme.greyLight
         );
         UIBuilder.AnchorTop(dayText.rectTransform, 18f, 70f);
+        dayText.margin = new Vector4(8f, 0f, 8f, 0f);
 
         TextMeshProUGUI amountText = UIBuilder.CreateText(
             theme,
@@ -263,8 +265,8 @@ public class DailyRewardUI : MonoBehaviour
             theme.mainWhite
         );
         UIBuilder.Stretch(amountText.rectTransform);
-        amountText.rectTransform.offsetMin = new Vector2(0f, 40f);
-        amountText.rectTransform.offsetMax = new Vector2(0f, -80f);
+        amountText.rectTransform.offsetMin = new Vector2(8f, 60f);
+        amountText.rectTransform.offsetMax = new Vector2(-8f, -88f);
 
         TextMeshProUGUI goldText = UIBuilder.CreateText(theme, tileRect, "ALTIN", 26f, TextAlignmentOptions.Center, theme.mainRedHover);
         goldText.rectTransform.anchorMin = new Vector2(0f, 0f);

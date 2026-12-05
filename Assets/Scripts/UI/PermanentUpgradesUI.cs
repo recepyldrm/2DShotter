@@ -186,8 +186,7 @@ public class PermanentUpgradesUI : MonoBehaviour
         UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
 
         goldLabel = UIBuilder.CreateText(theme, window, string.Empty, 40f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        UIBuilder.AnchorTop(goldLabel.rectTransform, 25f, 100f);
-        goldLabel.rectTransform.offsetMin = new Vector2(70f, goldLabel.rectTransform.offsetMin.y);
+        UIBuilder.PlaceTitleRowLeft(goldLabel.rectTransform);
 
         TextMeshProUGUI hint = UIBuilder.CreateText(
             theme,
@@ -207,6 +206,7 @@ public class PermanentUpgradesUI : MonoBehaviour
         }
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
     }
 
     Row CreateRow(RectTransform content, PermanentUpgrades.Upgrade upgrade)
@@ -215,37 +215,38 @@ public class PermanentUpgradesUI : MonoBehaviour
 
         RectTransform rowRect = UIBuilder.CreateRect("Upgrade_" + upgrade.id, content);
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
-        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 160f;
+        // İçerik satırın kırmızı iç çerçevesinin içinde kalır.
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 176f;
 
         // Başlık
         TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, upgrade.title, 40f, TextAlignmentOptions.BottomLeft, theme.mainWhite);
         title.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         title.rectTransform.anchorMax = new Vector2(1f, 1f);
-        title.rectTransform.offsetMin = new Vector2(60f, 8f);
-        title.rectTransform.offsetMax = new Vector2(-600f, -18f);
+        title.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, 12f);
+        title.rectTransform.offsetMax = new Vector2(-600f, -UITheme.NoticeInsetTop);
 
         // Seviye
         row.levelText = UIBuilder.CreateText(theme, rowRect, string.Empty, 26f, TextAlignmentOptions.BottomRight, theme.greyLight);
         row.levelText.rectTransform.anchorMin = new Vector2(1f, 0.5f);
         row.levelText.rectTransform.anchorMax = new Vector2(1f, 1f);
         row.levelText.rectTransform.pivot = new Vector2(1f, 0.5f);
-        row.levelText.rectTransform.offsetMin = new Vector2(-560f, 8f);
-        row.levelText.rectTransform.offsetMax = new Vector2(-390f, -18f);
+        row.levelText.rectTransform.offsetMin = new Vector2(-580f, 12f);
+        row.levelText.rectTransform.offsetMax = new Vector2(-410f, -UITheme.NoticeInsetTop);
 
         // Bonus açıklaması (mevcut -> sonraki)
         row.bonusText = UIBuilder.CreateText(theme, rowRect, string.Empty, 28f, TextAlignmentOptions.TopLeft, theme.mainWhite);
         row.bonusText.rectTransform.anchorMin = new Vector2(0f, 0f);
         row.bonusText.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        row.bonusText.rectTransform.offsetMin = new Vector2(60f, 46f);
-        row.bonusText.rectTransform.offsetMax = new Vector2(-390f, -4f);
+        row.bonusText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom + 22f);
+        row.bonusText.rectTransform.offsetMax = new Vector2(-410f, 8f);
 
         // Seviye noktaları
         RectTransform pipRow = UIBuilder.CreateRect("Pips", rowRect);
         pipRow.anchorMin = new Vector2(0f, 0f);
         pipRow.anchorMax = new Vector2(1f, 0f);
         pipRow.pivot = new Vector2(0f, 0f);
-        pipRow.offsetMin = new Vector2(60f, 24f);
-        pipRow.offsetMax = new Vector2(-390f, 40f);
+        pipRow.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom + 2f);
+        pipRow.offsetMax = new Vector2(-410f, UITheme.NoticeInsetBottom + 18f);
 
         HorizontalLayoutGroup pipLayout = pipRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         pipLayout.spacing = 8f;
@@ -266,7 +267,8 @@ public class PermanentUpgradesUI : MonoBehaviour
 
         // Satın al
         row.button = UIBuilder.CreateButton(theme, rowRect, "BuyButton", string.Empty, true, out row.buttonText);
-        UIBuilder.Place((RectTransform)row.button.transform, new Vector2(1f, 0.5f), new Vector2(-40f, 0f), new Vector2(300f, 100f));
+        UIBuilder.Place((RectTransform)row.button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, 0f), new Vector2(300f, 90f));
+        row.buttonText.fontSizeMax = 32f;
         row.button.onClick.AddListener(() => OnBuyClicked(upgrade));
 
         return row;

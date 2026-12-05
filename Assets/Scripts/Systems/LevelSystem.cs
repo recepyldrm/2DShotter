@@ -67,6 +67,13 @@ public class LevelSystem : MonoBehaviour
 
         GameAnalytics.LevelReached(currentLevel, Time.timeSinceLevelLoad);
 
+        // Oyuncunun etrafında ışık patlaması
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+        {
+            ScreenFX.LevelUp(playerObject.transform.position);
+        }
+
         // Her 5 seviyede bir boss (kart seçildikten sonra gelir)
         BossWaveManager.NotifyLevelUp(currentLevel);
 

@@ -26,6 +26,12 @@ public static class GooglePlayGamesConfig
     // Günlük meydan okuma tablosu (Play Console'da "günlük" görünümüyle bakılabilir)
     public const string LeaderboardIdDailyChallenge = "";
 
+    // Oyun modlarının tabloları (Zamana Karşı, Kuşatma, Boss Rush, Hardcore)
+    public const string LeaderboardIdTimeAttack = "";
+    public const string LeaderboardIdHorde = "";
+    public const string LeaderboardIdBossRush = "";
+    public const string LeaderboardIdHardcore = "";
+
     public static string LeaderboardIdFor(LeaderboardKind kind)
     {
         switch (kind)
@@ -33,6 +39,10 @@ public static class GooglePlayGamesConfig
             case LeaderboardKind.Easy: return LeaderboardIdEasy;
             case LeaderboardKind.Hard: return LeaderboardIdHard;
             case LeaderboardKind.DailyChallenge: return LeaderboardIdDailyChallenge;
+            case LeaderboardKind.TimeAttack: return LeaderboardIdTimeAttack;
+            case LeaderboardKind.Horde: return LeaderboardIdHorde;
+            case LeaderboardKind.BossRush: return LeaderboardIdBossRush;
+            case LeaderboardKind.Hardcore: return LeaderboardIdHardcore;
             default: return LeaderboardIdNormal;
         }
     }
@@ -41,7 +51,11 @@ public static class GooglePlayGamesConfig
         !string.IsNullOrEmpty(LeaderboardIdEasy) ||
         !string.IsNullOrEmpty(LeaderboardIdNormal) ||
         !string.IsNullOrEmpty(LeaderboardIdHard) ||
-        !string.IsNullOrEmpty(LeaderboardIdDailyChallenge);
+        !string.IsNullOrEmpty(LeaderboardIdDailyChallenge) ||
+        !string.IsNullOrEmpty(LeaderboardIdTimeAttack) ||
+        !string.IsNullOrEmpty(LeaderboardIdHorde) ||
+        !string.IsNullOrEmpty(LeaderboardIdBossRush) ||
+        !string.IsNullOrEmpty(LeaderboardIdHardcore);
 
     // Bulut kayıt dosyasının adı (değiştirme; oyuncuların kayıtları bu adla saklanır).
     public const string SaveFileName = "progress";

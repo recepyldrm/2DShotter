@@ -185,6 +185,7 @@ public static class CrashReporter
             " weapon=" + WeaponCatalog.Selected.id +
             " difficulty=" + Difficulty.Current +
             (DailyChallenge.IsActive ? " challenge" : string.Empty) +
+            (GameModes.IsActive ? " mode=" + GameModes.Current : string.Empty) +
             " boss=" + BossWaveManager.IsBossActive;
 
 #if FIREBASE_CRASHLYTICS

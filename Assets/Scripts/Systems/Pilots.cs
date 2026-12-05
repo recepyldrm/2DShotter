@@ -1,0 +1,120 @@
+using UnityEngine;
+
+// Pilotlar: oyuna başlamadan seçilen, küçük bir artısı ve bazen eksisi olan
+// karakterler. Hesap seviyesiyle açılır. Günlük meydan okumada herkes ÇAYLAK'tır.
+// Id'leri yayınladıktan sonra değiştirme (seçim ve istatistikler Id ile tutulur).
+public static class Pilots
+{
+    public class Pilot
+    {
+        public readonly string id;
+        public readonly string titleTr, titleEn, descriptionTr, descriptionEn;
+        public readonly int unlockLevel;
+
+        public int bonusMaxHealth;
+        public float bonusDamage;
+        public float bonusFireRate;
+        public float bonusCritChance;
+        public float bonusCritDamage;
+        public float xpMultiplier = 1f;
+        public float goldMultiplier = 1f;
+
+        public Pilot(string id, int unlockLevel, string titleTr, string titleEn, string descriptionTr, string descriptionEn)
+        {
+            this.id = id;
+            this.unlockLevel = unlockLevel;
+            this.titleTr = titleTr;
+            this.titleEn = titleEn;
+            this.descriptionTr = descriptionTr;
+            this.descriptionEn = descriptionEn;
+        }
+
+        public string Title => Loc.Pick(titleTr, titleEn);
+        public string Description => Loc.Pick(descriptionTr, descriptionEn);
+    }
+
+    public static readonly Pilot Rookie = new Pilot(
+        "rookie", 1,
+        "ÇAYLAK", "ROOKIE",
+        "Artısı da eksisi de yok. Dengeli başlangıç.",
+        "No bonuses, no drawbacks. A balanced start.");
+
+    public static readonly Pilot[] All =
+    {
+        Rookie,
+        new Pilot("tank", 3, "DEMİR YUMRUK", "IRON FIST",
+            "+40 can, ama ateş hızı %10 düşük.",
+            "+40 health, but 10% slower fire rate.")
+        { bonusMaxHealth = 40, bonusFireRate = -0.1f },
+
+        new Pilot("sniper", 5, "KESKİN GÖZ", "HAWKEYE",
+            "+%12 kritik şansı ve kritik vuruşlar +0,5 kat hasar.",
+            "+12% critical chance and critical hits deal +0.5x damage.")
+        { bonusCritChance = 0.12f, bonusCritDamage = 0.5f },
+
+        new Pilot("gunner", 8, "MAKİNELİ", "GUNNER",
+            "Ateş hızı %20 yüksek, ama hasar %10 düşük.",
+            "20% faster fire rate, but 10% less damage.")
+        { bonusFireRate = 0.2f, bonusDamage = -0.1f },
+
+        new Pilot("scholar", 12, "BİLGE", "SCHOLAR",
+            "%25 daha fazla tecrübe: daha sık kart seçersin.",
+            "25% more experience: you pick cards more often.")
+        { xpMultiplier = 1.25f },
+
+        new Pilot("merchant", 16, "TÜCCAR", "MERCHANT",
+            "%30 daha fazla altın, ama 20 can eksik.",
+            "30% more gold, but 20 less health.")
+        { goldMultiplier = 1.3f, bonusMaxHealth = -20 },
+    };
+
+    public static Pilot Find(string id)
+    {
+        foreach (Pilot pilot in All)
+        {
+            if (pilot.id == id)
+                return pilot;
+        }
+
+        return null;
+    }
+
+    public static bool IsUnlocked(Pilot pilot) => AccountLevel.Current >= pilot.unlockLevel;
+
+    // Seçili pilot (kilitliyse ya da günlük meydan okumadaysa ÇAYLAK)
+    public static Pilot Selected
+    {
+        get
+        {
+            if (DailyChallenge.IsActive)
+                return Rookie;
+
+            Pilot pilot = Find(PlayerPrefs.GetString(GameKeys.SelectedPilot, Rookie.id));
+            return pilot != null && IsUnlocked(pilot) ? pilot : Rookie;
+        }
+    }
+
+    public static void Select(Pilot pilot)
+    {
+        if (pilot == null || !IsUnlocked(pilot))
+            return;
+
+        PlayerPrefs.SetString(GameKeys.SelectedPilot, pilot.id);
+        PlayerPrefs.Save();
+    }
+
+    // Sıradaki kilitli pilot (profilde "sıradaki ödül" için); hepsi açıksa null
+    public static Pilot NextLocked
+    {
+        get
+        {
+            foreach (Pilot pilot in All)
+            {
+                if (!IsUnlocked(pilot))
+                    return pilot;
+            }
+
+            return null;
+        }
+    }
+}

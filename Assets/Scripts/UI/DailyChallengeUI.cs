@@ -23,6 +23,7 @@ public class DailyChallengeUI : MonoBehaviour
 
         Button open = UIBuilder.CreateButton(theme, safeRoot, "ChallengeButton", Loc.Pick("GÜNLÜK MEYDAN OKUMA", "DAILY CHALLENGE"), true, out _);
         UIBuilder.Place((RectTransform)open.transform, new Vector2(0f, 0f), new Vector2(40f, 40f), new Vector2(440f, 95f));
+        UIMotion.SlideIn((RectTransform)open.transform, new Vector2(-520f, 0f), 0.15f);
         open.onClick.AddListener(() =>
         {
             UIBuilder.PlayClick();
@@ -128,5 +129,6 @@ public class DailyChallengeUI : MonoBehaviour
         });
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
     }
 }

@@ -289,7 +289,7 @@ public class PauseManager : MonoBehaviour
         column.offsetMax = new Vector2(-70f, -215f);
 
         VerticalLayoutGroup layout = column.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.spacing = 18f;
+        layout.spacing = 14f;
         layout.childAlignment = TextAnchor.UpperCenter;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
@@ -325,7 +325,10 @@ public class PauseManager : MonoBehaviour
     void AddButton(RectTransform parent, string label, bool red, UnityEngine.Events.UnityAction action, out TextMeshProUGUI text)
     {
         Button button = UIBuilder.CreateButton(theme, parent, "PauseButton", label, red, out text);
-        button.gameObject.AddComponent<LayoutElement>().preferredHeight = 90f;
+        // Kısa (20:9) ekranlarda 5 buton sığsın diye 64'e kadar kısalabilir
+        LayoutElement element = button.gameObject.AddComponent<LayoutElement>();
+        element.preferredHeight = 90f;
+        element.minHeight = 64f;
         button.onClick.AddListener(action);
     }
 }

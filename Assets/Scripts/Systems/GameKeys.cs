@@ -43,6 +43,9 @@ public static class GameKeys
     public const string VibrationEnabled = "VibrationEnabled";
     public const string Language = "Language";
     public const string GraphicsQuality = "GraphicsQuality";
+    public const string FpsLimit = "FpsLimit";
+    public const string ScreenShake = "ScreenShake";
+    public const string DamageNumbersEnabled = "DamageNumbersEnabled";
     public const string Difficulty = "Difficulty";
     public const string IntroSeenPrefix = "IntroSeen_";
     public const string WeaponLevelPrefix = "WeaponLevel_";
@@ -59,6 +62,11 @@ public static class GameKeys
     public const string SelectedBulletSkin = "SelectedBulletSkin";
     public const string ChallengeDate = "ChallengeDate";
     public const string ChallengeBest = "ChallengeBest";
+    public const string ModeBestPrefix = "ModeBest_";
+    public const string CareerStats = "CareerStats";
+    public const string CodexSeen = "CodexSeen";
+    public const string SelectedPilot = "SelectedPilot";
+    public const string PilotsSeenLevel = "PilotsSeenLevel";
     public const string NotificationsEnabled = "NotificationsEnabled";
     public const string NotificationPermissionAsked = "NotificationPermissionAsked";
 

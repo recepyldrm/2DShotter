@@ -192,6 +192,67 @@ public class PlayerStats : MonoBehaviour
         // Ana menüden alınan kalıcı yükseltmeler
         damageMultiplier += PermanentUpgrades.BonusDamage;
         fireRateMultiplier += PermanentUpgrades.BonusFireRate;
+
+        // Seçili pilot
+        Pilots.Pilot pilot = Pilots.Selected;
+        damageMultiplier = Mathf.Max(0.1f, damageMultiplier + pilot.bonusDamage);
+        fireRateMultiplier = Mathf.Max(0.1f, fireRateMultiplier + pilot.bonusFireRate);
+        criticalChance = Mathf.Clamp01(criticalChance + pilot.bonusCritChance);
+        criticalDamageMultiplier += pilot.bonusCritDamage;
+    }
+
+    // ==================================
+    // SİLAH EVRİMLERİ
+    // ==================================
+
+    private readonly System.Collections.Generic.HashSet<UpgradeCardData.UpgradeType> evolutions =
+        new System.Collections.Generic.HashSet<UpgradeCardData.UpgradeType>();
+
+    // NAPALM: patlamalar tutuşturur
+    public bool napalm = false;
+
+    // MUTLAK SIFIR: yavaşlamış düşmana her vuruş kritik
+    public bool absoluteZero = false;
+
+    public bool HasEvolution(UpgradeCardData.UpgradeType type) => evolutions.Contains(type);
+
+    public void ApplyEvolution(UpgradeCardData.UpgradeType type)
+    {
+        if (!WeaponEvolutions.IsEvolution(type) || !evolutions.Add(type))
+            return;
+
+        switch (type)
+        {
+            case UpgradeCardData.UpgradeType.EvoNapalm:
+                napalm = true;
+                burnDamage = Mathf.RoundToInt(burnDamage * 1.5f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoStorm:
+                chainCount += 3;
+                chainDamageMultiplier = Mathf.Max(chainDamageMultiplier, 1f);
+                chainRange += 1.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoAbsoluteZero:
+                absoluteZero = true;
+                criticalDamageMultiplier += 0.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoPiercingRain:
+                piercing += 4;
+                bulletSpeedMultiplier *= 1.25f;
+                damageMultiplier *= 1.2f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoRailgun:
+                damageMultiplier *= 1.4f;
+                piercing += 2;
+                criticalDamageMultiplier += 0.25f;
+                break;
+        }
+
+        GameLog.Log("EVRİM: " + type);
     }
 
     // ==================================
@@ -542,7 +603,7 @@ public class PlayerStats : MonoBehaviour
                 return bossHunterLevel;
 
             default:
-                return 0;
+                return evolutions.Contains(type) ? 1 : 0;
         }
     }
 }

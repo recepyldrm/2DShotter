@@ -239,6 +239,7 @@ public class LevelUpCardManager : MonoBehaviour
         System.Array.Clear(paidRerollsUsed, 0, CardCount);
 
         Shuffle(availableCards);
+        MoveEvolutionsToFront(availableCards);
 
         for (int i = 0; i < CardCount; i++)
         {
@@ -302,7 +303,7 @@ public class LevelUpCardManager : MonoBehaviour
         hintRoot = canvas.gameObject;
 
         RectTransform banner = UIBuilder.CreateRect("Hint", canvas);
-        UIBuilder.Place(banner, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(1250f, 150f));
+        UIBuilder.Place(banner, new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(1250f, 170f));
         theme.ApplyNotice(banner.gameObject.AddComponent<Image>());
 
         TextMeshProUGUI text = UIBuilder.CreateText(
@@ -310,13 +311,13 @@ public class LevelUpCardManager : MonoBehaviour
             banner,
             UIBuilder.ColorTag(theme.mainRedHover, Loc.T("SEVİYE ATLADIN!")) +
             Loc.Pick("  Güçlenmek için bir kart seç.\n", "  Pick a card to grow stronger.\n") +
-            Loc.Pick("<size=28>Nadir kartlar daha güçlüdür. YENİLE ile bir kartı yenisiyle değiştirebilirsin.</size>", "<size=28>Rarer cards are stronger. Use REROLL to swap a card for a new one.</size>"),
+            Loc.Pick("<size=78%>Nadir kartlar daha güçlüdür. YENİLE ile bir kartı yenisiyle değiştirebilirsin.</size>", "<size=78%>Rarer cards are stronger. Use REROLL to swap a card for a new one.</size>"),
             36f,
             TextAlignmentOptions.Center,
             theme.mainWhite
         );
         UIBuilder.Stretch(text.rectTransform);
-        text.margin = new Vector4(60f, 10f, 60f, 10f);
+        text.margin = new Vector4(UITheme.NoticeInsetX, UITheme.NoticeInsetTop, UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
     }
 
     void HideFirstTimeHint()
@@ -359,6 +360,89 @@ public class LevelUpCardManager : MonoBehaviour
             UpgradeCardData.UpgradeType.CriticalChance,
             4
         );
+
+        // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
+        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+        {
+            AddRuntimeCard(evolution.type, evolution.Title, evolution.primary, 1);
+        }
+    }
+
+    // ==================================
+    // SİLAH EVRİMLERİ
+    // ==================================
+
+    // Kart havuzundaki bir kartın en üst seviyesi (bulunamazsa 5)
+    public int MaxLevelOf(UpgradeCardData.UpgradeType type)
+    {
+        foreach (UpgradeCardData card in allCards)
+        {
+            if (card != null && card.upgradeType == type)
+                return card.maxLevel;
+        }
+
+        return 5;
+    }
+
+    // Evrimin tarifi tamam ve henüz yapılmadı mı?
+    bool IsEvolutionReady(UpgradeCardData.UpgradeType type)
+    {
+        WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (evolution == null || stats == null || stats.HasEvolution(type))
+            return false;
+
+        return stats.GetUpgradeLevel(evolution.primary) >= MaxLevelOf(evolution.primary) &&
+               stats.GetUpgradeLevel(evolution.secondary) >= WeaponEvolutions.SecondaryLevel;
+    }
+
+    // Hazır evrim kartları listenin başına alınır: kart ekranında mutlaka görünür.
+    static void MoveEvolutionsToFront(List<UpgradeCardData> cardsList)
+    {
+        int insertAt = 0;
+
+        for (int i = 0; i < cardsList.Count && insertAt < CardCount; i++)
+        {
+            if (!WeaponEvolutions.IsEvolution(cardsList[i].upgradeType))
+                continue;
+
+            UpgradeCardData evolution = cardsList[i];
+            cardsList.RemoveAt(i);
+            cardsList.Insert(insertAt, evolution);
+            insertAt++;
+        }
+    }
+
+    void AnnounceEvolution(UpgradeCardData.UpgradeType type)
+    {
+        WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+
+        if (evolution == null)
+            return;
+
+        Codex.Discover(evolution.CodexId);
+        CareerStats.Add(CareerStats.EvolutionsMade, 1);
+        Haptics.Heavy();
+
+        if (CameraShake.Instance != null)
+            CameraShake.Instance.Shake(0.2f, 0.3f);
+
+        PlayerHealth player = FindAnyObjectByType<PlayerHealth>();
+
+        if (player != null)
+        {
+            ScreenFX.Evolution(player.transform.position);
+        }
+
+        if (RewardPopupManager.Instance != null && player != null)
+        {
+            RewardPopupManager.Instance.ShowReward(
+                Loc.Pick("EVRİM: ", "EVOLVED: ") + evolution.Title,
+                player.transform.position + Vector3.up,
+                new Color(1f, 0.65f, 0.1f, 1f)
+            );
+        }
     }
 
     void AddRuntimeCard(UpgradeCardData.UpgradeType type, string cardName, UpgradeCardData.UpgradeType iconFrom, int maxLevel)
@@ -412,6 +496,19 @@ public class LevelUpCardManager : MonoBehaviour
             if (card == null)
                 continue;
 
+            // Hardcore'da tek vuruşta ölünür; can kartı işe yaramaz.
+            if (GameModes.OneHitDeath && card.upgradeType == UpgradeCardData.UpgradeType.MaxHealth)
+                continue;
+
+            // Evrim kartı sadece tarifi tamamlanınca çıkar.
+            if (WeaponEvolutions.IsEvolution(card.upgradeType))
+            {
+                if (IsEvolutionReady(card.upgradeType))
+                    availableCards.Add(card);
+
+                continue;
+            }
+
             int currentLevel =
                 PlayerStats.Instance.GetUpgradeLevel(
                     card.upgradeType
@@ -431,7 +528,10 @@ public class LevelUpCardManager : MonoBehaviour
         return new CardChoice
         {
             data = data,
-            rarity = RollRarity()
+            // Evrim kartları her zaman efsanevi görünür (nadirlik etkisini değiştirmez).
+            rarity = WeaponEvolutions.IsEvolution(data.upgradeType)
+                ? UpgradeCardData.Rarity.Legendary
+                : RollRarity()
         };
     }
 
@@ -718,6 +818,11 @@ public class LevelUpCardManager : MonoBehaviour
 
         UpgradeCardData data = choice.data;
 
+        // Uzun kart adları / evrim açıklamaları kartın dışına taşmasın
+        UIBuilder.Fit(cardUI.nameText, 0.6f);
+        UIBuilder.Fit(cardUI.levelText, 0.6f);
+        UIBuilder.Fit(cardUI.descriptionText, 0.5f);
+
         if (cardUI.nameText != null)
         {
             cardUI.nameText.text = Loc.T(data.cardName);
@@ -731,16 +836,18 @@ public class LevelUpCardManager : MonoBehaviour
                     data.upgradeType
                 );
 
-            cardUI.levelText.text =
-                Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
+            cardUI.levelText.text = WeaponEvolutions.IsEvolution(data.upgradeType)
+                ? Loc.Pick("EVRİM", "EVOLUTION")
+                : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
         }
 
         Color rarityColor = GetRarityColor(choice.rarity);
 
         if (cardUI.rarityText != null)
         {
-            cardUI.rarityText.text =
-                GetRarityName(choice.rarity);
+            cardUI.rarityText.text = WeaponEvolutions.IsEvolution(data.upgradeType)
+                ? Loc.Pick("EVRİM", "EVOLUTION")
+                : GetRarityName(choice.rarity);
 
             // Panel renkli olduğu için yazı beyaz.
             cardUI.rarityText.color = Color.white;
@@ -769,6 +876,9 @@ public class LevelUpCardManager : MonoBehaviour
             cardUI.outline.effectColor = rarityColor;
             cardUI.outline.effectDistance = new Vector2(3f, -3f);
         }
+
+        // Evrim kartı parlayan çerçeveyle öne çıksın
+        EvolutionCardGlow.Set(cardUI.button, cardUI.outline, WeaponEvolutions.IsEvolution(data.upgradeType));
 
         if (cardUI.descriptionText != null)
         {
@@ -918,7 +1028,18 @@ public class LevelUpCardManager : MonoBehaviour
             }
 
             default:
+            {
+                WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(data.upgradeType);
+
+                if (evolution != null)
+                {
+                    return evolution.Description + "\n<size=80%>" +
+                           WeaponEvolutions.CardName(evolution.primary) + " + " +
+                           WeaponEvolutions.CardName(evolution.secondary) + "</size>";
+                }
+
                 return Loc.T(data.description);
+            }
         }
     }
 
@@ -1065,6 +1186,14 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.BossHunter:
                 stats.UpgradeBossHunter(rarityMultiplier);
+                break;
+
+            default:
+                if (WeaponEvolutions.IsEvolution(data.upgradeType))
+                {
+                    stats.ApplyEvolution(data.upgradeType);
+                    AnnounceEvolution(data.upgradeType);
+                }
                 break;
         }
 

@@ -48,7 +48,7 @@ public class DamageNumbers : MonoBehaviour
 
     public static void Show(Vector3 worldPosition, int amount, Style style)
     {
-        if (amount <= 0)
+        if (amount <= 0 || !GraphicsQuality.DamageNumbers)
             return;
 
         // Düşük grafik ayarında sadece kritik vuruşlar gösterilir.

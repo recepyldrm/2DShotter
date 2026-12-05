@@ -110,6 +110,7 @@ public static class DailyChallenge
 
     public static void Begin()
     {
+        GameModes.End();
         IsActive = true;
         TimeScaleController.ResetAll();
         SceneManager.LoadScene(GameKeys.FirstLevelScene);

@@ -37,7 +37,9 @@ public class SeasonPassView
         RectTransform container = UIBuilder.CreateRect("SeasonPass", window);
         UIBuilder.Stretch(container);
         container.offsetMin = new Vector2(60f, 40f);
-        container.offsetMax = new Vector2(-60f, -245f);
+        // Sekmelerin (pencere üstünden 195-275) altından başlar; eskiden 245'teydi
+        // ve PREMİUM AL butonu SEZON sekmesinin üstüne biniyordu.
+        container.offsetMax = new Vector2(-60f, -290f);
         root = container.gameObject;
 
         Build(container);
@@ -259,15 +261,15 @@ public class SeasonPassView
         freeHeader.rectTransform.anchorMin = new Vector2(0.2f, 1f);
         freeHeader.rectTransform.anchorMax = new Vector2(0.58f, 1f);
         freeHeader.rectTransform.pivot = new Vector2(0.5f, 1f);
-        freeHeader.rectTransform.offsetMin = new Vector2(0f, -170f);
-        freeHeader.rectTransform.offsetMax = new Vector2(0f, -135f);
+        freeHeader.rectTransform.offsetMin = new Vector2(10f, -170f);
+        freeHeader.rectTransform.offsetMax = new Vector2(-15f, -135f);
 
         TextMeshProUGUI premiumHeader = UIBuilder.CreateText(theme, container, "PREMIUM", 26f, TextAlignmentOptions.Center, theme.mainRedHover);
         premiumHeader.rectTransform.anchorMin = new Vector2(0.6f, 1f);
         premiumHeader.rectTransform.anchorMax = new Vector2(1f, 1f);
         premiumHeader.rectTransform.pivot = new Vector2(0.5f, 1f);
-        premiumHeader.rectTransform.offsetMin = new Vector2(0f, -170f);
-        premiumHeader.rectTransform.offsetMax = new Vector2(0f, -135f);
+        premiumHeader.rectTransform.offsetMin = new Vector2(10f, -170f);
+        premiumHeader.rectTransform.offsetMax = new Vector2(-UITheme.NoticeInsetX, -135f);
 
         RectTransform content = UIBuilder.CreateScrollList(container, Vector2.zero, new Vector2(0f, -175f), 10f);
 
@@ -281,13 +283,14 @@ public class SeasonPassView
     {
         RectTransform rowRect = UIBuilder.CreateRect("Tier_" + tier, content);
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
-        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 100f;
+        // İçerik satırın kırmızı iç çerçevesinin içinde kalır.
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 124f;
 
         TextMeshProUGUI label = UIBuilder.CreateText(theme, rowRect, string.Empty, 34f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
         label.rectTransform.anchorMin = new Vector2(0f, 0f);
         label.rectTransform.anchorMax = new Vector2(0.2f, 1f);
-        label.rectTransform.offsetMin = new Vector2(30f, 0f);
-        label.rectTransform.offsetMax = Vector2.zero;
+        label.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
+        label.rectTransform.offsetMax = new Vector2(0f, -UITheme.NoticeInsetTop);
 
         Button freeButton = CreateRewardButton(rowRect, 0.2f, 0.58f, out TextMeshProUGUI freeText);
         freeButton.onClick.AddListener(() => OnClaim(tier, false));
@@ -312,8 +315,10 @@ public class SeasonPassView
         RectTransform rect = (RectTransform)button.transform;
         rect.anchorMin = new Vector2(minX, 0f);
         rect.anchorMax = new Vector2(maxX, 1f);
-        rect.offsetMin = new Vector2(10f, 12f);
-        rect.offsetMax = new Vector2(-15f, -12f);
+        // Sağdaki son buton çerçevenin köşe karelerinden içeride kalsın
+        float rightInset = maxX >= 1f ? UITheme.NoticeInsetX : 15f;
+        rect.offsetMin = new Vector2(10f, UITheme.NoticeInsetBottom - 4f);
+        rect.offsetMax = new Vector2(-rightInset, -(UITheme.NoticeInsetTop - 4f));
         text.fontSizeMax = 30f;
         return button;
     }

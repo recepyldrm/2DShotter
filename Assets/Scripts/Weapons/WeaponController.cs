@@ -48,6 +48,9 @@ public class WeaponController : MonoBehaviour
                 finalFireRate /= PlayerStats.Instance.fireRateMultiplier;
             }
 
+            // ÇILGINLIK eşyası
+            finalFireRate /= Pickups.FireRateMultiplier;
+
             fireTimer = Mathf.Max(finalFireRate, 0.03f);
         }
     }

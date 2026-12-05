@@ -18,7 +18,11 @@ public static class GameTips
         ("Her 10 seviyede yeni bir bölüm başlar ve kurallar değişir.", "A new stage with new rules begins every 10 levels."),
         ("Görevler ve oyunlar sezon puanı kazandırır; sezon seviyeleri ödül açar.", "Quests and runs earn season points; season tiers unlock rewards."),
         ("Günlük meydan okumada herkes aynı silah ve kurallarla oynar.", "In the daily challenge everyone plays with the same weapon and rules."),
-        ("Kritik vuruş şansını artıran kartlar keskin nişancı tüfeğiyle çok iyi gider.", "Critical chance cards pair really well with the sniper rifle.")
+        ("Kritik vuruş şansını artıran kartlar keskin nişancı tüfeğiyle çok iyi gider.", "Critical chance cards pair really well with the sniper rifle."),
+        ("Bir kartı 5. seviyeye, eşini 3. seviyeye çıkarırsan SİLAH EVRİMİ kartı çıkar. Tarifler Codex'te.", "Max one card and raise its partner to level 3 to unlock a WEAPON EVOLUTION. Recipes are in the Codex."),
+        ("Altın parıltılı elit düşmanlar ödül sandığı bırakır: altın ve ücretsiz kart seçimi.", "Golden elites drop a reward chest: gold and a free card pick."),
+        ("Hesap seviyen yükseldikçe yeni pilotlar açılır. PROFİL ekranından seç.", "New pilots unlock as your account level rises. Pick one in PROFILE."),
+        ("Düşmanlar bazen bomba, kalkan, çılgınlık ya da şifa bırakır; kendiliğinden sana uçar.", "Enemies sometimes drop a bomb, shield, frenzy or heal; it flies to you on its own.")
     };
 
     public static string Random()

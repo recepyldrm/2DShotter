@@ -128,7 +128,7 @@ public class AchievementsUI : MonoBehaviour
             {
                 theme.ApplyButton(row.button, (Image)row.button.targetGraphic, true);
                 row.button.interactable = true;
-                row.buttonText.text = Loc.Pick("AL ", "CLAIM ") + reward;
+                row.buttonText.text = Loc.Pick("AL", "CLAIM") + "\n<size=70%>" + reward + "</size>";
                 row.buttonText.color = theme.mainWhite;
                 row.group.alpha = 1f;
             }
@@ -160,7 +160,7 @@ public class AchievementsUI : MonoBehaviour
                 ? skin.displayName
                 : achievement.skinReward;
 
-            return Loc.Pick("GÖRÜNÜM: ", "SKIN: ") + skinName;
+            return Loc.Pick("GÖRÜNÜM: ", "SKIN: ") + Loc.T(skinName);
         }
 
         return "+" + achievement.goldReward + " " + Loc.T("ALTIN");
@@ -187,11 +187,13 @@ public class AchievementsUI : MonoBehaviour
         UIBuilder.CreateWindowTitle(theme, window, "BAŞARIMLAR");
         UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
 
-        summaryText = UIBuilder.CreateText(theme, window, string.Empty, 36f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        UIBuilder.AnchorTop(summaryText.rectTransform, 25f, 100f);
-        summaryText.rectTransform.offsetMin = new Vector2(70f, summaryText.rectTransform.offsetMin.y);
+        // Başlığın altında ortalı özet (eskiden başlıkla aynı satırdaydı ve ona biniyordu)
+        summaryText = UIBuilder.CreateText(theme, window, string.Empty, 32f, TextAlignmentOptions.Center, theme.mainWhite);
+        UIBuilder.AnchorTop(summaryText.rectTransform, 145f, 45f);
+        summaryText.rectTransform.offsetMin = new Vector2(80f, summaryText.rectTransform.offsetMin.y);
+        summaryText.rectTransform.offsetMax = new Vector2(-80f, summaryText.rectTransform.offsetMax.y);
 
-        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 45f), new Vector2(-60f, -150f));
+        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 45f), new Vector2(-60f, -205f));
 
         foreach (AchievementCatalog.Achievement achievement in AchievementCatalog.All)
         {
@@ -199,51 +201,67 @@ public class AchievementsUI : MonoBehaviour
         }
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
+    }
+
+    // Satır içinde soldan / sağdan ve alttan / üstten verilen boşluklarla yatay bant
+    static void SetBand(RectTransform rect, float left, float right, float fromBottom, float fromTop)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left, fromBottom);
+        rect.offsetMax = new Vector2(-right, -fromTop);
     }
 
     Row CreateRow(RectTransform content, AchievementCatalog.Achievement achievement)
     {
         RectTransform rowRect = UIBuilder.CreateRect("Achievement_" + achievement.id, content);
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
-        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 160f;
+        // Her şey satırın kırmızı iç çerçevesinin içinde, ayrı bantlarda:
+        // üstte başlık, ortada açıklama, altta çubuk ve "3 / 10", sağda buton.
+        const float height = 196f;
+        const float top = UITheme.NoticeInsetTop;
+        const float bottom = UITheme.NoticeInsetBottom;
+        const float left = UITheme.NoticeInsetX;
+        const float buttonWidth = 300f;
+        const float right = UITheme.NoticeInsetX + buttonWidth + 30f;
+        const float progressWidth = 170f;
+
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
 
         CanvasGroup group = rowRect.gameObject.AddComponent<CanvasGroup>();
 
         // Başlık
-        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, achievement.title, 40f, TextAlignmentOptions.BottomLeft, theme.mainWhite);
-        title.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-        title.rectTransform.anchorMax = new Vector2(1f, 1f);
-        title.rectTransform.offsetMin = new Vector2(60f, 10f);
-        title.rectTransform.offsetMax = new Vector2(-380f, -18f);
-        title.enableAutoSizing = true;
-        title.fontSizeMin = 24f;
-        title.fontSizeMax = 40f;
+        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, achievement.title, 40f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        SetBand(title.rectTransform, left, right, height - top - 50f, top);
+        title.fontSizeMin = 22f;
 
         // Açıklama
-        TextMeshProUGUI description = UIBuilder.CreateText(theme, rowRect, achievement.description, 28f, TextAlignmentOptions.TopLeft, theme.greyLight);
-        description.rectTransform.anchorMin = new Vector2(0f, 0f);
-        description.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        description.rectTransform.offsetMin = new Vector2(60f, 50f);
-        description.rectTransform.offsetMax = new Vector2(-380f, -4f);
+        TextMeshProUGUI description = UIBuilder.CreateText(theme, rowRect, achievement.description, 28f, TextAlignmentOptions.MidlineLeft, theme.greyLight);
+        SetBand(description.rectTransform, left, right, bottom + 36f, top + 52f);
+        description.fontSizeMin = 16f;
 
-        // İlerleme çubuğu
+        // İlerleme çubuğu ve sağında sayı
         RectTransform bar = UIBuilder.CreateProgressBar(theme, rowRect, out RectTransform fill);
         bar.anchorMin = new Vector2(0f, 0f);
         bar.anchorMax = new Vector2(1f, 0f);
         bar.pivot = new Vector2(0f, 0f);
-        bar.offsetMin = new Vector2(60f, 30f);
-        bar.offsetMax = new Vector2(-560f, 44f);
+        bar.offsetMin = new Vector2(left, bottom + 8f);
+        bar.offsetMax = new Vector2(-(right + progressWidth + 15f), bottom + 24f);
 
         TextMeshProUGUI progressText = UIBuilder.CreateText(theme, rowRect, string.Empty, 24f, TextAlignmentOptions.MidlineLeft, theme.greyLight);
         progressText.rectTransform.anchorMin = new Vector2(1f, 0f);
         progressText.rectTransform.anchorMax = new Vector2(1f, 0f);
-        progressText.rectTransform.pivot = new Vector2(0f, 0f);
-        progressText.rectTransform.anchoredPosition = new Vector2(-545f, 20f);
-        progressText.rectTransform.sizeDelta = new Vector2(170f, 34f);
+        progressText.rectTransform.pivot = new Vector2(1f, 0f);
+        progressText.rectTransform.anchoredPosition = new Vector2(-right, bottom);
+        progressText.rectTransform.sizeDelta = new Vector2(progressWidth, 32f);
+        progressText.fontSizeMin = 14f;
 
         // Ödül / al butonu
         Button button = UIBuilder.CreateButton(theme, rowRect, "ClaimButton", string.Empty, false, out TextMeshProUGUI buttonText);
-        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-40f, 0f), new Vector2(320f, 100f));
+        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, (bottom - top) / 2f), new Vector2(buttonWidth, 96f));
+        buttonText.fontSizeMax = 32f;
+        buttonText.margin = new Vector4(14f, 0f, 14f, 0f);
         button.onClick.AddListener(() => OnClaimClicked(achievement));
 
         return new Row

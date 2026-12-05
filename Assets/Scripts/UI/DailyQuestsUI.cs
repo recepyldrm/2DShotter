@@ -314,9 +314,10 @@ public class DailyQuestsUI : MonoBehaviour
         seasonTabBadge = UIBuilder.CreateBadge(theme, (RectTransform)seasonTab.transform);
 
         timerText = UIBuilder.CreateText(theme, window, string.Empty, 28f, TextAlignmentOptions.Center, theme.greyLight);
-        UIBuilder.AnchorTop(timerText.rectTransform, 245f, 45f);
+        // Sekmelerin (195-275) altında
+        UIBuilder.AnchorTop(timerText.rectTransform, 285f, 40f);
 
-        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 40f), new Vector2(-60f, -300f));
+        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(60f, 40f), new Vector2(-60f, -335f));
         questContent = content.parent.parent.gameObject;
 
         seasonView = new SeasonPassView(theme, window);
@@ -330,41 +331,53 @@ public class DailyQuestsUI : MonoBehaviour
         chestRow = CreateRow(content, "WeeklyChest", OnChestClicked);
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
     }
 
     Row CreateRow(RectTransform content, string name, UnityEngine.Events.UnityAction onClaim)
     {
         RectTransform rowRect = UIBuilder.CreateRect(name, content);
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
-        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 140f;
+        // Her şey satırın kırmızı iç çerçevesinin içinde kalır.
+        const float height = 160f;
+        const float top = UITheme.NoticeInsetTop;
+        const float bottom = UITheme.NoticeInsetBottom;
+        const float left = UITheme.NoticeInsetX;
+        const float buttonWidth = 300f;
+        const float right = UITheme.NoticeInsetX + buttonWidth + 30f; // butonun solu
+
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
 
         CanvasGroup group = rowRect.gameObject.AddComponent<CanvasGroup>();
 
-        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, string.Empty, 38f, TextAlignmentOptions.BottomLeft, theme.mainWhite);
-        title.rectTransform.anchorMin = new Vector2(0f, 0.45f);
-        title.rectTransform.anchorMax = new Vector2(1f, 1f);
-        title.rectTransform.offsetMin = new Vector2(60f, 0f);
-        title.rectTransform.offsetMax = new Vector2(-380f, -16f);
-        title.enableAutoSizing = true;
-        title.fontSizeMin = 22f;
-        title.fontSizeMax = 38f;
+        // Üstte görev adı
+        TextMeshProUGUI title = UIBuilder.CreateText(theme, rowRect, string.Empty, 36f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        title.rectTransform.anchorMin = Vector2.zero;
+        title.rectTransform.anchorMax = Vector2.one;
+        title.rectTransform.offsetMin = new Vector2(left, bottom + 40f);
+        title.rectTransform.offsetMax = new Vector2(-right, -top);
+        title.fontSizeMin = 20f;
+
+        // Altta ilerleme çubuğu ve sağında "3 / 5"
+        const float progressWidth = 120f;
 
         RectTransform bar = UIBuilder.CreateProgressBar(theme, rowRect, out RectTransform fill);
         bar.anchorMin = new Vector2(0f, 0f);
         bar.anchorMax = new Vector2(1f, 0f);
         bar.pivot = new Vector2(0f, 0f);
-        bar.offsetMin = new Vector2(60f, 30f);
-        bar.offsetMax = new Vector2(-580f, 46f);
+        bar.offsetMin = new Vector2(left, bottom + 8f);
+        bar.offsetMax = new Vector2(-(right + progressWidth + 15f), bottom + 24f);
 
         TextMeshProUGUI progressText = UIBuilder.CreateText(theme, rowRect, string.Empty, 24f, TextAlignmentOptions.MidlineLeft, theme.greyLight);
         progressText.rectTransform.anchorMin = new Vector2(1f, 0f);
         progressText.rectTransform.anchorMax = new Vector2(1f, 0f);
-        progressText.rectTransform.pivot = new Vector2(0f, 0f);
-        progressText.rectTransform.anchoredPosition = new Vector2(-565f, 21f);
-        progressText.rectTransform.sizeDelta = new Vector2(180f, 34f);
+        progressText.rectTransform.pivot = new Vector2(1f, 0f);
+        progressText.rectTransform.anchoredPosition = new Vector2(-right, bottom);
+        progressText.rectTransform.sizeDelta = new Vector2(progressWidth, 32f);
 
         Button button = UIBuilder.CreateButton(theme, rowRect, "ClaimButton", string.Empty, false, out TextMeshProUGUI buttonText);
-        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-40f, 0f), new Vector2(320f, 95f));
+        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, (bottom - top) / 2f), new Vector2(buttonWidth, height - top - bottom - 6f));
+        buttonText.fontSizeMax = 32f;
         button.onClick.AddListener(onClaim);
 
         return new Row

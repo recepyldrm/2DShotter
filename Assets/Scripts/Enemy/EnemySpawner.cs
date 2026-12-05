@@ -59,6 +59,112 @@ public class EnemySpawner : MonoBehaviour
         StartCoroutine(
             SpawnLoop()
         );
+
+        StartCoroutine(
+            EliteLoop()
+        );
+    }
+
+    // ==================================
+    // ELİT
+    // ==================================
+
+    [Header("Elit")]
+    [Tooltip("Elit düşmanlar bu oyuncu seviyesinden sonra çıkar.")]
+    public int eliteUnlockLevel = 4;
+
+    [Tooltip("İki elit arasındaki süre (saniye, rastgele).")]
+    public float eliteIntervalMin = 40f;
+    public float eliteIntervalMax = 65f;
+
+    public float eliteHealthMultiplier = 6f;
+    public float eliteRewardMultiplier = 5f;
+    public float eliteScale = 1.35f;
+
+    private static readonly Color EliteTint = new Color(1f, 0.85f, 0.35f, 1f);
+
+    private EnemyHealth activeElite;
+
+    IEnumerator EliteLoop()
+    {
+        while (true)
+        {
+            yield return new WaitForSeconds(
+                Random.Range(eliteIntervalMin, eliteIntervalMax)
+            );
+
+            // Boss sahadayken ya da önceki elit yaşarken beklenir.
+            while (!CanSpawnElite())
+            {
+                yield return new WaitForSeconds(2f);
+            }
+
+            SpawnElite();
+        }
+    }
+
+    bool CanSpawnElite()
+    {
+        if (GetCurrentLevel() < eliteUnlockLevel)
+            return false;
+
+        if (BossWaveManager.IsBossActive)
+            return false;
+
+        return activeElite == null || activeElite.IsDead();
+    }
+
+    // Test menüsü için de kullanılır.
+    public void SpawnElite()
+    {
+        EnemySpawnData data = null;
+
+        // Bombacı elit olmaz (patlaması çok sert olurdu).
+        for (int attempt = 0; attempt < 6 && data == null; attempt++)
+        {
+            EnemySpawnData candidate = GetRandomEnemyData();
+
+            if (candidate == null || candidate.prefab == null)
+                continue;
+
+            EnemyType candidateType = candidate.prefab.GetComponent<EnemyType>();
+
+            if (candidateType != null && candidateType.IsBomber())
+                continue;
+
+            data = candidate;
+        }
+
+        if (data == null)
+            return;
+
+        // Havuzdan değil: elit değişiklikleri havuzdaki düşmanlara bulaşmasın.
+        GameObject elite = Instantiate(data.prefab, transform.position, Quaternion.identity);
+        elite.name = "ELITE " + data.prefab.name;
+        elite.transform.localScale *= eliteScale;
+
+        activeElite = elite.GetComponent<EnemyHealth>();
+
+        if (activeElite == null)
+        {
+            Destroy(elite);
+            return;
+        }
+
+        activeElite.ConfigureAsElite(eliteHealthMultiplier, eliteRewardMultiplier, EliteTint);
+        EliteAura.Attach(elite, EliteTint);
+
+        EnemyIntroUI.ShowOnce(
+            Codex.EliteId,
+            Loc.Pick("ELİT", "ELITE"),
+            Loc.Pick(
+                "Altın parıltılı düşmanlar çok dayanıklıdır ama ölünce bir ödül sandığı bırakır: altın ve ücretsiz kart seçimi!",
+                "Golden enemies are very tough, but drop a reward chest when they die: gold and a free card pick!"),
+            EliteTint,
+            elite.transform
+        );
+
+        GameLog.Log("ELİT SPAWN: " + elite.name);
     }
 
     // ==================================
@@ -73,7 +179,16 @@ public class EnemySpawner : MonoBehaviour
 
         while (true)
         {
-            SpawnEnemy();
+            // Kuşatma: her seferde birden fazla düşman (sahada çok kalabalıksa beklenir)
+            int count = GameModes.Is(GameModes.Mode.Horde) ? GameModes.HordeBurst : 1;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (count > 1 && EnemyHealth.ActiveCount >= GameModes.HordeMaxEnemies)
+                    break;
+
+                SpawnEnemy();
+            }
 
             float currentInterval =
                 GetCurrentSpawnInterval();
@@ -90,6 +205,17 @@ public class EnemySpawner : MonoBehaviour
 
     float GetCurrentSpawnInterval()
     {
+        // Kuşatma: düşman akını oyun süresiyle hızlanır.
+        if (GameModes.Is(GameModes.Mode.Horde))
+        {
+            float hordeInterval = GameModes.HordeSpawnInterval(Time.timeSinceLevelLoad);
+
+            if (BossWaveManager.IsBossActive)
+                hordeInterval *= bossSpawnIntervalMultiplier;
+
+            return hordeInterval;
+        }
+
         int currentLevel =
             GetCurrentLevel();
 

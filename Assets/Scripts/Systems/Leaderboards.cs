@@ -1,10 +1,14 @@
-// Hangi liderlik tablosu: her zorluğun ayrı tablosu ve günlük meydan okuma tablosu.
+// Hangi liderlik tablosu: her zorluğun, günlük meydan okumanın ve her oyun modunun ayrı tablosu.
 public enum LeaderboardKind
 {
     Easy,
     Normal,
     Hard,
-    DailyChallenge
+    DailyChallenge,
+    TimeAttack,
+    Horde,
+    BossRush,
+    Hardcore
 }
 
 // Liderlik tablosunu sağlayan servis (Google Play Games, Game Center...).

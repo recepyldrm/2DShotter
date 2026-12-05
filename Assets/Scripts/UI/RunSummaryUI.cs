@@ -91,6 +91,20 @@ public class RunSummaryUI : MonoBehaviour
             if (DailyChallenge.LastReward > 0)
                 Line(text, Loc.Pick("Katılım ödülü", "Entry reward"), "+" + DailyChallenge.LastReward);
         }
+        else if (GameModes.IsActive)
+        {
+            GameModes.Mode mode = GameModes.Current;
+            titleText.text = GameModes.Title(mode);
+            Line(text, Loc.Pick("Zorluk", "Difficulty"), Difficulty.Label(Difficulty.Current));
+
+            bool newBest = GameModes.LastWasNewBest;
+            Line(text, Loc.Pick("Mod rekoru", "Mode best"),
+                "<color=#" + accent + ">" + GameModes.Best(mode) + "</color>" +
+                (newBest ? "  <size=75%>" + Loc.Pick("YENİ!", "NEW!") + "</size>" : string.Empty));
+
+            if (mode == GameModes.Mode.TimeAttack && GameManager.Instance != null && GameManager.Instance.IsTimeUp)
+                Line(text, Loc.Pick("Durum", "Result"), Loc.Pick("Süre doldu", "Time's up"));
+        }
         else
         {
             titleText.text = Loc.Pick("OYUN ÖZETİ", "RUN SUMMARY");
@@ -155,12 +169,26 @@ public class RunSummaryUI : MonoBehaviour
 
         Line(text, "<b>" + Loc.Pick("TOPLAM", "TOTAL") + "</b>", "<color=#" + accent + "><b>" + (gold + doubleGoldBonus) + "</b></color>");
 
+        // Hesap tecrübesi ve seviye atlama ödülü
+        if (AccountLevel.LastRunXp > 0)
+        {
+            text.Append('\n');
+            Line(text, Loc.Pick("Hesap TP", "Account XP"), "+" + AccountLevel.LastRunXp);
+
+            if (AccountLevel.LastLevelsGained > 0)
+            {
+                Line(text,
+                    "<color=#" + accent + ">" + Loc.Pick("HESAP SV. ", "ACCOUNT LV. ") + AccountLevel.Current + "!</color>",
+                    "+" + AccountLevel.LastGoldReward);
+            }
+        }
+
         bodyText.text = text.ToString();
     }
 
     static void Line(StringBuilder text, string label, string value)
     {
-        text.Append(label).Append("<pos=62%>").Append(value).Append('\n');
+        text.Append("<size=85%>").Append(label).Append("</size><pos=60%>").Append(value).Append('\n');
     }
 
     void Build()
@@ -177,21 +205,23 @@ public class RunSummaryUI : MonoBehaviour
         background.raycastTarget = false;
 
         titleText = UIBuilder.CreateText(theme, panel, Loc.Pick("OYUN ÖZETİ", "RUN SUMMARY"), 44f, TextAlignmentOptions.Center, theme.mainWhite);
-        UIBuilder.AnchorTop(titleText.rectTransform, 22f, 60f);
+        UIBuilder.AnchorTop(titleText.rectTransform, UITheme.NoticeInsetTop + 4f, 56f);
+        titleText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, titleText.rectTransform.offsetMin.y);
+        titleText.rectTransform.offsetMax = new Vector2(-UITheme.NoticeInsetX, titleText.rectTransform.offsetMax.y);
 
         RectTransform divider = UIBuilder.CreateRect("Divider", panel);
         divider.anchorMin = new Vector2(0.08f, 1f);
         divider.anchorMax = new Vector2(0.92f, 1f);
         divider.pivot = new Vector2(0.5f, 1f);
-        divider.offsetMin = new Vector2(0f, -92f);
-        divider.offsetMax = new Vector2(0f, -89f);
+        divider.offsetMin = new Vector2(0f, -98f);
+        divider.offsetMax = new Vector2(0f, -95f);
         divider.gameObject.AddComponent<Image>().color = theme.mainRed;
 
         bodyText = UIBuilder.CreateText(theme, panel, string.Empty, 28f, TextAlignmentOptions.TopLeft, theme.mainWhite);
         bodyText.rectTransform.anchorMin = Vector2.zero;
         bodyText.rectTransform.anchorMax = Vector2.one;
-        bodyText.rectTransform.offsetMin = new Vector2(40f, 120f);
-        bodyText.rectTransform.offsetMax = new Vector2(-40f, -110f);
+        bodyText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX - 10f, 125f);
+        bodyText.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX - 10f), -112f);
         bodyText.enableAutoSizing = true;
         bodyText.fontSizeMin = 18f;
         bodyText.fontSizeMax = 28f;
@@ -202,8 +232,8 @@ public class RunSummaryUI : MonoBehaviour
         tipText.rectTransform.anchorMin = new Vector2(0f, 0f);
         tipText.rectTransform.anchorMax = new Vector2(1f, 0f);
         tipText.rectTransform.pivot = new Vector2(0.5f, 0f);
-        tipText.rectTransform.offsetMin = new Vector2(30f, 20f);
-        tipText.rectTransform.offsetMax = new Vector2(-30f, 110f);
+        tipText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX - 10f, UITheme.NoticeInsetBottom);
+        tipText.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX - 10f), 115f);
         tipText.enableAutoSizing = true;
         tipText.fontSizeMin = 16f;
         tipText.fontSizeMax = 22f;

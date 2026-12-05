@@ -71,7 +71,12 @@ public class GameManager : MonoBehaviour
 
     public int GoldEarnedThisRun => goldEarnedThisRun;
 
-    public bool CanRevive => isGameOver && !reviveUsed;
+    // Zamana Karşı modunda süre doldu (oyun bitti, dirilme yok).
+    private bool timeUp = false;
+
+    public bool IsTimeUp => timeUp;
+
+    public bool CanRevive => isGameOver && !reviveUsed && !timeUp && GameModes.ReviveAllowed;
 
     public bool CanDoubleGold => isGameOver && !doubleGoldUsed && goldEarnedThisRun > 0;
 
@@ -93,7 +98,12 @@ public class GameManager : MonoBehaviour
         UpdateUI();
 
         RunStats.Reset();
-        GameAnalytics.RunStarted(WeaponCatalog.Selected.id + "|" + Difficulty.Current);
+        Pickups.ResetRun();
+        ScreenFX.Create();
+        AccountLevel.ResetRun();
+        GameAnalytics.RunStarted(
+            WeaponCatalog.Selected.id + "|" + Difficulty.Current +
+            (GameModes.IsActive ? "|" + GameModes.Current : string.Empty));
 
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
@@ -102,13 +112,25 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        // Oyun modu: üstte mod adı / süre göstergesi, Boss Rush'ta ilk boss.
+        if (GameModes.IsActive)
+        {
+            GameModeHUD.Create();
+
+            if (GameModes.Is(GameModes.Mode.BossRush))
+            {
+                BossWaveManager.StartBossRush();
+            }
+        }
+
         // Kalıcı geliştirmeler uygulandı; oyuncuya göster.
         ActiveBonusBanner.ShowIfAny();
     }
 
     public void AddScore(int points)
     {
-        score += points;
+        // Hardcore modu: x2 skor
+        score += Mathf.RoundToInt(points * GameModes.ScoreMultiplier);
         CheckHighScore();
         UpdateUI();
     }
@@ -117,8 +139,8 @@ public class GameManager : MonoBehaviour
     // game over / uygulama arka plana alınınca yazılır.
     void CheckHighScore()
     {
-        // Meydan okuma skorları normal rekoru etkilemez (ayrı tutulur).
-        if (DailyChallenge.IsActive)
+        // Meydan okuma ve oyun modu skorları normal rekoru etkilemez (ayrı tutulur).
+        if (DailyChallenge.IsActive || GameModes.IsActive)
             return;
 
         CheckHighScoreInternal();
@@ -185,6 +207,73 @@ public class GameManager : MonoBehaviour
             countRun,
             pendingBossKills
         );
+
+        CommitCareer(countRun, levelReached);
+    }
+
+    // ==================================
+    // KARİYER / HESAP SEVİYESİ
+    // ==================================
+
+    private float secondsCommitted = 0f;
+    private int accountXpGranted = 0;
+
+    // Codex sayıları, oynama süresi, mod rekorları ve hesap tecrübesi.
+    // CommitRunProgress gibi tekrar çağrılabilir; her şey artımlı yazılır.
+    void CommitCareer(bool countRun, int levelReached)
+    {
+        // Hiç oynanmamış sahne (menüden girip çıkma) sayılmaz.
+        if (killsThisRun == 0 && !isGameOver)
+            return;
+
+        Codex.CommitKills();
+
+        float seconds = Time.timeSinceLevelLoad;
+        int newSeconds = Mathf.FloorToInt(seconds - secondsCommitted);
+
+        if (newSeconds > 0)
+        {
+            CareerStats.Add(CareerStats.PlaySeconds, newSeconds);
+            secondsCommitted += newSeconds;
+        }
+
+        CareerStats.SetMax(CareerStats.LongestRunSeconds, Mathf.FloorToInt(seconds));
+
+        if (countRun)
+        {
+            CareerStats.Add(CareerStats.WeaponRunsPrefix + WeaponCatalog.Selected.id, 1);
+            CareerStats.Add(CareerStats.PilotRunsPrefix + Pilots.Selected.id, 1);
+
+            if (GameModes.IsActive)
+                CareerStats.Add(CareerStats.ModeRunsPrefix + GameModes.Current, 1);
+        }
+
+        // Mod rekorları
+        switch (GameModes.Current)
+        {
+            case GameModes.Mode.TimeAttack:
+                CareerStats.SetMax(CareerStats.TimeAttackBestLevel, levelReached);
+                break;
+            case GameModes.Mode.Horde:
+                CareerStats.SetMax(CareerStats.HordeBestSeconds, Mathf.FloorToInt(seconds));
+                break;
+            case GameModes.Mode.BossRush:
+                CareerStats.SetMax(CareerStats.BossRushBestBosses, bossKillsThisRun);
+                break;
+            case GameModes.Mode.Hardcore:
+                CareerStats.SetMax(CareerStats.HardcoreBestLevel, levelReached);
+                break;
+        }
+
+        // Hesap tecrübesi: bu oyunun toplamından şimdiye kadar verilen düşülür
+        // (dirilip devam edilirse sonradan kazanılanlar da eklenir).
+        int runXp = AccountLevel.RunXp(killsThisRun, levelReached, bossKillsThisRun);
+
+        if (runXp > accountXpGranted)
+        {
+            AccountLevel.AddRunXp(runXp - accountXpGranted);
+            accountXpGranted = runXp;
+        }
     }
 
     // EnemyHealth her ölümde çağırır.
@@ -347,6 +436,10 @@ public class GameManager : MonoBehaviour
         {
             DailyChallenge.SubmitScore(score);
         }
+        else if (GameModes.IsActive)
+        {
+            GameModes.SubmitScore(score);
+        }
         else
         {
             Leaderboards.ReportScore(score);
@@ -361,7 +454,9 @@ public class GameManager : MonoBehaviour
         if (bestScoreText != null)
         {
             bestScoreText.text =
-                Loc.T("EN İYİ: ") + (DailyChallenge.IsActive ? DailyChallenge.BestToday : highScore);
+                Loc.T("EN İYİ: ") +
+                (DailyChallenge.IsActive ? DailyChallenge.BestToday :
+                 GameModes.IsActive ? GameModes.Best(GameModes.Current) : highScore);
         }
 
         if (gameOverPanel != null)
@@ -381,6 +476,16 @@ public class GameManager : MonoBehaviour
         {
             RunSummaryUI.SetDoubleGoldBonus(doubleGoldBonus);
         }
+    }
+
+    // Zamana Karşı: süre doldu, oyun biter (oyuncu ölmeden).
+    public void TimeUp()
+    {
+        if (isGameOver)
+            return;
+
+        timeUp = true;
+        GameOver();
     }
 
     void UpdateEarnedGoldText()

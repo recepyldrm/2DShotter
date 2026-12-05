@@ -100,6 +100,9 @@ public static class UIBuilder
         RectTransform dim = CreateRect(name, parent);
         Stretch(dim);
         dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, alpha);
+
+        // Açılınca karartma belirir, pencere yumuşakça büyüyerek gelir.
+        dim.gameObject.AddComponent<PanelOpenAnimation>();
         return dim;
     }
 
@@ -127,7 +130,30 @@ public static class UIBuilder
         tmp.alignment = alignment;
         tmp.raycastTarget = false;
 
+        // Alanına sığmazsa küçülsün (uzun çeviriler, büyük sayılar taşmasın)
+        Fit(tmp);
+
         return tmp;
+    }
+
+    // Yazı alanına sığmazsa kendi boyutunun minRatio katına kadar küçülür;
+    // sığıyorsa olduğu gibi kalır. Zaten otomatik boyutluysa üst sınırı korunur.
+    public static void Fit(TextMeshProUGUI tmp, float minRatio = 0.55f)
+    {
+        if (tmp == null)
+            return;
+
+        bool wasAuto = tmp.enableAutoSizing;
+        float max = wasAuto ? Mathf.Max(tmp.fontSizeMax, tmp.fontSize) : tmp.fontSize;
+        float min = Mathf.Max(12f, max * minRatio);
+
+        // Önceden daha küçük bir alt sınır verilmişse o korunur.
+        if (wasAuto && tmp.fontSizeMin > 0f)
+            min = Mathf.Min(min, tmp.fontSizeMin);
+
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMax = max;
+        tmp.fontSizeMin = Mathf.Min(min, max);
     }
 
     public static Button CreateButton(UITheme theme, Transform parent, string name, string label, bool red, out TextMeshProUGUI text)
@@ -145,7 +171,21 @@ public static class UIBuilder
         text.fontSizeMin = 18f;
         text.fontSizeMax = 40f;
 
+        UIMotion.AddPressFeedback(button);
         return button;
+    }
+
+    // Başlık satırında solda (altın göstergesi) ve sağda (X) ayrılan pay
+    public const float TitleSideMargin = 0.25f;
+
+    // Başlık satırının solundaki altın göstergesi: başlığa binmeyecek genişlikte
+    public static void PlaceTitleRowLeft(RectTransform rect)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(TitleSideMargin, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.offsetMin = new Vector2(70f, -125f);
+        rect.offsetMax = new Vector2(-10f, -25f);
     }
 
     // Başlık + altında ince kırmızı çizgi
@@ -153,6 +193,13 @@ public static class UIBuilder
     {
         TextMeshProUGUI text = CreateText(theme, window, title, 68f, TextAlignmentOptions.Center, theme.mainWhite);
         AnchorTop(text.rectTransform, 25f, 100f);
+
+        // Sağdaki kapatma (X) butonuna ve soldaki altın göstergesine binmesin;
+        // uzun başlık (ya da İngilizcesi) sığmazsa küçülür.
+        text.rectTransform.anchorMin = new Vector2(TitleSideMargin, 1f);
+        text.rectTransform.anchorMax = new Vector2(1f - TitleSideMargin, 1f);
+        text.rectTransform.offsetMin = new Vector2(0f, text.rectTransform.offsetMin.y);
+        text.rectTransform.offsetMax = new Vector2(0f, text.rectTransform.offsetMax.y);
 
         RectTransform divider = CreateRect("Divider", window);
         divider.anchorMin = new Vector2(0.06f, 1f);
@@ -172,6 +219,7 @@ public static class UIBuilder
     {
         Button close = theme.CreateCloseButton(window);
         Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-60f, -45f), new Vector2(60f, 60f));
+        UIMotion.AddPressFeedback(close);
         return close;
     }
 
@@ -231,6 +279,9 @@ public static class UIBuilder
         );
 
         badge = CreateBadge(theme, (RectTransform)button.transform);
+
+        // Menü açılınca sağdan sırayla kayarak gelir
+        UIMotion.SlideIn((RectTransform)button.transform, new Vector2(420f, 0f), 0.05f + slot * 0.04f);
 
         return button;
     }

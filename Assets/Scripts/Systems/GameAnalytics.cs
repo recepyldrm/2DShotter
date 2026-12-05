@@ -52,6 +52,7 @@ public static class GameAnalytics
     public const string Achievement = "achievement";
     public const string Boss_Spawned = "boss_spawned";
     public const string Boss_Defeated = "boss_defeated";
+    public const string Account_Level = "account_level";
 
     private static readonly List<IAnalyticsSink> sinks = new List<IAnalyticsSink>();
 
@@ -104,6 +105,9 @@ public static class GameAnalytics
     // Oyun bitti ya da yarıda bırakıldı: oyuncunun bıraktığı son durum.
     public static void RunEnded(int level, int score, int kills, float seconds, bool died, string weapon) =>
         Send(new AnalyticsRecord { e = Run_End, level = level, score = score, kills = kills, seconds = seconds, flag = died, detail = weapon });
+
+    public static void AccountLevelReached(int level) =>
+        Send(new AnalyticsRecord { e = Account_Level, level = level });
 
     public static void LevelReached(int level, float seconds) =>
         Send(new AnalyticsRecord { e = Level_Up, level = level, seconds = seconds });

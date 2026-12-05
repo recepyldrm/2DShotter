@@ -79,6 +79,7 @@ public class SkinShopUI : MonoBehaviour
 
         BuildPanel(canvas);
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
 
         PlayerProgress.OnTotalGoldChanged += OnTotalGoldChanged;
 
@@ -451,7 +452,7 @@ public class SkinShopUI : MonoBehaviour
 
         ActionButton open = CreateActionButton(safeRoot, "ShopButton", true);
         open.text.text = Loc.T("MAĞAZA");
-        open.text.fontSize = 44f;
+        open.text.fontSize = 44f; open.text.fontSizeMax = 44f;
 
         RectTransform rect = (RectTransform)open.button.transform;
         rect.anchorMin = new Vector2(1f, 1f);
@@ -484,6 +485,8 @@ public class SkinShopUI : MonoBehaviour
         // Başlık
         TextMeshProUGUI title = CreateText("Title", window, "MAĞAZA", 72f, TextAlignmentOptions.Center, theme.mainWhite);
         AnchorTop(title.rectTransform, 25f, 100f);
+        title.rectTransform.anchorMin = new Vector2(UIBuilder.TitleSideMargin, 1f);
+        title.rectTransform.anchorMax = new Vector2(1f - UIBuilder.TitleSideMargin, 1f);
 
         // Başlığın altındaki ince kırmızı çizgi
         RectTransform divider = CreateRect("Divider", window);
@@ -496,8 +499,7 @@ public class SkinShopUI : MonoBehaviour
 
         // Kalıcı gold
         goldLabel = CreateText("Gold", window, string.Empty, 40f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        AnchorTop(goldLabel.rectTransform, 25f, 100f);
-        goldLabel.rectTransform.offsetMin = new Vector2(70f, goldLabel.rectTransform.offsetMin.y);
+        UIBuilder.PlaceTitleRowLeft(goldLabel.rectTransform);
 
         // Kapat
         Button closeButton = theme.CreateCloseButton(window);
@@ -515,7 +517,7 @@ public class SkinShopUI : MonoBehaviour
         {
             ActionButton restore = CreateActionButton(window, "RestoreButton", false);
             restore.text.text = Loc.T("GERİ YÜKLE");
-            restore.text.fontSize = 28f;
+            restore.text.fontSize = 28f; restore.text.fontSizeMax = 28f;
 
             RectTransform restoreRect = (RectTransform)restore.button.transform;
             restoreRect.anchorMin = new Vector2(1f, 1f);
@@ -646,8 +648,8 @@ public class SkinShopUI : MonoBehaviour
 
         TextMeshProUGUI amountText = CreateText("Amount", rowRect, label, 48f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
         Stretch(amountText.rectTransform);
-        amountText.rectTransform.offsetMin = new Vector2(60f, 0f);
-        amountText.rectTransform.offsetMax = new Vector2(-320f, 0f);
+        amountText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
+        amountText.rectTransform.offsetMax = new Vector2(-RowTextRight, -UITheme.NoticeInsetTop);
 
         ActionButton action = CreateRowButton(rowRect);
         action.button.onClick.AddListener(() => OnGoldPackClicked(pack));
@@ -665,11 +667,13 @@ public class SkinShopUI : MonoBehaviour
 
         // Önizleme
         RectTransform previewRect = CreateRect("Preview", rowRect);
+        // Pivot ortada: flipX'li dronelar (Nişancı, Savaşçı...) yerinde ters dönsün.
+        // Sol kenardan döndürülünce önizleme satırın / ekranın dışına kayıyordu.
         previewRect.anchorMin = new Vector2(0f, 0.5f);
         previewRect.anchorMax = new Vector2(0f, 0.5f);
-        previewRect.pivot = new Vector2(0f, 0.5f);
-        previewRect.anchoredPosition = new Vector2(45f, 0f);
-        previewRect.sizeDelta = new Vector2(110f, 110f);
+        previewRect.pivot = new Vector2(0.5f, 0.5f);
+        previewRect.anchoredPosition = new Vector2(55f + 55f, 0f);
+        previewRect.sizeDelta = new Vector2(100f, 100f);
 
         Sprite previewSprite = skin.FirstSprite != null ? skin.FirstSprite : defaultPreviewSprite;
 
@@ -696,23 +700,25 @@ public class SkinShopUI : MonoBehaviour
                 ? (Loc.IsEnglish ? Loc.T(achievement.description).ToUpperInvariant() : achievement.description.ToUpper(new System.Globalization.CultureInfo("tr-TR")))
                 : SeasonPass.IsSeasonRewardSkin(skin.id) ? Loc.Pick("SEZON BİLETİ ÖDÜLÜ", "SEASON PASS REWARD") : Loc.Pick("BAŞARIM ÖDÜLÜ", "ACHIEVEMENT REWARD");
 
-            displayName += "\n<size=24>" + ColorTag(theme.greyLight, hint) + "</size>";
+            displayName += "\n<size=57%>" + ColorTag(theme.greyLight, hint) + "</size>";
         }
         else if (skin.IsPremium)
         {
-            displayName += "\n<size=26>" + ColorTag(theme.mainRedHover, "PREMIUM") + "</size>";
+            displayName += "\n<size=62%>" + ColorTag(theme.mainRedHover, "PREMIUM") + "</size>";
         }
 
         // Drone yeteneği
-        displayName += "\n<size=24>" + ColorTag(new Color(0.55f, 0.85f, 1f, 1f), CompanionAbilities.Describe(CompanionAbilities.For(skin.id))) + "</size>";
+        displayName += "\n<size=57%>" + ColorTag(new Color(0.55f, 0.85f, 1f, 1f), CompanionAbilities.Describe(CompanionAbilities.For(skin.id))) + "</size>";
 
         TextMeshProUGUI nameText = CreateText("Name", rowRect, displayName, 42f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
         nameText.enableAutoSizing = true;
-        nameText.fontSizeMin = 20f;
+        nameText.fontSizeMin = 16f;
         nameText.fontSizeMax = 42f;
         Stretch(nameText.rectTransform);
-        nameText.rectTransform.offsetMin = new Vector2(180f, 0f);
-        nameText.rectTransform.offsetMax = new Vector2(-320f, 0f);
+
+        // Önizlemenin sağında, satırın kırmızı iç çerçevesinin içinde
+        nameText.rectTransform.offsetMin = new Vector2(180f, UITheme.NoticeInsetBottom - 4f);
+        nameText.rectTransform.offsetMax = new Vector2(-RowTextRight, -(UITheme.NoticeInsetTop - 4f));
         nameText.lineSpacing = -15f;
 
         // Satın al / seç butonu
@@ -727,6 +733,10 @@ public class SkinShopUI : MonoBehaviour
         });
     }
 
+    // Satır butonunun genişliği ve yazıların sağdan bırakacağı boşluk
+    private const float RowButtonWidth = 270f;
+    private const float RowTextRight = UITheme.NoticeInsetX + RowButtonWidth + 25f;
+
     ActionButton CreateRowButton(RectTransform rowRect)
     {
         ActionButton action = CreateActionButton(rowRect, "ActionButton", true);
@@ -735,8 +745,8 @@ public class SkinShopUI : MonoBehaviour
         buttonRect.anchorMin = new Vector2(1f, 0.5f);
         buttonRect.anchorMax = new Vector2(1f, 0.5f);
         buttonRect.pivot = new Vector2(1f, 0.5f);
-        buttonRect.anchoredPosition = new Vector2(-40f, 0f);
-        buttonRect.sizeDelta = new Vector2(270f, 95f);
+        buttonRect.anchoredPosition = new Vector2(-UITheme.NoticeInsetX, (UITheme.NoticeInsetBottom - UITheme.NoticeInsetTop) / 2f);
+        buttonRect.sizeDelta = new Vector2(RowButtonWidth, 84f);
 
         return action;
     }
@@ -820,6 +830,7 @@ public class SkinShopUI : MonoBehaviour
         tmp.fontSize = size;
         tmp.alignment = alignment;
         tmp.raycastTarget = false;
+        UIBuilder.Fit(tmp);
 
         return tmp;
     }

@@ -95,9 +95,25 @@ public class UITheme : ScriptableObject
         ApplySprite(image, panelSprite, mainBlack, Image.Type.Simple);
     }
 
+    // Satır zemini (kırmızı iç çerçeveli). Görsel 9-slice: satır ne kadar uzun /
+    // geniş olursa olsun çizgiler kenardan aynı uzaklıkta ve aynı kalınlıkta kalır.
+    // İçerik çizgilerin içinde kalsın diye satırlar Notice* boşluklarını kullanır.
+    public const float NoticeInsetX = 60f;      // köşe karelerinin içi
+    public const float NoticeInsetTop = 30f;    // üst çizginin altı
+    public const float NoticeInsetBottom = 32f; // alt çizginin üstü
+
+    [Tooltip("Satır zemini çerçevesinin kalınlığı (küçük değer = kalın çerçeve).")]
+    public float noticePixelsPerUnit = 0.45f;
+
     public void ApplyNotice(Image image)
     {
-        ApplySprite(image, noticeSprite, mainBlack, Image.Type.Simple);
+        bool sliced = noticeSprite != null && noticeSprite.border != Vector4.zero;
+        ApplySprite(image, noticeSprite, mainBlack, sliced ? Image.Type.Sliced : Image.Type.Simple);
+
+        if (sliced)
+        {
+            image.pixelsPerUnitMultiplier = noticePixelsPerUnit;
+        }
     }
 
     // Her boyuta uyan pencere: dokulu zemin + üstünde 9-slice kırmızı çerçeve.

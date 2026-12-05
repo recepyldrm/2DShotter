@@ -50,6 +50,9 @@ senin yapman gereken kısımlar. Sırayla gitmek en kolayı.
    Boş bırakılan zorluğun skorları gönderilmez.
    Günlük meydan okuma için dördüncü bir tablo ("Günlük Meydan Okuma") oluşturup kimliğini
    `LeaderboardIdDailyChallenge` satırına yapıştır.
+   Oyun modları için dört tablo daha oluştur ("Zamana Karşı", "Kuşatma", "Boss Rush", "Hardcore";
+   hepsi büyük olan daha iyi) ve kimliklerini `LeaderboardIdTimeAttack`, `LeaderboardIdHorde`,
+   `LeaderboardIdBossRush`, `LeaderboardIdHardcore` satırlarına yapıştır.
 6. Unity'de **Window > Google Play Games > Setup > Android Setup** ekranına
    Play Console'un verdiği kaynak XML'ini yapıştır > **Setup**.
 7. **Test kullanıcıları:** Play Games Hizmetleri > Test kullanıcıları'na kendi Gmail adresini ekle.

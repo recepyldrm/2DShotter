@@ -20,6 +20,10 @@ public class PlayerHealth : MonoBehaviour
 
     public bool IsInvulnerable => Time.time < invulnerableUntil;
 
+    public float InvulnerableSecondsLeft => Mathf.Max(0f, invulnerableUntil - Time.time);
+
+    public float HealthFraction => maxHealth > 0 ? (float)currentHealth / maxHealth : 0f;
+
     // Test menüsünden açılan ölümsüzlük (sadece geliştirme için).
     public static bool GodMode;
 
@@ -31,6 +35,9 @@ public class PlayerHealth : MonoBehaviour
     {
         // Ana menüden alınan kalıcı "Başlangıç Canı" yükseltmesi
         maxHealth += PermanentUpgrades.BonusMaxHealth;
+
+        // Seçili pilot (Demir Yumruk +, Tüccar -)
+        maxHealth = Mathf.Max(1, maxHealth + Pilots.Selected.bonusMaxHealth);
 
         // Günlük meydan okuma "Cam Top" kuralı: yarım can
         maxHealth = Mathf.Max(1, Mathf.RoundToInt(maxHealth * DailyChallenge.PlayerHealthMultiplier));
@@ -60,7 +67,16 @@ public class PlayerHealth : MonoBehaviour
 
         Haptics.Medium();
 
+        // Hardcore modu: her vuruş öldürür.
+        if (GameModes.OneHitDeath)
+        {
+            damage = currentHealth;
+        }
+
         currentHealth -= damage;
+
+        // Ekran kenarında kırmızı flaş (hasar büyüdükçe güçlü)
+        ScreenFX.Hurt(maxHealth > 0 ? (float)damage / maxHealth : 1f);
 
         if (currentHealth < 0)
         {
@@ -75,6 +91,15 @@ public class PlayerHealth : MonoBehaviour
         {
             Die();
         }
+    }
+
+    // Kalkan eşyası: kısa süre hasar alınmaz (varsa daha uzun olan kalır).
+    public void GrantInvulnerability(float seconds)
+    {
+        if (isDead)
+            return;
+
+        invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
     }
 
     // Power-up sistemi ve diğer can yenileme durumları için

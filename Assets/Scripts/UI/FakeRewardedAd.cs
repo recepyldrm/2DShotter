@@ -187,14 +187,14 @@ public class FakeRewardedAd : MonoBehaviour, IRewardedAdProvider
         // Ödülü al
         claimButton = CreateButton(panel, "ClaimButton", true, out claimText);
         Center((RectTransform)claimButton.transform, new Vector2(0f, -330f), new Vector2(440f, 120f));
-        claimText.fontSize = 42f;
+        claimText.fontSize = 42f; claimText.fontSizeMax = 42f;
         claimButton.onClick.AddListener(() => Finish(true));
 
         // Atla (ödülsüz)
         skipButton = CreateButton(panel, "SkipButton", false, out TextMeshProUGUI skipText);
         Center((RectTransform)skipButton.transform, new Vector2(0f, -470f), new Vector2(300f, 80f));
         skipText.text = Loc.T("GEÇ");
-        skipText.fontSize = 30f;
+        skipText.fontSize = 30f; skipText.fontSizeMax = 30f;
         skipText.color = theme.greyLight;
         skipButton.onClick.AddListener(() => Finish(false));
 
@@ -225,6 +225,7 @@ public class FakeRewardedAd : MonoBehaviour, IRewardedAdProvider
         tmp.fontSize = size;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.raycastTarget = false;
+        UIBuilder.Fit(tmp);
 
         return tmp;
     }

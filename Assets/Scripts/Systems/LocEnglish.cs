@@ -307,6 +307,28 @@ public static class LocEnglish
         { "Her gün gel, daha fazla altın kazan. Bir gün kaçırırsan seri sıfırlanır!", "Come back every day for more gold. Miss a day and your streak resets!" },
 
         // ---------- Görevler ve sezon ----------
-        { "SEZON", "SEASON" }
+        { "SEZON", "SEASON" },
+
+        // ---------- Mod, evrim ve kariyer başarımları ----------
+        { "SAATE KARŞI", "AGAINST THE CLOCK" },
+        { "Zamana Karşı modunda 15. seviyeye ulaş", "Reach level 15 in Time Attack" },
+        { "KUŞATMAYA DİRENEN", "HOLDING THE LINE" },
+        { "Kuşatma modunda 5 dakika hayatta kal", "Survive 5 minutes in Horde" },
+        { "BOSS FIRTINASI", "BOSS STORM" },
+        { "Boss Rush modunda tek oyunda 5 boss yen", "Defeat 5 bosses in one Boss Rush run" },
+        { "TEK NEFES", "ONE BREATH" },
+        { "Hardcore modunda 10. seviyeye ulaş", "Reach level 10 in Hardcore" },
+        { "ELİT AVCISI", "ELITE HUNTER" },
+        { "10 elit düşman öldür", "Kill 10 elite enemies" },
+        { "SANDIK USTASI", "CHEST MASTER" },
+        { "25 ödül sandığı aç", "Open 25 reward chests" },
+        { "EVRİM", "EVOLUTION" },
+        { "İlk silah evrimini yap", "Make your first weapon evolution" },
+        { "SİLAH USTASI", "WEAPONSMITH" },
+        { "Toplam 10 silah evrimi yap", "Make 10 weapon evolutions in total" },
+        { "TECRÜBELİ", "SEASONED" },
+        { "Hesap seviyesi 10'a ulaş", "Reach account level 10" },
+        { "ARAŞTIRMACI", "RESEARCHER" },
+        { "Codex'te 15 kayıt aç", "Unlock 15 Codex entries" }
     };
 }

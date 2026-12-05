@@ -68,7 +68,9 @@ public class TutorialUI : MonoBehaviour
     {
         theme = UITheme.Load();
 
-        Transform canvas = UIBuilder.CreateCanvas(transform, "TutorialCanvas", 300);
+        // Buton diğer menü butonlarıyla aynı katmanda; pencere açılınca
+        // ExclusiveWindow onu 250'ye taşır (başka pencere açıkken tıklanamaz).
+        Transform canvas = UIBuilder.CreateCanvas(transform, "TutorialCanvas", 170);
 
         Button openButton = UIBuilder.CreateMenuButton(theme, canvas, "NASIL OYNANIR", UIBuilder.MenuSlotTutorial, out _);
         openButton.onClick.AddListener(() =>
@@ -238,5 +240,6 @@ public class TutorialUI : MonoBehaviour
         nextButton.onClick.AddListener(Next);
 
         panel.SetActive(false);
+        ExclusiveWindow.Register(panel);
     }
 }

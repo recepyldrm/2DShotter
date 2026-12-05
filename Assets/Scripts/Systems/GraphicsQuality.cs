@@ -13,7 +13,7 @@ public static class GraphicsQuality
 
     public static Level Current
     {
-        get => (Level)Mathf.Clamp(PlayerPrefs.GetInt(GameKeys.GraphicsQuality, (int)Level.High), 0, 2);
+        get => (Level)Mathf.Clamp(PlayerPrefs.GetInt(GameKeys.GraphicsQuality, (int)DetectDefault()), 0, 2);
         set
         {
             PlayerPrefs.SetInt(GameKeys.GraphicsQuality, (int)value);
@@ -51,7 +51,116 @@ public static class GraphicsQuality
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
     {
+        // İlk açılışta cihaza göre seçilen kalite kaydedilsin (sonradan değişmesin).
+        if (!PlayerPrefs.HasKey(GameKeys.GraphicsQuality))
+        {
+            PlayerPrefs.SetInt(GameKeys.GraphicsQuality, (int)DetectDefault());
+            PlayerPrefs.Save();
+        }
+
         Apply();
+    }
+
+    // Zayıf cihazda (az bellek / az çekirdek) Düşük, orta cihazda Orta, diğerlerinde Yüksek.
+    public static Level DetectDefault()
+    {
+#if UNITY_ANDROID || UNITY_IOS
+        int memory = SystemInfo.systemMemorySize;
+        int cores = SystemInfo.processorCount;
+
+        if (memory > 0 && memory < 3000 || cores > 0 && cores <= 4)
+            return Level.Low;
+
+        if (memory > 0 && memory < 5000)
+            return Level.Medium;
+#endif
+        return Level.High;
+    }
+
+    // ==================================
+    // KARE HIZI
+    // ==================================
+
+    // 0 = otomatik (Düşük kalitede 30, diğerlerinde 60)
+    public static readonly int[] FpsOptions = { 0, 30, 60, 120 };
+
+    public static int FpsSetting
+    {
+        get
+        {
+            int value = PlayerPrefs.GetInt(GameKeys.FpsLimit, 0);
+            return System.Array.IndexOf(FpsOptions, value) >= 0 ? value : 0;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(GameKeys.FpsLimit, value);
+            PlayerPrefs.Save();
+            Apply();
+        }
+    }
+
+    public static int NextFpsOption(int current)
+    {
+        int index = System.Array.IndexOf(FpsOptions, current);
+        return FpsOptions[(index + 1) % FpsOptions.Length];
+    }
+
+    public static string FpsLabel(int value) =>
+        value == 0 ? Loc.Pick("OTOMATİK", "AUTO") : value + " FPS";
+
+    // Ekranın yenileme hızından fazlası istenmez (120 Hz olmayan ekranda 120 boşa pil yer).
+    static int TargetFps()
+    {
+        int wanted = FpsSetting != 0 ? FpsSetting : (Current == Level.Low ? 30 : 60);
+        int refresh = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+
+        if (refresh >= 30 && wanted > refresh)
+            wanted = refresh;
+
+        return wanted;
+    }
+
+    // ==================================
+    // EFEKT TERCİHLERİ
+    // ==================================
+
+    private static int screenShakeCache = -1;
+    private static int damageNumbersCache = -1;
+
+    // Ekran sarsıntısı (bazı oyuncular rahatsız olur)
+    public static bool ScreenShake
+    {
+        get
+        {
+            if (screenShakeCache < 0)
+                screenShakeCache = PlayerPrefs.GetInt(GameKeys.ScreenShake, 1);
+
+            return screenShakeCache == 1;
+        }
+        set
+        {
+            screenShakeCache = value ? 1 : 0;
+            PlayerPrefs.SetInt(GameKeys.ScreenShake, screenShakeCache);
+            PlayerPrefs.Save();
+        }
+    }
+
+    // Uçan hasar sayıları
+    public static bool DamageNumbers
+    {
+        get
+        {
+            if (damageNumbersCache < 0)
+                damageNumbersCache = PlayerPrefs.GetInt(GameKeys.DamageNumbersEnabled, 1);
+
+            return damageNumbersCache == 1;
+        }
+        set
+        {
+            damageNumbersCache = value ? 1 : 0;
+            PlayerPrefs.SetInt(GameKeys.DamageNumbersEnabled, damageNumbersCache);
+            PlayerPrefs.Save();
+        }
     }
 
     public static void Apply()
@@ -76,6 +185,6 @@ public static class GraphicsQuality
 
         // vSync açıkken targetFrameRate yok sayılır; mobilde zaten kapalıdır.
         QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = Current == Level.Low ? 30 : 60;
+        Application.targetFrameRate = TargetFps();
     }
 }

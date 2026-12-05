@@ -189,6 +189,48 @@ public class DebugMenu : MonoBehaviour
         }
     }
 
+    void SpawnElite()
+    {
+        EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
+
+        if (spawner != null)
+            spawner.SpawnElite();
+    }
+
+    // Her eşyadan bir tane (sandık dahil) oyuncunun önüne düşürür.
+    void DropPickups()
+    {
+        PlayerHealth player = FindAnyObjectByType<PlayerHealth>();
+
+        if (player == null)
+            return;
+
+        int i = 0;
+
+        foreach (Pickups.Kind kind in System.Enum.GetValues(typeof(Pickups.Kind)))
+        {
+            Pickups.Spawn(kind, player.transform.position + new Vector3(2f + i * 0.8f, 1.5f, 0f));
+            i++;
+        }
+    }
+
+    // Oyun modları en iyi seviyeyle açılır; en iyi seviyeyi en yüksek kilide çeker.
+    void UnlockAllModes()
+    {
+        int needed = 0;
+
+        foreach (GameModes.Mode mode in GameModes.Playable)
+        {
+            needed = Mathf.Max(needed, GameModes.UnlockLevel(mode));
+        }
+
+        if (PlayerProgress.BestLevel < needed)
+        {
+            PlayerPrefs.SetInt(GameKeys.StatBestLevel, needed);
+            PlayerPrefs.Save();
+        }
+    }
+
     void ResetTutorial()
     {
         PlayerPrefs.DeleteKey(GameKeys.TutorialSeen);
@@ -223,6 +265,10 @@ public class DebugMenu : MonoBehaviour
 
         PlayerPrefs.DeleteAll();
         PlayerPrefs.Save();
+
+        // Bellekteki önbellekler de sıfırlansın
+        CareerStats.Reload();
+        Codex.Reload();
 
         Close();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -290,6 +336,8 @@ public class DebugMenu : MonoBehaviour
         AddButton(content, "+1000 ALTIN (OYUN İÇİ)", AddRunGold, true, true);
         AddButton(content, "SEVİYE ATLA", LevelUp, true, true);
         AddButton(content, "BOSS ÇAĞIR", SpawnBoss, true, true);
+        AddButton(content, "ELİT ÇAĞIR", SpawnElite, false, true);
+        AddButton(content, "EŞYA DÜŞÜR", DropPickups, false, true);
         AddButton(content, "KART EKRANINI AÇ", OpenCards, false, true);
         AddButton(content, "TÜM DÜŞMANLARI ÖLDÜR", KillAllEnemies, false, true);
         AddButton(content, "CANI DOLDUR", HealPlayer, false, true);
@@ -299,6 +347,8 @@ public class DebugMenu : MonoBehaviour
         // Her sahnede
         AddButton(content, "+1000 KALICI ALTIN", AddBankGold, true, false);
         AddButton(content, "TÜM SİLAHLARI AÇ", UnlockAllWeapons, false, false);
+        AddButton(content, "TÜM MODLARI AÇ", UnlockAllModes, false, false);
+        AddButton(content, "+2000 HESAP TP", () => AccountLevel.AddRunXp(2000), false, false);
         AddButton(content, "EĞİTİMİ SIFIRLA", ResetTutorial, false, false);
         AddButton(content, "GÜNLÜK ÖDÜLÜ SIFIRLA", ResetDailyReward, false, false);
         AddButton(content, "GÖREVLERİ TAMAMLA", QuestBoard.CompleteAllForDebug, false, false);

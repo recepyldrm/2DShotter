@@ -23,7 +23,14 @@ public class UpgradeCardData : ScriptableObject
         // Yeni düşmanlara karşı (kodla oluşturulur, asset gerekmez)
         ShieldBreaker,
         SplitStopper,
-        BossHunter
+        BossHunter,
+
+        // Silah evrimleri (WeaponEvolutions; kodla oluşturulur)
+        EvoNapalm,
+        EvoStorm,
+        EvoAbsoluteZero,
+        EvoPiercingRain,
+        EvoRailgun
     }
 
     public enum Rarity

@@ -56,9 +56,9 @@ public class BossWaveManager : MonoBehaviour
         Regenerator
     }
 
-    private static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN" };
+    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN" };
 
-    private static readonly string[] ArchetypeIntros =
+    public static readonly string[] ArchetypeIntros =
     {
         "Gövdesi şiştiğinde sana doğru hızla atılır ve yardımcı düşmanlar çağırır.",
         "Uzaktan yelpaze şeklinde mermi yağdırır. Ne kadar çabuk ölürse o kadar az hasar alırsın.",
@@ -122,9 +122,18 @@ public class BossWaveManager : MonoBehaviour
     // LevelSystem her seviye atlamada çağırır.
     public static void NotifyLevelUp(int level)
     {
+        if (!GameModes.LevelBossesEnabled)
+            return;
+
         if (level <= 0 || level % DailyChallenge.LevelsPerBoss != 0)
             return;
 
+        QueueBoss();
+    }
+
+    // Boss Rush modu: oyun başında ilk boss sıraya girer; her boss düşünce sıradaki gelir.
+    public static void StartBossRush()
+    {
         QueueBoss();
     }
 
@@ -210,7 +219,9 @@ public class BossWaveManager : MonoBehaviour
 
             // Seviye atlayınca kart ekranı açılır (oyun durur);
             // bu bekleme kart seçildikten sonra işlemeye devam eder.
-            yield return new WaitForSeconds(1f);
+            // Boss Rush'ta bosslar arası biraz daha uzun nefes payı.
+            yield return new WaitForSeconds(
+                GameModes.Is(GameModes.Mode.BossRush) && bossCount > 0 ? GameModes.BossRushRestSeconds : 1f);
 
             ShowBanner(Loc.T("BOSS GELİYOR!"), 2.5f);
             PlaySound(audio => audio.PlayBossWarning());
@@ -733,12 +744,20 @@ public class BossWaveManager : MonoBehaviour
         int level = LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0;
         GameAnalytics.BossDefeated(level, bossCount, Time.time - bossSpawnTime);
 
+        Codex.RecordKill(IntroIds[(int)archetype]);
+
         boss = null;
         EndBossFight();
 
         ShowBanner(Loc.T("BOSS YENİLDİ!"), 2.5f);
         PlaySound(audio => audio.PlayExplosion());
         Shake(0.25f, 0.5f);
+
+        // Boss Rush: sıradaki boss
+        if (GameModes.Is(GameModes.Mode.BossRush))
+        {
+            QueueBoss();
+        }
     }
 
     void EndBossFight()
@@ -835,7 +854,8 @@ public class BossWaveManager : MonoBehaviour
 
         // Uyarı bandı (ekran ortası)
         RectTransform bannerRect = UIBuilder.CreateRect("BossBanner", safeRoot);
-        UIBuilder.Center(bannerRect, new Vector2(0f, 120f), new Vector2(1000f, 160f));
+        // Ekran ortasının biraz altında: aynı anda çıkabilen bölüm afişi üstte kalır
+        UIBuilder.Center(bannerRect, new Vector2(0f, -90f), new Vector2(1000f, 170f));
 
         Image bannerImage = bannerRect.gameObject.AddComponent<Image>();
         theme.ApplyNotice(bannerImage);
@@ -843,6 +863,7 @@ public class BossWaveManager : MonoBehaviour
 
         bannerText = UIBuilder.CreateText(theme, bannerRect, string.Empty, 72f, TextAlignmentOptions.Center, theme.mainRedHover);
         UIBuilder.Stretch(bannerText.rectTransform);
+        bannerText.margin = new Vector4(UITheme.NoticeInsetX, UITheme.NoticeInsetTop, UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
 
         banner = bannerRect.gameObject;
         banner.SetActive(false);

@@ -18,6 +18,10 @@ public class CameraShake : MonoBehaviour
     // duration: ne kadar süre sarsılsın (örn. 0.15f)
     public void Shake(float magnitude, float duration)
     {
+        // Ayarlardan kapatılabilir
+        if (!GraphicsQuality.ScreenShake)
+            return;
+
         if (activeShakeCoroutine != null)
         {
             StopCoroutine(activeShakeCoroutine);

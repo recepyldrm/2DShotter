@@ -20,6 +20,7 @@ public static class MainMenuBootstrap
 
         // Meydan okumadan ana menüye dönüldü: normal moda geç.
         DailyChallenge.End();
+        GameModes.End();
 
         GameObject host = null;
 
@@ -32,6 +33,9 @@ public static class MainMenuBootstrap
         AddIfMissing<LeaderboardButton>(ref host);
         AddIfMissing<DifficultySelector>(ref host);
         AddIfMissing<DailyChallengeUI>(ref host);
+        AddIfMissing<GameModesUI>(ref host);
+        AddIfMissing<ProfileUI>(ref host);
+        AddIfMissing<MenuLeftPanel>(ref host);
     }
 
     static void AddIfMissing<T>(ref GameObject host) where T : Component
