@@ -71,6 +71,8 @@ public class GameManager : MonoBehaviour
 
     public int GoldEarnedThisRun => goldEarnedThisRun;
 
+    public int KillsThisRun => killsThisRun;
+
     // Zamana Karşı modunda süre doldu (oyun bitti, dirilme yok).
     private bool timeUp = false;
 
