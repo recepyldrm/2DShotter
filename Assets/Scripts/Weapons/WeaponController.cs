@@ -59,6 +59,9 @@ public class WeaponController : MonoBehaviour
             // ÇILGINLIK eşyası
             finalFireRate /= Pickups.FireRateMultiplier;
 
+            // Buzul Sınır tipisi: soğukta ateş yavaşlar
+            finalFireRate /= StageHazards.FireRateMultiplier;
+
             // KAN COŞKUSU kartı (öldürdükçe birikir)
             if (PlayerStats.Instance != null)
                 finalFireRate /= PlayerStats.Instance.BloodlustMultiplier;

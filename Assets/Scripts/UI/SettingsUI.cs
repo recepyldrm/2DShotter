@@ -158,10 +158,10 @@ public class SettingsUI : MonoBehaviour
         return button;
     }
 
-    // Sekmelerin (155-235) altından başlayan kaydırılabilir sayfa
+    // Sekmelerin (155-235) altından, aynı boşlukla başlayan kaydırılabilir sayfa
     RectTransform CreatePage(RectTransform window, out GameObject page)
     {
-        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(70f, 40f), new Vector2(-70f, -255f), 18f);
+        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(70f, 40f), new Vector2(-70f, -290f), 18f);
         page = content.parent.parent.gameObject;
         return content;
     }

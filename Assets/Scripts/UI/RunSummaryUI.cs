@@ -80,7 +80,9 @@ public class RunSummaryUI : MonoBehaviour
         int secs = Mathf.FloorToInt(seconds % 60f);
 
         Line(text, Loc.Pick("Seviye", "Level"), level.ToString());
-        Line(text, Loc.Pick("Bölüm", "Stage"), stage + "  <size=75%><color=#" + dim + ">" + StageThemes.StageName(stage - 1) + "</color></size>");
+        // Bölüm adı dar değer sütununa sığmıyordu: kendi satırında, girintili
+        Line(text, Loc.Pick("Bölüm", "Stage"), stage.ToString());
+        text.Append("<size=70%><color=#").Append(dim).Append("><pos=8%>").Append(StageThemes.StageName(stage - 1)).Append("</color></size>\n");
         Line(text, Loc.Pick("Süre", "Time"), minutes + ":" + secs.ToString("00"));
 
         if (AdaptiveDifficulty.Active && AdaptiveDifficulty.PeakIntensity > 1.01f)

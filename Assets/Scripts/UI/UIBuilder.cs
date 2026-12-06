@@ -194,6 +194,10 @@ public static class UIBuilder
         TextMeshProUGUI text = CreateText(theme, window, title, 68f, TextAlignmentOptions.Center, theme.mainWhite);
         AnchorTop(text.rectTransform, 25f, 100f);
 
+        // Uzun başlık iki satıra bölünmesin (GÜNLÜK MEYDAN OKUMA), tek satırda küçülsün
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        Fit(text, 0.5f);
+
         // Sağdaki kapatma (X) butonuna ve soldaki altın göstergesine binmesin;
         // uzun başlık (ya da İngilizcesi) sığmazsa küçülür.
         text.rectTransform.anchorMin = new Vector2(TitleSideMargin, 1f);

@@ -24,12 +24,22 @@ public static class GameOverScreen
 
         UITheme theme = UITheme.Load();
 
+        // Sahnedeki panel yarı saydam beyazdı (oyun soluk griye bürünüyordu) ve
+        // yazılar siyahtı: duraklat menüsü gibi koyu perde, açık renkli yazılar
+        Image background = panel.GetComponent<Image>();
+        if (background != null)
+        {
+            background.sprite = null;
+            background.color = new Color(0f, 0f, 0f, 0.72f);
+        }
+
         // Başlık
         TextMeshProUGUI title = FindText(panel.transform, "GameOverText");
         if (title != null)
         {
             Place(title.rectTransform, 300f, new Vector2(900f, 140f));
             Style(title, 110f);
+            title.color = theme.mainRedHover;
 
             if (timeUp)
                 title.text = Loc.Pick("SÜRE DOLDU", "TIME'S UP");
@@ -40,12 +50,14 @@ public static class GameOverScreen
         {
             Place(score.rectTransform, 175f, new Vector2(800f, 90f));
             Style(score, 72f);
+            score.color = theme.mainWhite;
         }
 
         if (best != null)
         {
             Place(best.rectTransform, 105f, new Vector2(800f, 55f));
             Style(best, 40f);
+            best.color = theme.greyLight;
         }
 
         if (earnedGold != null)
@@ -110,6 +122,8 @@ public static class GameOverScreen
     static void Style(TextMeshProUGUI text, float size)
     {
         text.alignment = TextAlignmentOptions.Center;
+        // Sahneden kalan iç boşluklar yazıyı küçültüp sola kaydırıyordu
+        text.margin = Vector4.zero;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.fontSize = size;
         text.enableAutoSizing = false;

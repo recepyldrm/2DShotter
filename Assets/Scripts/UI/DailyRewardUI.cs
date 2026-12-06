@@ -275,14 +275,28 @@ public class DailyRewardUI : MonoBehaviour
         goldText.rectTransform.offsetMin = new Vector2(0f, 25f);
         goldText.rectTransform.offsetMax = new Vector2(0f, 60f);
 
-        // "ALINDI" damgası
+        // "ALINDI": kutu kararır, altta ALTIN yazısının yerine kırmızı şerit
+        // (eğik damga miktarın üstüne binip okunmuyordu)
         RectTransform mark = UIBuilder.CreateRect("Claimed", tileRect);
         UIBuilder.Stretch(mark);
-        mark.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+        Image dim = mark.gameObject.AddComponent<Image>();
+        dim.color = new Color(0f, 0f, 0f, 0.55f);
+        dim.raycastTarget = false;
 
-        TextMeshProUGUI markText = UIBuilder.CreateText(theme, mark, "ALINDI", 28f, TextAlignmentOptions.Center, theme.mainRedHover);
+        RectTransform band = UIBuilder.CreateRect("Band", mark);
+        band.anchorMin = new Vector2(0f, 0f);
+        band.anchorMax = new Vector2(1f, 0f);
+        band.pivot = new Vector2(0.5f, 0f);
+        band.offsetMin = new Vector2(6f, 14f);
+        band.offsetMax = new Vector2(-6f, 62f);
+        Image bandImage = band.gameObject.AddComponent<Image>();
+        bandImage.color = theme.mainRed;
+        bandImage.raycastTarget = false;
+
+        TextMeshProUGUI markText = UIBuilder.CreateText(theme, band, "ALINDI", 26f, TextAlignmentOptions.Center, theme.mainWhite);
         UIBuilder.Stretch(markText.rectTransform);
-        markText.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+        markText.textWrappingMode = TextWrappingModes.NoWrap;
+        UIBuilder.Fit(markText, 0.6f);
 
         return new DayTile
         {

@@ -517,6 +517,28 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void Stages_MechanicsAssigned()
+    {
+        // Başlangıç ve çöl dışında her bölümün kendine özgü bir mekaniği var
+        int withMechanic = 0;
+
+        for (int i = 0; i < StageThemes.ThemeCount; i++)
+        {
+            bool storm = StageThemes.HasStorm(i);
+            bool hazard = StageThemes.HazardOf(i) != StageHazards.Kind.None;
+            Assert.IsFalse(storm && hazard, "Bir bölümde iki mekanik: " + i);
+
+            if (storm || hazard)
+                withMechanic++;
+        }
+
+        Assert.AreEqual(StageHazards.Kind.None, StageThemes.HazardOf(0));
+        Assert.GreaterOrEqual(withMechanic, 5);
+        Assert.AreEqual(StageHazards.Kind.None, StageHazards.Active);
+        Assert.AreEqual(1f, StageHazards.FireRateMultiplier);
+    }
+
+    [Test]
     public void Stages_EveryStageInCodexWithUniqueId()
     {
         for (int i = 0; i < StageThemes.ThemeCount; i++)

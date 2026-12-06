@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // yavaşça yeni bölümün rengine döner, ekranda bölüm adı görünür.
 // Ek görsel gerektirmez; mevcut arka plan sprite'larını renklendirir.
 // Bölüm 4 (FIRTINA KIYISI): ekrandaki düşmanlara yıldırım düşer, boss'u Fırtına Çağıran.
+// Bataklık, Buzul, Karanlık ve Kül bölümlerinin de kendi mekaniği var (StageHazards).
 public class StageThemes : MonoBehaviour
 {
     public const int LevelsPerStage = 10;
@@ -30,6 +31,9 @@ public class StageThemes : MonoBehaviour
 
         // FIRTINA KIYISI: düşmanlara yıldırım düşer (StormWeather)
         public bool storm;
+
+        // Diğer bölüm mekanikleri (StageHazards)
+        public StageHazards.Kind hazard = StageHazards.Kind.None;
 
         public string ruleTurkish = string.Empty;
         public string ruleEnglish = string.Empty;
@@ -59,8 +63,9 @@ public class StageThemes : MonoBehaviour
             tint = new Color(0.68f, 0.95f, 0.62f, 1f),
             splitterChance = 2.2f,
             speed = 1.05f,
-            ruleTurkish = "Bölünenler çoğaldı, düşmanlar biraz hızlı",
-            ruleEnglish = "More splitters, enemies slightly faster"
+            hazard = StageHazards.Kind.ToxicPools,
+            ruleTurkish = "Zehir gölleri içindeki düşmanları eritir; bölünenler çoğaldı, düşmanlar biraz hızlı",
+            ruleEnglish = "Toxic pools melt enemies inside; more splitters, enemies slightly faster"
         },
         new Theme
         {
@@ -80,8 +85,9 @@ public class StageThemes : MonoBehaviour
             tint = new Color(0.68f, 0.86f, 1f, 1f),
             speed = 0.8f,
             health = 1.25f,
-            ruleTurkish = "Düşmanlar yavaş ama dayanıklı",
-            ruleEnglish = "Enemies are slow but tough"
+            hazard = StageHazards.Kind.Blizzard,
+            ruleTurkish = "Tipide düşmanlar yavaşlar ama soğuktan ateş hızın düşer; düşmanlar dayanıklı",
+            ruleEnglish = "Blizzards slow enemies but chill your fire rate; enemies are tough"
         },
         new Theme
         {
@@ -90,8 +96,9 @@ public class StageThemes : MonoBehaviour
             tint = new Color(0.6f, 0.52f, 0.8f, 1f),
             shieldedChance = 2.2f,
             damage = 1.15f,
-            ruleTurkish = "Kalkanlılar çoğaldı, düşmanlar daha sert vurur",
-            ruleEnglish = "More shielded enemies, enemies hit harder"
+            hazard = StageHazards.Kind.Darkness,
+            ruleTurkish = "Karanlıkta düşmanlar ancak yaklaşınca görünür; kalkanlılar çoğaldı, daha sert vururlar",
+            ruleEnglish = "In the dark enemies appear only up close; more shielded enemies, they hit harder"
         },
         new Theme
         {
@@ -102,8 +109,9 @@ public class StageThemes : MonoBehaviour
             shieldedChance = 1.5f,
             splitterChance = 1.5f,
             health = 1.1f,
-            ruleTurkish = "Her türden özel düşman çoğaldı",
-            ruleEnglish = "More special enemies of every kind"
+            hazard = StageHazards.Kind.Embers,
+            ruleTurkish = "Gökten düşen közler düşmanları yakar; her türden özel düşman çoğaldı",
+            ruleEnglish = "Falling embers burn enemies; more special enemies of every kind"
         }
     };
 
@@ -115,6 +123,7 @@ public class StageThemes : MonoBehaviour
     public static string RuleTurkish(int index) => Themes[index].ruleTurkish;
     public static string RuleEnglish(int index) => Themes[index].ruleEnglish;
     public static bool HasStorm(int index) => Themes[index].storm;
+    public static StageHazards.Kind HazardOf(int index) => Themes[index].hazard;
 
     // Şu anki bölümün kuralları (bölüm 1'de hepsi 1)
     private static Theme activeTheme = Themes[0];
@@ -178,6 +187,7 @@ public class StageThemes : MonoBehaviour
         instance.currentStage = themeIndex;
         activeTheme = target;
         StormWeather.SetActive(target.storm);
+        StageHazards.SetKind(target.hazard);
         instance.ApplyTint(target.tint);
         instance.StartCoroutine(instance.ShowChallengeBanner(target));
     }
@@ -268,6 +278,7 @@ public class StageThemes : MonoBehaviour
 
         activeTheme = target;
         StormWeather.SetActive(target.storm);
+        StageHazards.SetKind(target.hazard);
         transition = StartCoroutine(Transition(target.tint));
         StartCoroutine(ShowBanner(stage, target));
     }
