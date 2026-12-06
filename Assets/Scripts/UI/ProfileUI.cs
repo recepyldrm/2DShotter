@@ -336,7 +336,7 @@ public class ProfileUI : MonoBehaviour
     {
         AddTextRow(
             Loc.Pick("Keşfedilen: ", "Discovered: ") + Accent(Codex.DiscoveredCount + " / " + Codex.All.Count) + "\n<size=75%>" +
-            Dim(Loc.Pick("Bir kayıt ilk öldürmede (evrimlerde ilk yapılışta) açılır.", "An entry unlocks on the first kill (evolutions: when first made).")) + "</size>",
+            Dim(Loc.Pick("Bir kayıt ilk öldürmede (evrimlerde ilk yapılışta, bölümlerde ilk ulaşınca) açılır.", "An entry unlocks on the first kill (evolutions: when first made, stages: when first reached).")) + "</size>",
             32f);
 
         Codex.Category? lastCategory = null;
@@ -356,7 +356,7 @@ public class ProfileUI : MonoBehaviour
             {
                 text.Append(entry.Title);
 
-                if (entry.category != Codex.Category.Evolution)
+                if (entry.category != Codex.Category.Evolution && entry.category != Codex.Category.Stage)
                 {
                     text.Append("<size=70%>").Append(Dim("   " + Loc.Pick("Öldürülen: ", "Killed: ") + Codex.Kills(entry.id))).Append("</size>");
                 }
@@ -371,7 +371,9 @@ public class ProfileUI : MonoBehaviour
                 WeaponEvolutions.Evolution evolution = FindEvolution(entry.id);
                 text.Append(Dim(evolution != null
                     ? Loc.Pick("Tarif: ", "Recipe: ") + WeaponEvolutions.Recipe(evolution, WeaponEvolutions.PrimaryMaxLevel(evolution.primary))
-                    : Loc.Pick("Henüz karşılaşılmadı.", "Not encountered yet.")));
+                    : entry.category == Codex.Category.Stage
+                        ? Loc.Pick("Henüz ulaşılmadı.", "Not reached yet.")
+                        : Loc.Pick("Henüz karşılaşılmadı.", "Not encountered yet.")));
                 text.Append("</size>");
             }
 
@@ -469,6 +471,7 @@ public class ProfileUI : MonoBehaviour
             case Codex.Category.Enemy: return Loc.Pick("DÜŞMANLAR", "ENEMIES");
             case Codex.Category.Special: return Loc.Pick("ÖZEL DÜŞMANLAR", "SPECIAL ENEMIES");
             case Codex.Category.Boss: return Loc.Pick("BOSSLAR", "BOSSES");
+            case Codex.Category.Stage: return Loc.Pick("BÖLÜMLER", "STAGES");
             default: return Loc.Pick("SİLAH EVRİMLERİ", "WEAPON EVOLUTIONS");
         }
     }

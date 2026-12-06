@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // Bölümler: her LevelsPerStage seviyede arka plan katmanları ve kamera rengi
 // yavaşça yeni bölümün rengine döner, ekranda bölüm adı görünür.
 // Ek görsel gerektirmez; mevcut arka plan sprite'larını renklendirir.
-// Bölüm 7 (FIRTINA KIYISI) yeni: ekrandaki düşmanlara yıldırım düşer.
+// Bölüm 4 (FIRTINA KIYISI): ekrandaki düşmanlara yıldırım düşer, boss'u Fırtına Çağıran.
 public class StageThemes : MonoBehaviour
 {
     public const int LevelsPerStage = 10;
@@ -17,6 +17,7 @@ public class StageThemes : MonoBehaviour
     // Bölüm: renk + oyun kuralı (düşman çarpanları ve özel düşman olasılıkları)
     private class Theme
     {
+        public string id;           // Codex kaydı (değiştirme)
         public string name;
         public Color tint;
 
@@ -38,11 +39,13 @@ public class StageThemes : MonoBehaviour
     {
         new Theme
         {
+            id = "barren",
             name = "ÇORAK TOPRAKLAR",
             tint = Color.white
         },
         new Theme
         {
+            id = "desert",
             name = "KIZIL ÇÖL",
             tint = new Color(1f, 0.7f, 0.58f, 1f),
             rangedChance = 2.2f,
@@ -51,6 +54,7 @@ public class StageThemes : MonoBehaviour
         },
         new Theme
         {
+            id = "swamp",
             name = "ZEHİRLİ BATAKLIK",
             tint = new Color(0.68f, 0.95f, 0.62f, 1f),
             splitterChance = 2.2f,
@@ -60,6 +64,18 @@ public class StageThemes : MonoBehaviour
         },
         new Theme
         {
+            id = "storm",
+            name = "FIRTINA KIYISI",
+            tint = new Color(0.62f, 0.72f, 0.84f, 1f),
+            speed = 1.12f,
+            health = 1.2f,
+            storm = true,
+            ruleTurkish = "Yıldırımlar düşmanları çarpar; düşmanlar hızlı ve dayanıklı",
+            ruleEnglish = "Lightning strikes enemies; enemies are fast and tough"
+        },
+        new Theme
+        {
+            id = "glacier",
             name = "BUZUL SINIR",
             tint = new Color(0.68f, 0.86f, 1f, 1f),
             speed = 0.8f,
@@ -69,6 +85,7 @@ public class StageThemes : MonoBehaviour
         },
         new Theme
         {
+            id = "dark",
             name = "KARANLIK BÖLGE",
             tint = new Color(0.6f, 0.52f, 0.8f, 1f),
             shieldedChance = 2.2f,
@@ -78,6 +95,7 @@ public class StageThemes : MonoBehaviour
         },
         new Theme
         {
+            id = "ash",
             name = "KÜL VADİSİ",
             tint = new Color(0.88f, 0.76f, 0.66f, 1f),
             rangedChance = 1.5f,
@@ -86,18 +104,17 @@ public class StageThemes : MonoBehaviour
             health = 1.1f,
             ruleTurkish = "Her türden özel düşman çoğaldı",
             ruleEnglish = "More special enemies of every kind"
-        },
-        new Theme
-        {
-            name = "FIRTINA KIYISI",
-            tint = new Color(0.62f, 0.72f, 0.84f, 1f),
-            speed = 1.12f,
-            health = 1.2f,
-            storm = true,
-            ruleTurkish = "Yıldırımlar düşmanları çarpar; düşmanlar hızlı ve dayanıklı",
-            ruleEnglish = "Lightning strikes enemies; enemies are fast and tough"
         }
     };
+
+    public const int StormThemeIndex = 3;
+
+    // Codex ve testler için
+    public static string CodexId(int index) => "stage_" + Themes[index].id;
+    public static string NameTurkish(int index) => Themes[index].name;
+    public static string RuleTurkish(int index) => Themes[index].ruleTurkish;
+    public static string RuleEnglish(int index) => Themes[index].ruleEnglish;
+    public static bool HasStorm(int index) => Themes[index].storm;
 
     // Şu anki bölümün kuralları (bölüm 1'de hepsi 1)
     private static Theme activeTheme = Themes[0];

@@ -54,10 +54,11 @@ public class BossWaveManager : MonoBehaviour
         Smasher,
         Broodmother,
         Regenerator,
-        Teleporter
+        Teleporter,
+        Stormcaller
     }
 
-    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN" };
+    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN", "FIRTINA ÇAĞIRAN" };
 
     public static readonly string[] ArchetypeIntros =
     {
@@ -67,7 +68,8 @@ public class BossWaveManager : MonoBehaviour
         "Durup yere vurmaya hazırlanır. Hazırlık sırasında ona yeterince hasar verirsen sersemler; veremezsen ağır bir şok dalgası gelir!",
         "Durmadan bölünen düşmanlar doğurur. Çocuklarına boğulmadan önce onu indir; patlayıcı mermiler çok işe yarar.",
         "Sürekli kendini iyileştirir. Yanarken iyileşemez: yakıcı mermi ya da yakıcı drone kullan!",
-        "Kaybolup yanında belirir; kırmızı halka yanıp sönerken ona yeterince hasar verirsen sersemler, veremezsen şok dalgası sana ulaşır!"
+        "Kaybolup yanında belirir; kırmızı halka yanıp sönerken ona yeterince hasar verirsen sersemler, veremezsen şok dalgası sana ulaşır!",
+        "Durup gökten üstüne yıldırım çağırır. Halka yanıp sönerken ona yeterince hasar verirsen sersemler; veremezsen yıldırım sana düşer!"
     };
 
     private static readonly Color[] ArchetypeColors =
@@ -78,14 +80,15 @@ public class BossWaveManager : MonoBehaviour
         new Color(0.85f, 0.4f, 1f, 1f),
         new Color(0.55f, 0.95f, 0.45f, 1f),
         new Color(0.4f, 1f, 0.75f, 1f),
-        new Color(0.45f, 0.55f, 1f, 1f)
+        new Color(0.45f, 0.55f, 1f, 1f),
+        new Color(1f, 0.92f, 0.35f, 1f)
     };
 
     private Archetype archetype;
     private EnemyVariant bossVariant;
     private int healthAtSlamStart;
 
-    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter" };
+    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter", "boss_stormcaller" };
 
     private static readonly string[] BossNames =
     {
@@ -305,7 +308,10 @@ public class BossWaveManager : MonoBehaviour
         bossSpawnTime = Time.time;
 
         // Boss tipi sırayla değişir: hücumcu, topçu, muhafız, yıkıcı...
-        archetype = (Archetype)((n - 1) % ArchetypeTitles.Length);
+        // Fırtına Kıyısı'nda boss her zaman Fırtına Çağıran
+        archetype = StormWeather.IsActive
+            ? Archetype.Stormcaller
+            : (Archetype)((n - 1) % ArchetypeTitles.Length);
         int archetypeIndex = (int)archetype;
 
         bossVariant = bossObject.GetComponent<EnemyVariant>();
@@ -419,10 +425,101 @@ public class BossWaveManager : MonoBehaviour
                 case Archetype.Teleporter:
                     yield return primary ? Teleport() : SummonMinions(spawner);
                     break;
+
+                case Archetype.Stormcaller:
+                    yield return primary ? CallLightning() : SummonMinions(spawner);
+                    break;
             }
 
             step++;
         }
+    }
+
+    // ==================================
+    // FIRTINA ÇAĞIRAN: OYUNCUNUN ÜSTÜNE YILDIRIM
+    // ==================================
+
+    private const float LightningWindup = 1.6f;
+    private const float LightningInterruptRatio = 0.05f; // hazırlıkta canının bu kadarı hasar alırsa sersemler
+    private const float LightningDamageMultiplier = 1.3f;
+
+    // Durup yıldırım çağırır: oyuncunun çevresinde uyarı halkası yanıp söner.
+    // Bu sırada boss'a yeterince hasar verilirse sersemler (oyuncu yerinden
+    // kaçamadığı için karşı hamle hasar vermek); verilemezse yıldırım düşer.
+    IEnumerator CallLightning()
+    {
+        Transform player = FindPlayer();
+
+        if (player == null)
+            yield break;
+
+        Color color = ArchetypeColors[(int)Archetype.Stormcaller];
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(0f);
+
+        int healthAtStart = boss.GetCurrentHealth();
+        int needed = Mathf.Max(1, Mathf.RoundToInt(boss.GetMaxHealth() * LightningInterruptRatio));
+        PlaySound(audio => audio.PlayEliteWarning());
+
+        float elapsed = 0f;
+        float nextPulse = 0f;
+        bool interrupted = false;
+
+        while (elapsed < LightningWindup)
+        {
+            if (boss == null || player == null)
+                yield break;
+
+            if (elapsed >= nextPulse)
+            {
+                // Oyuncunun üstünde uyarı, boss'ta yük toplanması
+                ExplosionBlast.Play(player.position, 1.3f, new Color(1f, 1f, 0.8f, 1f), color);
+                ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.45f, Color.white, color);
+                nextPulse += 0.4f;
+            }
+
+            if (healthAtStart - boss.GetCurrentHealth() >= needed)
+            {
+                interrupted = true;
+                break;
+            }
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (boss == null)
+            yield break;
+
+        if (interrupted)
+        {
+            // Yük boşa gider: yıldırım boss'un kendine düşer (görsel), sersemler
+            LightningBolt.Play(GetBossCenter(), color, 0.18f);
+            ShowBanner(Loc.T("SERSEMLEDİ!"), 1.5f);
+            RunStats.RegisterBossStun();
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.5f, Color.white, color);
+            PlaySound(audio => audio.PlayShieldBreak());
+            Haptics.Medium();
+
+            yield return new WaitForSeconds(StunDuration);
+        }
+        else if (player != null)
+        {
+            LightningBolt.Play(player.position, color, 0.2f);
+            ExplosionBlast.Play(player.position, 1.4f, Color.white, color);
+            ScreenFX.Flash(new Color(1f, 1f, 0.85f), 0.18f);
+            PlaySound(audio => audio.PlayExplosion());
+            Shake(0.3f, 0.4f);
+            Haptics.Heavy();
+
+            PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+            if (playerHealth != null)
+                playerHealth.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * LightningDamageMultiplier)));
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
     }
 
     // ==================================

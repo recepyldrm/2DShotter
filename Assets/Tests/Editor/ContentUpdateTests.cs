@@ -500,11 +500,65 @@ public class ContentUpdateTests
     // ---------- Fırtına Kıyısı ----------
 
     [Test]
-    public void Stages_StormCoastIsSeventhStage()
+    public void Stages_StormCoastIsFourthStage()
     {
         Assert.GreaterOrEqual(StageThemes.ThemeCount, 7);
-        Assert.AreEqual(6, StageThemes.StageForLevel(61));
-        Assert.IsFalse(string.IsNullOrEmpty(StageThemes.StageName(6)));
+        Assert.AreEqual(StageThemes.StormThemeIndex, StageThemes.StageForLevel(31));
+        Assert.IsTrue(StageThemes.HasStorm(StageThemes.StormThemeIndex));
+        Assert.IsFalse(StageThemes.HasStorm(0));
         Assert.IsFalse(StormWeather.IsActive);
+
+        // Fırtına başarımı bölümün başladığı seviyeyi istiyor
+        foreach (AchievementCatalog.Achievement achievement in AchievementCatalog.All)
+        {
+            if (achievement.id == "stage_storm")
+                Assert.AreEqual(StageThemes.StormThemeIndex, StageThemes.StageForLevel(achievement.target));
+        }
+    }
+
+    [Test]
+    public void Stages_EveryStageInCodexWithUniqueId()
+    {
+        for (int i = 0; i < StageThemes.ThemeCount; i++)
+        {
+            Codex.Entry entry = Codex.Find(StageThemes.CodexId(i));
+            Assert.IsNotNull(entry, "Bölüm Codex'te yok: " + i);
+            Assert.AreEqual(Codex.Category.Stage, entry.category);
+            Assert.IsFalse(string.IsNullOrEmpty(entry.descriptionTr));
+        }
+    }
+
+    [Test]
+    public void Bosses_ArchetypeTablesMatch()
+    {
+        int count = System.Enum.GetValues(typeof(BossWaveManager.Archetype)).Length;
+        Assert.AreEqual(count, BossWaveManager.ArchetypeTitles.Length);
+        Assert.AreEqual(count, BossWaveManager.ArchetypeIntros.Length);
+        Assert.AreEqual(count, BossWaveManager.IntroIds.Length);
+    }
+
+    [Test]
+    public void StageMusic_EveryStageRendersSeamlessFiniteLoop()
+    {
+        Assert.AreEqual(StageThemes.ThemeCount, StageMusic.Count);
+
+        for (int theme = 0; theme < StageMusic.Count; theme++)
+        {
+            float[] data = StageMusic.Render(theme);
+            Assert.AreEqual(Mathf.RoundToInt(StageMusic.SampleRate * StageMusic.LoopSeconds), data.Length);
+
+            float peak = 0f;
+            foreach (float sample in data)
+            {
+                Assert.IsFalse(float.IsNaN(sample) || float.IsInfinity(sample), "Bozuk örnek: bölüm " + theme);
+                peak = Mathf.Max(peak, Mathf.Abs(sample));
+            }
+
+            Assert.Greater(peak, 0.1f, "Sessiz döngü: bölüm " + theme);
+            Assert.LessOrEqual(peak, 0.5f);
+
+            // Döngü noktasında sıçrama (tık sesi) olmasın
+            Assert.Less(Mathf.Abs(data[data.Length - 1] - data[0]), 0.3f, "Döngü dikişi: bölüm " + theme);
+        }
     }
 }

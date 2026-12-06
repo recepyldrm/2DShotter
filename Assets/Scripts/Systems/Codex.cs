@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Codex / ansiklopedi: karşılaşılan düşmanlar, özel türler, bosslar ve yapılan
-// silah evrimleri. Bir kayıt ilk öldürmede (evrimde: ilk yapılışta) açılır;
+// silah evrimleri ve bölümler. Bir kayıt ilk öldürmede (evrimde: ilk yapılışta,
+// bölümde: ilk ulaşıldığında) açılır;
 // açılmamışlar menüde "???" görünür. Öldürme sayıları oyun boyunca bellekte
 // biriktirilir ve oyun sonunda CareerStats'e yazılır.
 public static class Codex
@@ -12,7 +13,8 @@ public static class Codex
         Enemy,
         Special,
         Boss,
-        Evolution
+        Evolution,
+        Stage
     }
 
     public class Entry
@@ -104,6 +106,21 @@ public static class Codex
                 LocEnglishOr(BossWaveManager.ArchetypeTitles[i]),
                 BossWaveManager.ArchetypeIntros[i],
                 LocEnglishOr(BossWaveManager.ArchetypeIntros[i])));
+        }
+
+        for (int i = 0; i < StageThemes.ThemeCount; i++)
+        {
+            string name = StageThemes.NameTurkish(i);
+            string ruleTr = StageThemes.RuleTurkish(i);
+            string ruleEn = StageThemes.RuleEnglish(i);
+
+            list.Add(new Entry(
+                StageThemes.CodexId(i),
+                Category.Stage,
+                name,
+                LocEnglishOr(name),
+                string.IsNullOrEmpty(ruleTr) ? "Başlangıç bölgesi; özel kural yok." : ruleTr,
+                string.IsNullOrEmpty(ruleEn) ? "The starting zone; no special rule." : ruleEn));
         }
 
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)

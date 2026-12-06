@@ -4,8 +4,8 @@ using UnityEngine;
 // FIRTINA KIYISI bölümünün kuralı: birkaç saniyede bir gökten ekrandaki rastgele
 // bir düşmana yıldırım düşer. Hedef ağır hasar alır (boss çok az), yakınındakiler
 // yarısını. Düşmanlar bu bölümde daha hızlı ve dayanıklı olduğu için yıldırım
-// oyuncunun dengeleyicisidir. Ek görsel gerektirmez: şimşek, ince uzun çember
-// parçalarından zikzak olarak çizilir. StageThemes açar / kapatır.
+// oyuncunun dengeleyicisidir. Yıldırımla ölen düşmanlar kariyerde sayılır
+// (YILDIRIM AVCISI başarımı). StageThemes açar / kapatır.
 public class StormWeather : MonoBehaviour
 {
     private const float MinInterval = 4.5f;
@@ -18,21 +18,13 @@ public class StormWeather : MonoBehaviour
     private const float SplashRadius = 1.5f;
     private const float SplashRatio = 0.5f;
 
-    private const int Segments = 9;
-    private const float BoltDuration = 0.22f;
-    private const int SortingOrder = 60;
-
-    private static readonly Color BoltColor = new Color(0.85f, 0.92f, 1f, 1f);
-
     private static StormWeather instance;
 
     public static bool IsActive => instance != null;
 
     private readonly List<EnemyHealth> candidates = new List<EnemyHealth>();
     private readonly List<EnemyHealth> splash = new List<EnemyHealth>();
-    private readonly SpriteRenderer[] bolt = new SpriteRenderer[Segments];
     private float timer = FirstStrikeDelay;
-    private float boltTime;
 
     public static void SetActive(bool active)
     {
@@ -50,16 +42,6 @@ public class StormWeather : MonoBehaviour
     void Awake()
     {
         instance = this;
-
-        for (int i = 0; i < Segments; i++)
-        {
-            SpriteRenderer segment = new GameObject("Bolt").AddComponent<SpriteRenderer>();
-            segment.transform.SetParent(transform, false);
-            segment.sprite = RuntimeSprites.SolidCircle;
-            segment.sortingOrder = SortingOrder;
-            segment.enabled = false;
-            bolt[i] = segment;
-        }
     }
 
     void OnDestroy()
@@ -71,23 +53,7 @@ public class StormWeather : MonoBehaviour
     void Update()
     {
         // Duraklatma ve kart ekranında zaman ölçeği 0: fırtına da durur
-        float dt = Time.deltaTime;
-
-        if (boltTime > 0f)
-        {
-            boltTime -= dt;
-            float alpha = Mathf.Clamp01(boltTime / BoltDuration);
-
-            foreach (SpriteRenderer segment in bolt)
-            {
-                Color color = BoltColor;
-                color.a = alpha;
-                segment.color = color;
-                segment.enabled = boltTime > 0f;
-            }
-        }
-
-        timer -= dt;
+        timer -= Time.deltaTime;
 
         if (timer > 0f)
             return;
@@ -133,8 +99,8 @@ public class StormWeather : MonoBehaviour
                 splash.Add(enemy);
         }
 
-        DrawBolt(cam, position);
-        ExplosionBlast.Play(position, 1.1f, Color.white, BoltColor);
+        LightningBolt.Play(position);
+        ExplosionBlast.Play(position, 1.1f, Color.white, LightningBolt.DefaultColor);
         ScreenFX.Flash(new Color(0.8f, 0.9f, 1f), 0.12f);
         Haptics.Light();
 
@@ -144,50 +110,30 @@ public class StormWeather : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayExplosion();
 
-        target.TakeDamage(DamageFor(target, 1f), DamageNumbers.Style.Chain);
+        int kills = Hit(target, 1f);
 
         foreach (EnemyHealth enemy in splash)
-        {
-            if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(DamageFor(enemy, SplashRatio), DamageNumbers.Style.Chain);
-        }
+            kills += Hit(enemy, SplashRatio);
+
+        if (kills > 0)
+            CareerStats.Add(CareerStats.StormKills, kills);
 
         return true;
+    }
+
+    // Ölürse 1 döner
+    static int Hit(EnemyHealth enemy, float ratio)
+    {
+        if (enemy == null || enemy.IsDead())
+            return 0;
+
+        enemy.TakeDamage(DamageFor(enemy, ratio), DamageNumbers.Style.Chain);
+        return enemy.IsDead() ? 1 : 0;
     }
 
     public static int DamageFor(EnemyHealth enemy, float ratio)
     {
         float share = enemy.IsBoss ? BossDamage : TargetDamage;
         return Mathf.Max(1, Mathf.RoundToInt(enemy.GetMaxHealth() * share * ratio));
-    }
-
-    // Ekranın üstünden hedefe zikzak şimşek
-    void DrawBolt(Camera cam, Vector3 target)
-    {
-        float top = cam.transform.position.y + cam.orthographicSize + 0.5f;
-        Vector3 start = new Vector3(target.x + Random.Range(-1.5f, 1.5f), top, 0f);
-        Vector3 previous = start;
-
-        for (int i = 0; i < Segments; i++)
-        {
-            float t = (i + 1f) / Segments;
-            Vector3 point = Vector3.Lerp(start, new Vector3(target.x, target.y, 0f), t);
-
-            // Son nokta tam hedefte, aradakiler yana sapar
-            if (i < Segments - 1)
-                point.x += Random.Range(-0.45f, 0.45f);
-
-            Vector3 delta = point - previous;
-            Transform segment = bolt[i].transform;
-            segment.position = (previous + point) * 0.5f;
-            segment.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-            segment.localScale = new Vector3(delta.magnitude * 1.1f, 0.14f, 1f);
-
-            bolt[i].color = BoltColor;
-            bolt[i].enabled = true;
-            previous = point;
-        }
-
-        boltTime = BoltDuration;
     }
 }

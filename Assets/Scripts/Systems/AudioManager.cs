@@ -74,6 +74,15 @@ public class AudioManager : MonoBehaviour
     private bool bossMode;
     private float bossBlend;
 
+    // Bölüm müziği katmanı (StageMusic): ana müziğin altında, bölüm değişince yumuşak geçiş
+    private const float StageLayerVolume = 0.6f;
+    private const float StageFadeSpeed = 0.5f;
+    private AudioSource stageSource;
+    private int stageTheme = -1;
+    private int playingStageTheme = -1;
+    private float stageLevel;
+    private float stagePitch = 1f;
+
     // ==================================
     // SES KANALLARI
     // ==================================
@@ -219,6 +228,8 @@ public class AudioManager : MonoBehaviour
                 savedSfxVolume;
         }
 
+        musicVolume = savedMusicVolume;
+
         // MUSIC
         if (musicSource != null)
         {
@@ -282,8 +293,67 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    // -1: bölüm müziği yok (ana menü)
+    public void SetStageMusic(int themeIndex)
+    {
+        stageTheme = themeIndex;
+
+        if (themeIndex >= 0 && stageSource == null)
+        {
+            stageSource = gameObject.AddComponent<AudioSource>();
+            stageSource.playOnAwake = false;
+            stageSource.loop = true;
+            stageSource.spatialBlend = 0f;
+            stageSource.outputAudioMixerGroup = musicSource != null ? musicSource.outputAudioMixerGroup : null;
+            stageSource.volume = 0f;
+        }
+    }
+
+    void UpdateStageMusic()
+    {
+        float dt = Time.unscaledDeltaTime;
+
+        // Ana müzik perdesi bölüme göre çok yavaş kayar
+        float pitchTarget = StageMusic.MainPitch(stageTheme);
+        if (!Mathf.Approximately(stagePitch, pitchTarget))
+        {
+            stagePitch = Mathf.MoveTowards(stagePitch, pitchTarget, dt * 0.03f);
+            ApplyMusicBlend();
+        }
+
+        if (stageSource == null)
+            return;
+
+        if (playingStageTheme != stageTheme)
+        {
+            // Önce eski katman söner, sonra yenisi başlar
+            stageLevel = Mathf.MoveTowards(stageLevel, 0f, dt * StageFadeSpeed * 2f);
+
+            if (stageLevel <= 0f)
+            {
+                stageSource.Stop();
+                playingStageTheme = stageTheme;
+
+                if (stageTheme >= 0)
+                {
+                    stageSource.clip = StageMusic.Get(stageTheme);
+                    stageSource.Play();
+                }
+            }
+        }
+        else if (stageTheme >= 0)
+        {
+            stageLevel = Mathf.MoveTowards(stageLevel, 1f, dt * StageFadeSpeed);
+        }
+
+        // Boss sırasında geri çekilir
+        stageSource.volume = musicVolume * StageLayerVolume * stageLevel * (1f - 0.7f * bossBlend);
+    }
+
     void Update()
     {
+        UpdateStageMusic();
+
         float target = bossMode ? 1f : 0f;
 
         if (Mathf.Approximately(bossBlend, target))
@@ -314,13 +384,13 @@ public class AudioManager : MonoBehaviour
         {
             // Ayrı boss müziği: iki parça arasında yumuşak geçiş
             musicSource.volume = volume * (1f - bossBlend);
-            musicSource.pitch = 1f;
+            musicSource.pitch = stagePitch;
         }
         else
         {
             // Klip yoksa ana müzik biraz hızlanır, altına bas ritmi eklenir.
             musicSource.volume = volume;
-            musicSource.pitch = Mathf.Lerp(1f, 1.1f, bossBlend);
+            musicSource.pitch = stagePitch * Mathf.Lerp(1f, 1.1f, bossBlend);
         }
 
         if (bossSource != null)

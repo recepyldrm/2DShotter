@@ -36,6 +36,7 @@ public static class MainMenuBootstrap
         AddIfMissing<GameModesUI>(ref host);
         AddIfMissing<ProfileUI>(ref host);
         AddIfMissing<MenuLeftPanel>(ref host);
+        AddIfMissing<MainMenuLayout>(ref host);
     }
 
     static void AddIfMissing<T>(ref GameObject host) where T : Component

@@ -5,10 +5,11 @@ using UnityEngine;
 //   0 Çorak Topraklar: yavaş savrulan toz
 //   1 Kızıl Çöl: hızlı yatay kum
 //   2 Zehirli Bataklık: yükselen yeşil sporlar
-//   3 Buzul Sınır: yağan kar
-//   4 Karanlık Bölge: titreşen mor ışık zerreleri
-//   5 Kül Vadisi: yükselen közler
-//   6 Fırtına Kıyısı: çapraz yağan yağmur
+//   3 Fırtına Kıyısı: çapraz yağan yağmur
+//   4 Buzul Sınır: yağan kar
+//   5 Karanlık Bölge: titreşen mor ışık zerreleri
+//   6 Kül Vadisi: yükselen közler
+// Bölüm değişince bölüm müziği de değişir ve bölüm Codex'e işlenir.
 // Ek görsel gerektirmez. Bölüm değişince eski parçacıklar söner, yenileri belirir.
 // Düşük grafik ayarında parçacık sayısı azalır. GameManager oluşturur.
 public class StageAmbience : MonoBehaviour
@@ -33,10 +34,10 @@ public class StageAmbience : MonoBehaviour
         new Style { color = new Color(0.85f, 0.78f, 0.62f), velocity = new Vector2(0.5f, 0.05f), speedJitter = 0.5f, wobble = 0.15f, size = 0.08f, alpha = 0.3f },
         new Style { color = new Color(1f, 0.6f, 0.35f), velocity = new Vector2(2.6f, -0.15f), speedJitter = 0.4f, wobble = 0.05f, size = 0.06f, alpha = 0.35f },
         new Style { color = new Color(0.55f, 1f, 0.45f), velocity = new Vector2(0.1f, 0.45f), speedJitter = 0.5f, wobble = 0.35f, size = 0.12f, alpha = 0.35f },
+        new Style { color = new Color(0.75f, 0.85f, 1f), velocity = new Vector2(-1.6f, -7f), speedJitter = 0.3f, wobble = 0f, size = 0.04f, alpha = 0.5f },
         new Style { color = Color.white, velocity = new Vector2(-0.25f, -0.9f), speedJitter = 0.4f, wobble = 0.3f, size = 0.1f, alpha = 0.55f },
         new Style { color = new Color(0.75f, 0.5f, 1f), velocity = new Vector2(0.15f, 0.15f), speedJitter = 0.6f, wobble = 0.4f, size = 0.1f, alpha = 0.45f, flicker = true },
         new Style { color = new Color(1f, 0.45f, 0.15f), velocity = new Vector2(0.2f, 0.8f), speedJitter = 0.5f, wobble = 0.25f, size = 0.08f, alpha = 0.6f, flicker = true },
-        new Style { color = new Color(0.75f, 0.85f, 1f), velocity = new Vector2(-1.6f, -7f), speedJitter = 0.3f, wobble = 0f, size = 0.04f, alpha = 0.5f },
     };
 
     private class Particle
@@ -73,6 +74,10 @@ public class StageAmbience : MonoBehaviour
     {
         if (instance == this)
             instance = null;
+
+        // Ana menüde bölüm müziği çalmasın
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.SetStageMusic(-1);
     }
 
     void Start()
@@ -107,6 +112,12 @@ public class StageAmbience : MonoBehaviour
         {
             themeIndex = current;
             style = Styles[Mathf.Clamp(current, 0, Styles.Length - 1)];
+
+            if (current >= 0 && current < StageThemes.ThemeCount)
+                Codex.Discover(StageThemes.CodexId(current));
+
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.SetStageMusic(current);
 
             // Hepsi sönüp yeni stille yeniden doğsun
             foreach (Particle particle in particles)

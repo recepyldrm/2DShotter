@@ -87,6 +87,11 @@ public static class AchievementCatalog
         new Achievement("combo_25", "SERİ KATİL", "Tek komboda 25 düşman öldür", CareerStats.BestCombo, 25, 300),
         new Achievement("combo_100", "DURDURULAMAZ SERİ", "Tek komboda 100 düşman öldür", CareerStats.BestCombo, 100, 1200),
 
+        // Fırtına Kıyısı
+        new Achievement("stage_storm", "FIRTINAYA DOĞRU", "Bir oyunda Fırtına Kıyısı'na ulaş (31. seviye)", Stat.BestLevel, 31, 800),
+        new Achievement("storm_kills_100", "YILDIRIM AVCISI", "Fırtına yıldırımlarıyla 100 düşman öldür", CareerStats.StormKills, 100, 600),
+        new Achievement("boss_stormcaller", "FIRTINAYI DİNDİREN", "Fırtına Çağıran boss'u yen", CareerStats.KillsPrefix + "boss_stormcaller", 1, 1000),
+
         // Hesap ve Codex
         new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
         new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),
