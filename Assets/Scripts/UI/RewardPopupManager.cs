@@ -19,6 +19,14 @@ public class RewardPopupManager : MonoBehaviour
     [SerializeField] private int initialPoolSize = 10;
     private readonly Queue<FloatingText> _pool = new Queue<FloatingText>();
 
+    // Kalabalıkta aynı anda düşen altınlar tek yazıda toplanır; yoksa
+    // "+2 Altın" "+1 Altın" yazıları üst üste binip okunmaz oluyordu.
+    private const float GoldMergeWindow = 0.45f;
+    private const float GoldMergeRadius = 2.5f;
+    private FloatingText _lastGold;
+    private Vector3 _lastGoldPosition;
+    private int _lastGoldAmount;
+
     [Header("Varsayılan Renkler")]
     [SerializeField] private Color goldColor = new Color(1f, 0.84f, 0.1f);
     [SerializeField] private Color expColor = new Color(0.4f, 0.75f, 1f);
@@ -60,10 +68,15 @@ public class RewardPopupManager : MonoBehaviour
     /// </summary>
     public void ShowReward(string text, Vector3 worldPosition, Color color)
     {
+        Spawn(text, worldPosition, color);
+    }
+
+    private FloatingText Spawn(string text, Vector3 worldPosition, Color color)
+    {
         if (floatingTextPrefab == null)
         {
             Debug.LogWarning("[RewardPopupManager] floatingTextPrefab atanmadı.");
-            return;
+            return null;
         }
 
         FloatingText popup = _pool.Count > 0 ? _pool.Dequeue() : CreateInstance();
@@ -76,6 +89,7 @@ public class RewardPopupManager : MonoBehaviour
 
         popup.OnComplete += ReturnToPool;
         popup.Setup(text, color);
+        return popup;
     }
 
     /// <summary>
@@ -104,6 +118,9 @@ public class RewardPopupManager : MonoBehaviour
 
     private void ReturnToPool(FloatingText popup)
     {
+        if (popup == _lastGold)
+            _lastGold = null;
+
         popup.gameObject.SetActive(false);
         _pool.Enqueue(popup);
     }
@@ -111,7 +128,21 @@ public class RewardPopupManager : MonoBehaviour
     // --- Hazır kısayollar ---
 
     public void ShowGold(int amount, Vector3 worldPosition)
-        => ShowReward("+" + amount + " " + Loc.Pick("Altın", "Gold"), worldPosition, goldColor);
+    {
+        if (_lastGold != null && _lastGold.gameObject.activeSelf && _lastGold.Age < GoldMergeWindow &&
+            (worldPosition - _lastGoldPosition).sqrMagnitude < GoldMergeRadius * GoldMergeRadius)
+        {
+            _lastGoldAmount += amount;
+            _lastGold.Refresh(GoldText(_lastGoldAmount));
+            return;
+        }
+
+        _lastGold = Spawn(GoldText(amount), worldPosition, goldColor);
+        _lastGoldPosition = worldPosition;
+        _lastGoldAmount = amount;
+    }
+
+    private static string GoldText(int amount) => "+" + amount + " " + Loc.Pick("Altın", "Gold");
 
     public void ShowExp(int amount, Vector3 worldPosition)
         => ShowReward($"+{amount} XP", worldPosition, expColor);

@@ -47,6 +47,16 @@ public class FloatingText : MonoBehaviour
     {
         _text = GetComponent<TMP_Text>();
 
+        // Prefab varsayılan (düz) yazı tipiyle geliyordu; hasar sayıları ve
+        // arayüzle aynı görünsün diye temanın yazı tipi + siyah kontur.
+        UITheme theme = UITheme.Load();
+        if (theme != null && theme.font != null)
+        {
+            _text.font = theme.font;
+            _text.outlineWidth = 0.25f;
+            _text.outlineColor = new Color32(0, 0, 0, 255);
+        }
+
         // 2D sahnede sprite'ların önünde çizilmesi için sorting ayarlarını uygula.
         // TextMeshProUGUI (Canvas içinde) kullanıyorsanız bu adım gerekmez;
         // sıralama Canvas/Component sırasına göre belirlenir.
@@ -70,12 +80,57 @@ public class FloatingText : MonoBehaviour
         _baseColor = color;
         _text.color = color;
 
-        _startPos = transform.position;
         float xOffset = Random.Range(-randomXOffset, randomXOffset);
         _moveDir = new Vector3(xOffset, 1f, 0f).normalized;
 
+        KeepInsideCamera();
+        _startPos = transform.position;
+
         _elapsed = 0f;
         transform.localScale = Vector3.one * scaleCurve.Evaluate(0f);
+    }
+
+    // Ortası ekranda olsa da uzun yazı ("KOMBO x50!  +60 ALTIN") kenardan
+    // taşabiliyordu (oyuncu ekranın solunda durur). Yazının gerçek genişliği,
+    // pop büyümesi ve yan kayması hesaba katılarak tamamen ekranda tutulur.
+    private void KeepInsideCamera()
+    {
+        Camera cam = Camera.main;
+
+        if (cam == null || !cam.orthographic)
+            return;
+
+        _text.ForceMeshUpdate();
+        Bounds bounds = _text.textBounds;
+
+        float maxScale = 1.15f;
+        float scaleX = transform.lossyScale.x / Mathf.Max(0.0001f, transform.localScale.x) * maxScale;
+        float drift = Mathf.Abs(_moveDir.x) * moveSpeed * lifetime;
+
+        float left = (bounds.center.x - bounds.extents.x) * scaleX - drift;
+        float right = (bounds.center.x + bounds.extents.x) * scaleX + drift;
+
+        float halfWidth = cam.orthographicSize * cam.aspect;
+        float margin = 0.2f;
+        float minX = cam.transform.position.x - halfWidth + margin - left;
+        float maxX = cam.transform.position.x + halfWidth - margin - right;
+
+        Vector3 position = transform.position;
+        position.x = minX > maxX ? cam.transform.position.x : Mathf.Clamp(position.x, minX, maxX);
+        transform.position = position;
+    }
+
+    /// <summary>Animasyonun başından beri geçen süre.</summary>
+    public float Age => _elapsed;
+
+    /// <summary>
+    /// Yazıyı günceller ve biraz daha ekranda tutar (birleştirilen popup'lar
+    /// için: "+2 Altın" üstüne "+1" gelince "+3 Altın" olur).
+    /// </summary>
+    public void Refresh(string text)
+    {
+        _text.text = text;
+        _elapsed = Mathf.Min(_elapsed, 0.15f);
     }
 
     private void Update()

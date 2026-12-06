@@ -31,7 +31,16 @@ public class DamageNumbers : MonoBehaviour
         public float baseScale;
         public Color color;
         public bool critical;
+        public Style style;
+        public int amount;
+        public float pulse;
     }
+
+    // Aynı yere art arda düşen sayılar (oyuncunun dibine yığılan düşmanlar,
+    // yanma, zincir) tek sayıda toplanır: üst üste "17 17 17" yerine "51".
+    private const float MergeRadius = 0.75f;
+    private const float MergeWindow = 0.3f;
+    private const float PulseTime = 0.12f;
 
     private static DamageNumbers instance;
 
@@ -55,6 +64,9 @@ public class DamageNumbers : MonoBehaviour
         bool reduced = GraphicsQuality.ReducedEffects;
 
         if (reduced && style != Style.Critical)
+            return;
+
+        if (instance != null && instance.TryMerge(worldPosition, amount, style))
             return;
 
         if (frameNumber != Time.frameCount)
@@ -124,6 +136,39 @@ public class DamageNumbers : MonoBehaviour
         return new Number { text = text };
     }
 
+    bool TryMerge(Vector3 position, int amount, Style style)
+    {
+        float radiusSqr = MergeRadius * MergeRadius;
+
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            Number number = active[i];
+
+            if (number.style != style || number.age > MergeWindow)
+                continue;
+
+            Vector2 offset = number.start - position;
+            if (offset.sqrMagnitude > radiusSqr)
+                continue;
+
+            number.amount += amount;
+            number.text.text = Format(number.amount, style);
+            number.age = Mathf.Min(number.age, MergeWindow * 0.5f);
+            number.pulse = PulseTime;
+            return true;
+        }
+
+        return false;
+    }
+
+    static string Format(int amount, Style style)
+    {
+        if (style == Style.Critical)
+            return amount + "!";
+
+        return style == Style.Heal ? "+" + amount : amount.ToString();
+    }
+
     void Spawn(Vector3 position, int amount, Style style)
     {
         Number number;
@@ -141,13 +186,16 @@ public class DamageNumbers : MonoBehaviour
         }
 
         number.critical = style == Style.Critical;
+        number.style = style;
+        number.amount = amount;
+        number.pulse = 0f;
         number.color = GetColor(style);
         number.baseScale = GetSize(style);
         number.age = 0f;
         number.start = position + new Vector3(Random.Range(-0.2f, 0.2f), 0f, 0f);
         number.drift = new Vector3(Random.Range(-0.25f, 0.25f), RiseDistance, 0f);
 
-        number.text.text = number.critical ? amount + "!" : style == Style.Heal ? "+" + amount : amount.ToString();
+        number.text.text = Format(amount, style);
         number.text.color = number.color;
         number.text.fontSize = number.baseScale;
         number.text.transform.position = number.start;
@@ -184,6 +232,13 @@ public class DamageNumbers : MonoBehaviour
             float scale = number.critical && t < 0.15f
                 ? Mathf.Lerp(1.7f, 1f, t / 0.15f)
                 : 1f;
+            // Birleşince kısa bir büyüme: sayının arttığı fark edilsin
+            if (number.pulse > 0f)
+            {
+                number.pulse -= deltaTime;
+                scale *= 1f + 0.3f * Mathf.Clamp01(number.pulse / PulseTime);
+            }
+
             number.text.transform.localScale = Vector3.one * scale;
 
             // Son %40'ta sol

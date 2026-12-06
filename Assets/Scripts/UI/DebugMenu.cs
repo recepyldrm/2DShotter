@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 // Test menüsü: sadece Editor'da ve Development Build'de vardır;
 // yayın build'inde bu dosya hiç derlenmez.
-// Ekranın sol altındaki "TEST" butonu ya da F1 ile açılır.
+// Ekranın sol kenarındaki "TEST" butonu ya da F1 ile açılır.
 // Açıkken oyun durur.
 public class DebugMenu : MonoBehaviour
 {
@@ -309,9 +309,12 @@ public class DebugMenu : MonoBehaviour
         Transform canvas = UIBuilder.CreateCanvas(transform, "DebugCanvas", 2000);
         RectTransform safeRoot = UIBuilder.CreateSafeRoot(canvas);
 
-        // Açma butonu (sol alt)
+        // Açma butonu: sol kenarın ortası, küçük ve yarı saydam. Sol alttayken
+        // ana menüdeki MEYDAN OKUMALAR butonunun üstüne biniyordu; burası hem
+        // menüde hem oyunda boş (oyuncu zeminde, can çubuğu sol üstte).
         Button openButton = UIBuilder.CreateButton(theme, safeRoot, "DebugOpenButton", "TEST", false, out _);
-        UIBuilder.Place((RectTransform)openButton.transform, new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(170f, 70f));
+        UIBuilder.Place((RectTransform)openButton.transform, new Vector2(0f, 0.62f), new Vector2(12f, 0f), new Vector2(110f, 48f));
+        openButton.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
         openButton.onClick.AddListener(Toggle);
 
         // Panel
