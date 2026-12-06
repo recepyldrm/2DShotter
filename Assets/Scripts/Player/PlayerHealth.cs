@@ -41,6 +41,10 @@ public class PlayerHealth : MonoBehaviour
     {
         Current = this;
 
+        // Yerinde yürüme animasyonu (oyuncu kıpırdamaz, adım atar)
+        if (GetComponent<PlayerWalkAnimation>() == null)
+            gameObject.AddComponent<PlayerWalkAnimation>();
+
         // Ana menüden alınan kalıcı "Başlangıç Canı" yükseltmesi
         maxHealth += PermanentUpgrades.BonusMaxHealth;
 

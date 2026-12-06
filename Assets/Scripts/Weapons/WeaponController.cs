@@ -21,6 +21,9 @@ public class WeaponController : MonoBehaviour
 
     public WeaponCatalog.Weapon CurrentWeapon => weapon;
 
+    // Her atışta (oyuncunun ateş animasyonu bunu dinler)
+    public event System.Action Fired;
+
     void Awake()
     {
         weapon = WeaponCatalog.Selected;
@@ -120,6 +123,7 @@ public class WeaponController : MonoBehaviour
         }
 
         ShowMuzzleFlash();
+        Fired?.Invoke();
 
         if (AudioManager.Instance != null)
         {

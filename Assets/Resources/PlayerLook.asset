@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b1fa37730384091b761ce3c6cdb4ea8, type: 3}
+  m_Name: PlayerLook
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerLook
+  walkSheet: {fileID: 2800000, guid: 25a95a373de399647af98ddf29d344d7, type: 3}
+  frameCount: 8
+  framesPerSecond: 10
+  shotSheet: {fileID: 2800000, guid: ad3266417dfeb2442bac644b89af010b, type: 3}
+  shotFrameCount: 4
+  shotFrameTime: 0.045
+  waistY: 30
+  figureHeight: 66
+  bodyCenterX: 62
+  muzzle: {x: 92, y: 45}
+  silhouette: {r: 0.13333334, g: 0.13333334, b: 0.13333334, a: 1}
