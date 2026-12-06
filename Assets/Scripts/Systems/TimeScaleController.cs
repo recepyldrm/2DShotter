@@ -18,6 +18,9 @@ public static class TimeScaleController
 
     public static bool IsPaused => pauseRequests.Count > 0;
 
+    // Kaç sistem oyunu durduruyor (kart ekranı üstünde pause menüsü açık mı?)
+    public static int PauseCount => pauseRequests.Count;
+
     // Test menüsünden oyun hızı (1 = normal). Duraklatmayı etkilemez.
     public static float DebugSpeed = 1f;
 

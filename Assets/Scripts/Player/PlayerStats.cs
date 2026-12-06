@@ -333,6 +333,16 @@ public class PlayerStats : MonoBehaviour
     public float thunderInterval = 8f;
     private float thunderTimer = 8f;
 
+    // El Bombası: aralıklarla en kalabalık düşman grubuna bomba atılır
+    public const float MinGrenadeInterval = 4f;
+    public const float MaxGrenadeRadius = 2.4f;
+    public const float GrenadeMinDistance = 2.2f;
+    public int grenadeLevel = 0;
+    public int grenadeDamage = 0;
+    public float grenadeRadius = 1.4f;
+    public float grenadeInterval = 7f;
+    private float grenadeTimer = 3f;
+
     // Uzak / Yakın Atış: mesafeye göre fazla hasar
     public const float LongShotDistance = 6f;
     public const float PointBlankDistance = 3.5f;
@@ -371,6 +381,21 @@ public class PlayerStats : MonoBehaviour
             thunderInterval = Mathf.Max(4f, thunderInterval - 1f);
 
         thunderTimer = Mathf.Min(thunderTimer, thunderInterval);
+    }
+
+    public void UpgradeGrenade(float rarity)
+    {
+        bool first = grenadeLevel == 0;
+        grenadeLevel++;
+        grenadeDamage += Mathf.RoundToInt((first ? 45f : 30f) * rarity);
+
+        if (!first)
+        {
+            grenadeRadius = Mathf.Min(MaxGrenadeRadius, grenadeRadius + 0.2f);
+            grenadeInterval = Mathf.Max(MinGrenadeInterval, grenadeInterval - 0.75f);
+        }
+
+        grenadeTimer = Mathf.Min(grenadeTimer, first ? 1.5f : grenadeInterval);
     }
 
     public void UpgradeLongShot(float rarity)
@@ -453,6 +478,91 @@ public class PlayerStats : MonoBehaviour
             AudioManager.Instance.PlayExplosion();
 
         target.TakeDamage(damage, DamageNumbers.Style.Critical);
+    }
+
+    private static readonly System.Collections.Generic.List<EnemyHealth> grenadeCandidates = new System.Collections.Generic.List<EnemyHealth>();
+
+    void TickGrenade(float dt)
+    {
+        grenadeTimer -= dt;
+
+        if (grenadeTimer > 0f)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player == null || player.IsDead)
+            return;
+
+        Vector3 origin = player.transform.position;
+        EnemyHealth target = BestGrenadeTarget(origin);
+
+        if (target == null)
+        {
+            grenadeTimer = 1f; // kısa süre sonra tekrar dene
+            return;
+        }
+
+        grenadeTimer = grenadeInterval;
+
+        // Düşmanlar oyuncuya doğru koştuğu için biraz önüne atılır
+        Vector3 position = target.transform.position;
+        position += (origin - position).normalized * 0.4f;
+
+        int damage = Mathf.Max(1, Mathf.RoundToInt(grenadeDamage * damageMultiplier));
+        Grenade.Throw(position, damage, grenadeRadius);
+    }
+
+    // Ekranda, oyuncudan biraz uzakta, patlama alanına en çok düşman giren hedef
+    EnemyHealth BestGrenadeTarget(Vector3 origin)
+    {
+        Camera cam = Camera.main;
+        System.Collections.Generic.List<EnemyHealth> visible = grenadeCandidates;
+        visible.Clear();
+
+        foreach (EnemyHealth enemy in EnemyHealth.Active)
+        {
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            Vector3 position = enemy.transform.position;
+
+            if (Vector2.Distance(position, origin) < GrenadeMinDistance)
+                continue;
+
+            if (cam != null)
+            {
+                Vector3 viewport = cam.WorldToViewportPoint(position);
+                if (viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f)
+                    continue;
+            }
+
+            visible.Add(enemy);
+        }
+
+        EnemyHealth best = null;
+        int bestCount = 0;
+        float radiusSqr = grenadeRadius * grenadeRadius;
+
+        foreach (EnemyHealth candidate in visible)
+        {
+            int count = 0;
+
+            foreach (EnemyHealth other in visible)
+            {
+                if (((Vector2)(other.transform.position - candidate.transform.position)).sqrMagnitude <= radiusSqr)
+                    count++;
+            }
+
+            if (count > bestCount)
+            {
+                bestCount = count;
+                best = candidate;
+            }
+        }
+
+        visible.Clear();
+        return best;
     }
 
     public void UpgradeFirstStrike(float rarity)
@@ -605,6 +715,9 @@ public class PlayerStats : MonoBehaviour
 
         if (thunderLevel > 0)
             TickThunder(dt);
+
+        if (grenadeLevel > 0)
+            TickGrenade(dt);
     }
 
     void TickChillAura(float dt)
@@ -1294,6 +1407,9 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Thunder:
                 return thunderLevel;
+
+            case UpgradeCardData.UpgradeType.Grenade:
+                return grenadeLevel;
 
             case UpgradeCardData.UpgradeType.LongShot:
                 return longShotLevel;

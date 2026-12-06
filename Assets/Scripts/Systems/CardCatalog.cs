@@ -111,6 +111,7 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Thunder: return Loc.Pick("GÖK GÜRÜLTÜSÜ", "THUNDER");
             case UpgradeCardData.UpgradeType.LongShot: return Loc.Pick("UZAK ATIŞ", "LONG SHOT");
             case UpgradeCardData.UpgradeType.PointBlank: return Loc.Pick("YAKIN ATIŞ", "POINT BLANK");
+            case UpgradeCardData.UpgradeType.Grenade: return Loc.Pick("EL BOMBASI", "GRENADE");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
@@ -163,6 +164,7 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Thunder: return Loc.Pick("Aralıklarla yıldırım düşer.", "Lightning strikes periodically.");
             case UpgradeCardData.UpgradeType.LongShot: return Loc.Pick("Uzaktaki düşmana fazla hasar.", "Extra damage to distant enemies.");
             case UpgradeCardData.UpgradeType.PointBlank: return Loc.Pick("Yakındaki düşmana fazla hasar.", "Extra damage to close enemies.");
+            case UpgradeCardData.UpgradeType.Grenade: return Loc.Pick("Aralıklarla kalabalığa el bombası atar.", "Periodically throws a grenade into crowds.");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);

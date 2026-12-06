@@ -215,6 +215,7 @@ public class ContentUpdateTests
                 stats.UpgradeThunder(3f);
                 stats.UpgradeLongShot(3f);
                 stats.UpgradePointBlank(3f);
+                stats.UpgradeGrenade(3f);
             }
 
             Assert.LessOrEqual(stats.doubleTapChance, PlayerStats.MaxDoubleTap + 0.0001f);
@@ -224,6 +225,10 @@ public class ContentUpdateTests
             Assert.LessOrEqual(stats.longShotBonus, PlayerStats.MaxLongShot + 0.0001f);
             Assert.LessOrEqual(stats.pointBlankBonus, PlayerStats.MaxPointBlank + 0.0001f);
             Assert.Less(PlayerStats.PointBlankDistance, PlayerStats.LongShotDistance, "Yakın ve uzak menzil çakışmamalı");
+            Assert.GreaterOrEqual(stats.grenadeInterval, PlayerStats.MinGrenadeInterval, "El bombası 4 sn'den sık atılmamalı");
+            Assert.LessOrEqual(stats.grenadeRadius, PlayerStats.MaxGrenadeRadius + 0.0001f);
+            Assert.Greater(stats.grenadeDamage, 0);
+            Assert.AreEqual(20, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.Grenade));
 
             // Bariyer bir vuruşu emer, sonra boşalır
             Assert.IsTrue(stats.ConsumeBarrier());
@@ -582,5 +587,17 @@ public class ContentUpdateTests
             // Döngü noktasında sıçrama (tık sesi) olmasın
             Assert.Less(Mathf.Abs(data[data.Length - 1] - data[0]), 0.3f, "Döngü dikişi: bölüm " + theme);
         }
+    }
+
+    [Test]
+    public void CardLimit_OnlyUpgradesWhenSlotsFull()
+    {
+        int max = LevelUpCardManager.MaxDistinctCards;
+
+        Assert.IsTrue(LevelUpCardManager.IsOfferable(0, 5, max - 1), "Yer varken yeni kart çıkar");
+        Assert.IsFalse(LevelUpCardManager.IsOfferable(0, 5, max), "Sınır dolunca yeni kart çıkmaz");
+        Assert.IsTrue(LevelUpCardManager.IsOfferable(2, 5, max), "Sınır dolunca da elindeki kart yükselir");
+        Assert.IsFalse(LevelUpCardManager.IsOfferable(5, 5, 0), "En üst seviyedeki kart çıkmaz");
+        Assert.Greater(LevelUpCardManager.ChoiceSeconds, 0f);
     }
 }

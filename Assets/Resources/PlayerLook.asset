@@ -19,6 +19,16 @@ MonoBehaviour:
   shotFrameCount: 4
   shotFrameTime: 0.045
   waistY: 30
+  grenadeSheet: {fileID: 2800000, guid: 20167daf96df2fa47a3acefcd85b5e65, type: 3}
+  grenadeFrameCount: 4
+  grenadeHand: {x: 74, y: 68}
+  hurtSheet: {fileID: 2800000, guid: 46dea95f495abac488566300e2c0510c, type: 3}
+  hurtFrameCount: 3
+  hurtFrameTime: 0.07
+  hurtCooldown: 0.6
+  deadSheet: {fileID: 2800000, guid: d160c635e3386aa4299abb2b419819b5, type: 3}
+  deadFrameCount: 4
+  deadFrameTime: 0.13
   figureHeight: 66
   bodyCenterX: 62
   muzzle: {x: 92, y: 45}

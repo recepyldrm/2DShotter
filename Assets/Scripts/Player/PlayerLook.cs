@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Oyuncu karakterinin yürüme ve ateş animasyonu ayarları. Kareler şeritlerden
+// Oyuncu karakterinin yürüme, ateş, el bombası, hasar ve ölüm animasyonu ayarları. Kareler şeritlerden
 // (yan yana eşit hücreler) oyun sırasında kesilir, belden aşağısı yürüme,
 // yukarısı ateş karesinden birleştirilir ve oyunun siluet tarzına uysun diye
 // tek renge boyanır. Assets/Resources/PlayerLook.asset dosyasından okunur;
@@ -41,6 +41,24 @@ public class PlayerLook : ScriptableObject
     public float shotFrameTime = 0.045f;
     [Tooltip("Bu satır ve altı (bacaklar) yürüme karesinden, üstü ateş karesinden alınır")]
     public int waistY = 30;
+
+    [Header("El bombası atışı (belden yukarısı; ilk kareler kullanılır)")]
+    public Texture2D grenadeSheet;
+    [Min(0)] public int grenadeFrameCount = 4;
+    [Tooltip("Son karede bombanın çıktığı el (piksel)")]
+    public Vector2 grenadeHand = new Vector2(74f, 68f);
+
+    [Header("Hasar (belden yukarısı)")]
+    public Texture2D hurtSheet;
+    [Min(0)] public int hurtFrameCount = 3;
+    public float hurtFrameTime = 0.07f;
+    [Tooltip("İki hasar animasyonu arasında en az bu kadar süre (sürü saldırısında sürekli oynamasın)")]
+    public float hurtCooldown = 0.6f;
+
+    [Header("Ölüm (tüm vücut; oyun durmuş olsa da oynar)")]
+    public Texture2D deadSheet;
+    [Min(0)] public int deadFrameCount = 4;
+    public float deadFrameTime = 0.13f;
 
     [Header("Karedeki ölçüler (piksel, karenin sol altından)")]
     [Tooltip("Ayaktan başa karakter boyu")]

@@ -10,6 +10,13 @@ public class LevelUpCardManager : MonoBehaviour
     // En fazla kart sayısı (dizi boyutları); gösterilen sayı cards.Length
     private const int MaxCards = 4;
 
+    // En fazla bu kadar farklı kart alınabilir; dolunca yalnızca elindeki
+    // kartların yükseltmeleri ve evrimler çıkar.
+    public const int MaxDistinctCards = 8;
+
+    // Kart seçme süresi (sn). Süre bitince gösterilenlerden rastgele biri seçilir.
+    public const float ChoiceSeconds = 10f;
+
     private int CardCount => cards != null ? cards.Length : 3;
 
     // ==================================
@@ -276,12 +283,12 @@ public class LevelUpCardManager : MonoBehaviour
 
         float neededWidth = shown * cardBaseWidth + (shown - 1) * gap;
         float fitWidth = Mathf.Max(100f, screen.rect.width - margin) / Mathf.Max(1f, neededWidth);
-        float fitHeight = Mathf.Max(100f, screen.rect.height - margin - hintSpace) / Mathf.Max(1f, cardBaseHeight);
+        float fitHeight = Mathf.Max(100f, screen.rect.height - margin - hintSpace - FooterHeight) / Mathf.Max(1f, cardBaseHeight);
         float scale = Mathf.Min(Mathf.Max(0.5f, GameBalance.I.cardScreenScale), fitWidth, fitHeight);
         float spacing = (cardBaseWidth + gap) * scale;
 
         // Kartın tamamı (yenile butonu dahil) kalan alanın ortasında
-        float centeredY = -cardCenterOffsetY * scale - hintSpace * 0.5f;
+        float centeredY = -cardCenterOffsetY * scale - hintSpace * 0.5f + FooterHeight * 0.5f;
 
         // Panel (arka planı) ortalı ve kartları saracak kadar büyük olsun; asıl boyutundan küçülmez
         if (panel.anchorMin == panel.anchorMax)
@@ -484,6 +491,7 @@ public class LevelUpCardManager : MonoBehaviour
         TimeScaleController.Pause(this);
 
         ShowFirstTimeHint();
+        StartChoiceTimer();
     }
 
     // ==================================
@@ -615,6 +623,9 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.Thunder, "GÖK GÜRÜLTÜSÜ", UpgradeCardData.UpgradeType.ChainLightning, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.LongShot, "UZAK ATIŞ", UpgradeCardData.UpgradeType.BulletSpeed, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.PointBlank, "YAKIN ATIŞ", UpgradeCardData.UpgradeType.Damage, 4);
+
+        // Yetenek kartları
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Grenade, "EL BOMBASI", UpgradeCardData.UpgradeType.ExplosiveBullet, 4);
 
         // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
@@ -814,6 +825,7 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Thunder: return playerLevel >= 5;
             case UpgradeCardData.UpgradeType.LongShot: return playerLevel >= 3;
             case UpgradeCardData.UpgradeType.PointBlank: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Grenade: return playerLevel >= 3;
             default: return true;
         }
     }
@@ -825,6 +837,8 @@ public class LevelUpCardManager : MonoBehaviour
 
         if (PlayerStats.Instance == null)
             return availableCards;
+
+        int owned = OwnedDistinctCards();
 
         foreach (UpgradeCardData card in allCards)
         {
@@ -849,13 +863,45 @@ public class LevelUpCardManager : MonoBehaviour
                     card.upgradeType
                 );
 
-            if (currentLevel < card.maxLevel && IsCardUnlocked(card.upgradeType, CurrentPlayerLevel))
+            if (IsOfferable(currentLevel, card.maxLevel, owned) && IsCardUnlocked(card.upgradeType, CurrentPlayerLevel))
             {
                 availableCards.Add(card);
             }
         }
 
         return availableCards;
+    }
+
+    // Kart sınırı: en üst seviyede değilse ve (zaten elindeyse ya da yeni
+    // kart için yer varsa) sunulabilir.
+    public static bool IsOfferable(int currentLevel, int maxLevel, int ownedDistinct)
+    {
+        if (currentLevel >= maxLevel)
+            return false;
+
+        return currentLevel > 0 || ownedDistinct < MaxDistinctCards;
+    }
+
+    // Alınmış farklı kart sayısı (evrimler sayılmaz)
+    public int OwnedDistinctCards()
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null)
+            return 0;
+
+        HashSet<UpgradeCardData.UpgradeType> seen = new HashSet<UpgradeCardData.UpgradeType>();
+
+        foreach (UpgradeCardData card in allCards)
+        {
+            if (card == null || WeaponEvolutions.IsEvolution(card.upgradeType))
+                continue;
+
+            if (stats.GetUpgradeLevel(card.upgradeType) > 0)
+                seen.Add(card.upgradeType);
+        }
+
+        return seen.Count;
     }
 
     CardChoice CreateChoice(UpgradeCardData data)
@@ -1473,6 +1519,16 @@ public class LevelUpCardManager : MonoBehaviour
                          "Every " + Number(interval) + " seconds lightning strikes a random enemy on screen for " + damage + " damage.");
             }
 
+            case UpgradeCardData.UpgradeType.Grenade:
+            {
+                bool first = stats.grenadeLevel == 0;
+                int damage = stats.grenadeDamage + Mathf.RoundToInt((first ? 45f : 30f) * rarity);
+                float interval = first ? stats.grenadeInterval : Mathf.Max(PlayerStats.MinGrenadeInterval, stats.grenadeInterval - 0.75f);
+                float radius = first ? stats.grenadeRadius : Mathf.Min(PlayerStats.MaxGrenadeRadius, stats.grenadeRadius + 0.2f);
+                return L("Her " + Number(interval) + " saniyede en kalabalık düşman grubuna el bombası atar: " + Number(radius) + " birim alanda " + damage + " hasar.",
+                         "Every " + Number(interval) + " seconds throws a grenade into the densest group: " + damage + " damage in a " + Number(radius) + " unit radius.");
+            }
+
             case UpgradeCardData.UpgradeType.LongShot:
             {
                 float bonus = Mathf.Min(PlayerStats.MaxLongShot, stats.longShotBonus + 0.15f * rarity);
@@ -1602,6 +1658,7 @@ public class LevelUpCardManager : MonoBehaviour
         }
 
         HideFirstTimeHint();
+        HideChoiceTimer();
 
         TimeScaleController.Resume(this);
 
@@ -1772,6 +1829,10 @@ public class LevelUpCardManager : MonoBehaviour
                 stats.UpgradeThunder(rarityMultiplier);
                 break;
 
+            case UpgradeCardData.UpgradeType.Grenade:
+                stats.UpgradeGrenade(rarityMultiplier);
+                break;
+
             case UpgradeCardData.UpgradeType.LongShot:
                 stats.UpgradeLongShot(rarityMultiplier);
                 break;
@@ -1884,5 +1945,143 @@ public class LevelUpCardManager : MonoBehaviour
             list[i] = list[randomIndex];
             list[randomIndex] = temp;
         }
+    }
+
+    // ==================================
+    // SEÇİM SÜRESİ ve KART SAYISI
+    // ==================================
+
+    // Kartların altındaki şerit (süre çubuğu, KARTLAR x/8) için ayrılan yer
+    private const float FooterHeight = 70f;
+
+    private GameObject footerRoot;
+    private TextMeshProUGUI footerCards;
+    private TextMeshProUGUI footerTime;
+    private RectTransform footerFill;
+    private Image footerFillImage;
+    private float choiceTimeLeft;
+    private float choiceTimeTotal;
+    private int lastWholeSecond;
+
+    void StartChoiceTimer()
+    {
+        // İlk kart ekranında (ipucu açık) okumaya vakit kalsın diye süre iki kat
+        choiceTimeTotal = hintRoot != null ? ChoiceSeconds * 2f : ChoiceSeconds;
+        choiceTimeLeft = choiceTimeTotal;
+        lastWholeSecond = -1;
+
+        BuildFooter();
+        footerRoot.SetActive(true);
+
+        UITheme theme = UITheme.Load();
+        int owned = OwnedDistinctCards();
+        Color countColor = owned >= MaxDistinctCards ? theme.mainRedHover : theme.mainWhite;
+        footerCards.text = Loc.Pick("KARTLAR ", "CARDS ") +
+            UIBuilder.ColorTag(countColor, owned + "/" + MaxDistinctCards);
+
+        RefreshFooter();
+    }
+
+    void HideChoiceTimer()
+    {
+        if (footerRoot != null)
+            footerRoot.SetActive(false);
+    }
+
+    void Update()
+    {
+        if (!isOpen || footerRoot == null)
+            return;
+
+        // Kart ekranının üstünde başka bir duraklatma (pause menüsü, reklam) varsa süre işlemez
+        if (TimeScaleController.PauseCount > 1)
+            return;
+
+        choiceTimeLeft -= Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        RefreshFooter();
+
+        if (choiceTimeLeft <= 0f)
+            PickRandomCard();
+    }
+
+    void RefreshFooter()
+    {
+        float t = Mathf.Clamp01(choiceTimeLeft / Mathf.Max(0.01f, choiceTimeTotal));
+        int whole = Mathf.CeilToInt(Mathf.Max(0f, choiceTimeLeft));
+        bool urgent = choiceTimeLeft <= 3f;
+
+        UITheme theme = UITheme.Load();
+        footerFill.anchorMax = new Vector2(t, 1f);
+        footerFillImage.color = urgent ? theme.mainRedHover : theme.mainWhite;
+        footerTime.text = whole.ToString();
+        footerTime.color = urgent ? theme.mainRedHover : theme.mainWhite;
+
+        // Son saniyelerde tık sesi
+        if (urgent && whole != lastWholeSecond && whole > 0 && lastWholeSecond != -1 && AudioManager.Instance != null)
+            AudioManager.Instance.PlayButtonClick();
+
+        lastWholeSecond = whole;
+    }
+
+    // Süre doldu: gösterilen kartlardan rastgele biri
+    void PickRandomCard()
+    {
+        List<int> options = new List<int>();
+
+        for (int i = 0; i < CardCount; i++)
+        {
+            if (choices[i] != null && choices[i].data != null)
+                options.Add(i);
+        }
+
+        if (options.Count == 0)
+        {
+            HideChoiceTimer();
+            return;
+        }
+
+        SelectCard(options[Random.Range(0, options.Count)]);
+    }
+
+    void BuildFooter()
+    {
+        if (footerRoot != null)
+            return;
+
+        UITheme theme = UITheme.Load();
+
+        Transform canvas = UIBuilder.CreateCanvas(transform, "CardTimerCanvas", 600);
+        footerRoot = canvas.gameObject;
+
+        // Tıklamaları kartlara bıraksın
+        Destroy(canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>());
+
+        RectTransform strip = UIBuilder.CreateRect("Timer", canvas);
+        UIBuilder.Place(strip, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(900f, 50f));
+
+        // Oyun sahnesinin üstünde okunsun diye koyu zemin
+        RectTransform backing = UIBuilder.CreateRect("Backing", strip);
+        UIBuilder.Stretch(backing);
+        backing.offsetMin = new Vector2(-24f, 0f);
+        backing.offsetMax = new Vector2(24f, 0f);
+        Image backingImage = backing.gameObject.AddComponent<Image>();
+        backingImage.color = new Color(0f, 0f, 0f, 0.6f);
+        backingImage.raycastTarget = false;
+
+        footerCards = UIBuilder.CreateText(theme, strip, "", 30f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        UIBuilder.Place(footerCards.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(230f, 46f));
+        footerCards.raycastTarget = false;
+
+        RectTransform bar = UIBuilder.CreateProgressBar(theme, strip, out footerFill);
+        UIBuilder.Place(bar, new Vector2(0.5f, 0.5f), new Vector2(25f, 0f), new Vector2(520f, 14f));
+        bar.GetComponent<Image>().raycastTarget = false;
+        footerFillImage = footerFill.GetComponent<Image>();
+        footerFillImage.raycastTarget = false;
+
+        footerTime = UIBuilder.CreateText(theme, strip, "", 34f, TextAlignmentOptions.MidlineRight, theme.mainWhite);
+        UIBuilder.Place(footerTime.rectTransform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(80f, 46f));
+        footerTime.raycastTarget = false;
+
+        footerRoot.SetActive(false);
     }
 }

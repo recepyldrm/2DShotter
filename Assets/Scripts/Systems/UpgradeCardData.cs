@@ -71,7 +71,10 @@ public class UpgradeCardData : ScriptableObject
         EvoThunderBounce,
         EvoPolarStorm,
         EvoApocalypse,
-        EvoBulletFeast
+        EvoBulletFeast,
+
+        // Yetenek kartları
+        Grenade
     }
 
     public enum Rarity

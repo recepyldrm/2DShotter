@@ -18,6 +18,9 @@ public class PlayerHealth : MonoBehaviour
 
     public bool IsDead => isDead;
 
+    // Hasar alındığında (canlandırma ve ikinci şanstan önce; animasyon dinler)
+    public event System.Action Damaged;
+
     public bool IsInvulnerable => Time.time < invulnerableUntil;
 
     public float InvulnerableSecondsLeft => Mathf.Max(0f, invulnerableUntil - Time.time);
@@ -156,6 +159,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         currentHealth -= damage;
+        Damaged?.Invoke();
 
         // Ekran kenarında kırmızı flaş (hasar büyüdükçe güçlü)
         ScreenFX.Hurt(maxHealth > 0 ? (float)damage / maxHealth : 1f);

@@ -398,6 +398,14 @@ public static class CardIcons
                     : Circle(x, y, 0.25f, 0f, 0.15f) || Circle(x, y, 0.6f, 0.45f, 0.15f) || Circle(x, y, 0.6f, -0.45f, 0.15f) ||
                       Circle(x, y, 0.75f, 0f, 0.13f) ? Orange : Clear;
 
+            // El Bombası: yeşil gövde, çelik kol ve pim halkası
+            case UpgradeCardData.UpgradeType.Grenade:
+                return (x, y) =>
+                    Ring(x, y, 0.42f, 0.62f, 0.2f, 0.07f) || Box(x, y, -0.2f, 0.25f, 0.2f, 0.5f) || Box(x, y, 0.1f, 0.4f, 0.55f, 0.5f) ? Steel
+                    : Circle(x, y, 0f, -0.25f, 0.6f)
+                        ? (Box(x, y, -0.6f, -0.3f, 0.6f, -0.2f) || Box(x, y, -0.05f, -0.85f, 0.05f, 0.35f) ? Outline : Green)
+                        : Clear;
+
             default:
                 return null;
         }
