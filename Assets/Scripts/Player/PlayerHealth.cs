@@ -209,6 +209,17 @@ public class PlayerHealth : MonoBehaviour
         GameLog.Log("Player can yeniledi: " + amount + " | Güncel can: " + currentHealth);
     }
 
+    // Kart takasında MAKSİMUM CAN elden çıkınca
+    public void ReduceMaxHealth(int amount)
+    {
+        if (amount <= 0)
+            return;
+
+        maxHealth = Mathf.Max(1, maxHealth - amount);
+        currentHealth = Mathf.Min(currentHealth, maxHealth);
+        UpdateUI();
+    }
+
     public void IncreaseMaxHealth(int amount)
     {
         if (amount <= 0)

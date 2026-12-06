@@ -600,4 +600,11 @@ public class ContentUpdateTests
         Assert.IsFalse(LevelUpCardManager.IsOfferable(5, 5, 0), "En üst seviyedeki kart çıkmaz");
         Assert.Greater(LevelUpCardManager.ChoiceSeconds, 0f);
     }
+
+    [Test]
+    public void CardSwap_CostGrowsPerSwap()
+    {
+        Assert.AreEqual(LevelUpCardManager.FirstSwapCost, LevelUpCardManager.SwapCostFor(0));
+        Assert.Greater(LevelUpCardManager.SwapCostFor(1), LevelUpCardManager.SwapCostFor(0));
+    }
 }

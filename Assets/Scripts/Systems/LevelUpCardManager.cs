@@ -58,6 +58,9 @@ public class LevelUpCardManager : MonoBehaviour
     {
         public UpgradeCardData data;
         public UpgradeCardData.Rarity rarity;
+
+        // Kart sınırı doluyken çıkan yeni kart: seçilince elindeki bir kartla değiştirilir
+        public bool swap;
     }
 
     // ==================================
@@ -443,8 +446,11 @@ public class LevelUpCardManager : MonoBehaviour
         List<UpgradeCardData> availableCards =
             GetAvailableCards();
 
+        // Kart sınırı doluysa ara sıra takaslık yeni bir kart da çıkar
+        UpgradeCardData swapCard = PickSwapOffer(availableCards.Count);
+
         // Oyunun sonlarında kart azaldıysa olan kadarı gösterilir.
-        int shown = Mathf.Min(CardCount, availableCards.Count);
+        int shown = Mathf.Min(CardCount, availableCards.Count + (swapCard != null ? 1 : 0));
 
         if (shown == 0)
         {
@@ -466,14 +472,19 @@ public class LevelUpCardManager : MonoBehaviour
         // Elindeki kartlar daha sık çıkar; hazır evrimler her zaman öne
         WeightedShuffle(availableCards);
         MoveEvolutionsToFront(availableCards);
+
+        // Takas kartı en sağda
+        if (swapCard != null)
+            availableCards.Insert(shown - 1, swapCard);
+
         LayoutCards(shown);
 
         for (int i = 0; i < shown; i++)
         {
-            SetChoice(
-                i,
-                CreateChoice(availableCards[i])
-            );
+            CardChoice choice = CreateChoice(availableCards[i]);
+            choice.swap = availableCards[i] == swapCard;
+
+            SetChoice(i, choice);
 
             // Kart koleksiyonu: görüldü
             CardCatalog.RecordSeen(availableCards[i].upgradeType);
@@ -968,9 +979,12 @@ public class LevelUpCardManager : MonoBehaviour
             }
         }
 
+        // Takas kartı yine takaslık bir kartla yenilenir
+        bool swapSlot = choices[cardIndex].swap;
+
         // Ekrandaki kartlar (değiştirilen dahil) tekrar çıkmasın.
         List<UpgradeCardData> availableCards =
-            GetAvailableCards();
+            swapSlot ? GetSwapCandidates() : GetAvailableCards();
 
         foreach (CardChoice choice in choices)
         {
@@ -1007,10 +1021,10 @@ public class LevelUpCardManager : MonoBehaviour
 
         UpgradeCardData oldCard = choices[cardIndex] != null ? choices[cardIndex].data : null;
 
-        SetChoice(
-            cardIndex,
-            CreateChoice(newCard)
-        );
+        CardChoice fresh = CreateChoice(newCard);
+        fresh.swap = swapSlot;
+
+        SetChoice(cardIndex, fresh);
 
         GameAnalytics.CardRerolled(
             CurrentPlayerLevel,
@@ -1220,7 +1234,9 @@ public class LevelUpCardManager : MonoBehaviour
 
             cardUI.levelText.text = WeaponEvolutions.IsEvolution(data.upgradeType)
                 ? Loc.Pick("EVRİM", "EVOLUTION")
-                : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
+                : choice.swap
+                    ? UIBuilder.ColorTag(SwapColor, Loc.Pick("TAKAS · ", "SWAP · ") + SwapCost + Loc.Pick(" ALTIN", " GOLD"))
+                    : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
         }
 
         Color rarityColor = GetRarityColor(choice.rarity);
@@ -1632,6 +1648,14 @@ public class LevelUpCardManager : MonoBehaviour
         if (!isOpen)
             return;
 
+        // Takas kartı: önce hangi kartın gideceği seçilir
+        if (choices[cardIndex] != null && choices[cardIndex].swap)
+        {
+            OpenSwapPanel(cardIndex);
+            return;
+        }
+
+        CloseSwapPanel();
         ApplyUpgrade(choices[cardIndex]);
 
         CardChoice chosen = choices[cardIndex];
@@ -1674,7 +1698,7 @@ public class LevelUpCardManager : MonoBehaviour
     // UPGRADE UYGULA
     // ==================================
 
-    void ApplyUpgrade(CardChoice choice)
+    void ApplyUpgrade(CardChoice choice, bool replay = false)
     {
         if (choice == null ||
             choice.data == null ||
@@ -1685,6 +1709,13 @@ public class LevelUpCardManager : MonoBehaviour
 
         UpgradeCardData data = choice.data;
         PlayerStats stats = PlayerStats.Instance;
+
+        // Takas için: ilk karttan önceki statlar ve alınan kartların sırası
+        if (!replay)
+        {
+            stats.CaptureCardBaseline();
+            pickedHistory.Add(choice);
+        }
 
         float rarityMultiplier =
             GetRarityMultiplier(choice.rarity);
@@ -1865,10 +1896,15 @@ public class LevelUpCardManager : MonoBehaviour
                 if (WeaponEvolutions.IsEvolution(data.upgradeType))
                 {
                     stats.ApplyEvolution(data.upgradeType);
-                    AnnounceEvolution(data.upgradeType);
+
+                    if (!replay)
+                        AnnounceEvolution(data.upgradeType);
                 }
                 break;
         }
+
+        if (replay)
+            return;
 
         HintEvolutionProgress(data.upgradeType);
 
@@ -2030,13 +2066,28 @@ public class LevelUpCardManager : MonoBehaviour
 
         for (int i = 0; i < CardCount; i++)
         {
-            if (choices[i] != null && choices[i].data != null)
+            if (choices[i] != null && choices[i].data != null && !choices[i].swap)
                 options.Add(i);
         }
 
         if (options.Count == 0)
         {
+            // Yalnızca takas kartı vardı: kart almadan kapat
+            CloseSwapPanel();
             HideChoiceTimer();
+            isOpen = false;
+
+            if (upgradePanel != null)
+                upgradePanel.SetActive(false);
+
+            HideFirstTimeHint();
+            TimeScaleController.Resume(this);
+
+            if (pendingLevelUps > 0)
+            {
+                pendingLevelUps--;
+                ShowCards();
+            }
             return;
         }
 
@@ -2083,5 +2134,249 @@ public class LevelUpCardManager : MonoBehaviour
         footerTime.raycastTarget = false;
 
         footerRoot.SetActive(false);
+    }
+
+    // ==================================
+    // KART TAKASI
+    // ==================================
+
+    // Kart sınırı doluyken bir kart ekranında takas kartı çıkma şansı
+    // (yükseltilecek kart azsa her zaman çıkar)
+    private const float SwapOfferChance = 0.5f;
+    public const int FirstSwapCost = 60;
+    public const int SwapCostIncrease = 30;
+
+    private static readonly Color SwapColor = new Color(0.45f, 0.85f, 1f);
+
+    private readonly List<CardChoice> pickedHistory = new List<CardChoice>();
+    private int swapsDone;
+    private int swapCardIndex = -1;
+    private GameObject swapRoot;
+
+    // Bu oyundaki n. takasın bedeli
+    public static int SwapCostFor(int swapsDone) => FirstSwapCost + swapsDone * SwapCostIncrease;
+
+    int SwapCost => SwapCostFor(swapsDone);
+
+    // Sınır doluyken alınabilecek yeni kartlar
+    List<UpgradeCardData> GetSwapCandidates()
+    {
+        List<UpgradeCardData> list = new List<UpgradeCardData>();
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null || OwnedDistinctCards() < MaxDistinctCards)
+            return list;
+
+        foreach (UpgradeCardData card in allCards)
+        {
+            if (card == null || WeaponEvolutions.IsEvolution(card.upgradeType))
+                continue;
+
+            if (GameModes.OneHitDeath && IsSurvivalCard(card.upgradeType))
+                continue;
+
+            if (stats.GetUpgradeLevel(card.upgradeType) == 0 && IsCardUnlocked(card.upgradeType, CurrentPlayerLevel) &&
+                !list.Contains(card))
+            {
+                list.Add(card);
+            }
+        }
+
+        return list;
+    }
+
+    UpgradeCardData PickSwapOffer(int upgradeCount)
+    {
+        List<UpgradeCardData> candidates = GetSwapCandidates();
+
+        if (candidates.Count == 0)
+            return null;
+
+        if (upgradeCount >= CardCount && Random.value > SwapOfferChance)
+            return null;
+
+        return candidates[Random.Range(0, candidates.Count)];
+    }
+
+    // Kartı elden çıkarır: statlar baştan kurulur, kalan kartlar sırayla yeniden uygulanır
+    public bool RemoveOwnedCard(UpgradeCardData.UpgradeType type)
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null)
+            return false;
+
+        pickedHistory.RemoveAll(c => c == null || c.data == null || c.data.upgradeType == type);
+
+        return stats.RebuildCards(() =>
+        {
+            foreach (CardChoice picked in pickedHistory)
+                ApplyUpgrade(picked, true);
+        });
+    }
+
+    // Elindeki kartlar (alınma sırasıyla)
+    List<UpgradeCardData> OwnedCards()
+    {
+        List<UpgradeCardData> owned = new List<UpgradeCardData>();
+        PlayerStats stats = PlayerStats.Instance;
+
+        foreach (CardChoice picked in pickedHistory)
+        {
+            UpgradeCardData data = picked.data;
+
+            if (data == null || WeaponEvolutions.IsEvolution(data.upgradeType) || owned.Contains(data))
+                continue;
+
+            if (stats != null && stats.GetUpgradeLevel(data.upgradeType) > 0)
+                owned.Add(data);
+        }
+
+        return owned;
+    }
+
+    void OpenSwapPanel(int cardIndex)
+    {
+        CloseSwapPanel();
+
+        CardChoice incoming = choices[cardIndex];
+        if (incoming == null || incoming.data == null)
+            return;
+
+        swapCardIndex = cardIndex;
+
+        UITheme theme = UITheme.Load();
+        int cost = SwapCost;
+        int gold = GameManager.Instance != null ? GameManager.Instance.gold : 0;
+        bool affordable = gold >= cost;
+
+        Transform canvas = UIBuilder.CreateCanvas(transform, "CardSwapCanvas", 650);
+        swapRoot = canvas.gameObject;
+
+        RectTransform dim = UIBuilder.CreateDim(canvas, "Dim", 0.8f);
+        RectTransform window = UIBuilder.CreateWindow(theme, dim, new Vector2(0.17f, 0.12f), new Vector2(0.83f, 0.88f));
+
+        UIBuilder.CreateWindowTitle(theme, window, Loc.Pick("KART TAKASI", "CARD SWAP"));
+
+        TextMeshProUGUI info = UIBuilder.CreateText(
+            theme,
+            window,
+            Loc.Pick("Hangi kartın yerine ", "Which card should ") +
+            UIBuilder.ColorTag(SwapColor, Loc.T(incoming.data.cardName)) +
+            Loc.Pick(" gelsin? Giden kartın tüm seviyeleri kaybolur.", " replace? The replaced card loses all its levels.") +
+            "\n" + Loc.Pick("Bedel: ", "Cost: ") +
+            UIBuilder.ColorTag(affordable ? theme.mainWhite : theme.mainRedHover, cost + Loc.Pick(" altın", " gold")) +
+            Loc.Pick("  (Altının: ", "  (Your gold: ") + gold + ")",
+            30f,
+            TextAlignmentOptions.Center,
+            theme.mainWhite
+        );
+        info.rectTransform.anchorMin = new Vector2(0.05f, 1f);
+        info.rectTransform.anchorMax = new Vector2(0.95f, 1f);
+        info.rectTransform.pivot = new Vector2(0.5f, 1f);
+        info.rectTransform.offsetMin = new Vector2(0f, -250f);
+        info.rectTransform.offsetMax = new Vector2(0f, -145f);
+
+        // Elindeki 8 kart: 4x2
+        RectTransform grid = UIBuilder.CreateRect("Owned", window);
+        grid.anchorMin = new Vector2(0.04f, 0f);
+        grid.anchorMax = new Vector2(0.96f, 1f);
+        grid.offsetMin = new Vector2(0f, 130f);
+        grid.offsetMax = new Vector2(0f, -265f);
+
+        List<UpgradeCardData> owned = OwnedCards();
+        const int columns = 4;
+        int rows = Mathf.Max(1, Mathf.CeilToInt(owned.Count / (float)columns));
+
+        for (int i = 0; i < owned.Count; i++)
+        {
+            UpgradeCardData data = owned[i];
+            int level = PlayerStats.Instance != null ? PlayerStats.Instance.GetUpgradeLevel(data.upgradeType) : 0;
+
+            Button button = UIBuilder.CreateButton(
+                theme,
+                grid,
+                "Own_" + data.upgradeType,
+                Loc.T(data.cardName) + "\n<size=75%>" + Loc.T("SV. ") + level + " / " + data.maxLevel + "</size>",
+                false,
+                out TextMeshProUGUI label
+            );
+
+            int col = i % columns;
+            int row = i / columns;
+            RectTransform rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(col / (float)columns, 1f - (row + 1) / (float)rows);
+            rect.anchorMax = new Vector2((col + 1) / (float)columns, 1f - row / (float)rows);
+            rect.offsetMin = new Vector2(8f, 8f);
+            rect.offsetMax = new Vector2(-8f, -8f);
+
+            label.rectTransform.offsetMin = new Vector2(0f, 0f);
+            label.rectTransform.offsetMax = new Vector2(0f, -62f);
+            label.fontSizeMax = 30f;
+            label.fontSizeMin = 14f;
+
+            Sprite iconSprite = CardIcons.For(data.upgradeType);
+            if (iconSprite == null)
+                iconSprite = data.icon;
+
+            if (iconSprite != null)
+            {
+                RectTransform iconRect = UIBuilder.CreateRect("Icon", rect);
+                UIBuilder.Place(iconRect, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(52f, 52f));
+                Image icon = iconRect.gameObject.AddComponent<Image>();
+                icon.sprite = iconSprite;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+
+            button.interactable = affordable;
+
+            UpgradeCardData.UpgradeType type = data.upgradeType;
+            button.onClick.AddListener(() => ConfirmSwap(type));
+        }
+
+        Button cancel = UIBuilder.CreateButton(theme, window, "Cancel", Loc.Pick("VAZGEÇ", "CANCEL"), true, out _);
+        UIBuilder.Place((RectTransform)cancel.transform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(320f, 85f));
+        cancel.onClick.AddListener(CloseSwapPanel);
+    }
+
+    void ConfirmSwap(UpgradeCardData.UpgradeType outgoing)
+    {
+        if (!isOpen || swapCardIndex < 0 || swapCardIndex >= CardCount)
+            return;
+
+        CardChoice incoming = choices[swapCardIndex];
+
+        if (incoming == null || incoming.data == null || GameManager.Instance == null)
+            return;
+
+        int cost = SwapCost;
+
+        if (!GameManager.Instance.TrySpendGold(cost))
+        {
+            GameLog.Log("Takas için yeterli altın yok: " + cost);
+            return;
+        }
+
+        swapsDone++;
+        RemoveOwnedCard(outgoing);
+
+        GameLog.Log("Kart takası: " + outgoing + " -> " + incoming.data.upgradeType + " (" + cost + " altın)");
+
+        int index = swapCardIndex;
+        incoming.swap = false;
+        CloseSwapPanel();
+        SelectCard(index);
+    }
+
+    void CloseSwapPanel()
+    {
+        swapCardIndex = -1;
+
+        if (swapRoot != null)
+        {
+            Destroy(swapRoot);
+            swapRoot = null;
+        }
     }
 }

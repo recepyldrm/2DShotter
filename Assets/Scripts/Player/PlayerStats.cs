@@ -1275,7 +1275,8 @@ public class PlayerStats : MonoBehaviour
         PlayerHealth playerHealth =
             FindAnyObjectByType<PlayerHealth>();
 
-        if (playerHealth != null)
+        // Kart takasında yeniden kurulurken can farkı sonradan tek seferde uygulanır
+        if (playerHealth != null && !replayingCards)
         {
             playerHealth.IncreaseMaxHealth(
                 amount
@@ -1420,5 +1421,66 @@ public class PlayerStats : MonoBehaviour
             default:
                 return evolutions.Contains(type) ? 1 : 0;
         }
+    }
+
+    // ==================================
+    // KART TAKASI
+    // ==================================
+
+    // İlk karttan önceki statlar (kalıcı yükseltmeler ve pilot dahil).
+    // Bir kart elden çıkarılınca statlar buna döner ve kalan kartlar
+    // alındıkları sırayla yeniden uygulanır.
+    private string cardBaseline;
+    private bool replayingCards;
+
+    public void CaptureCardBaseline()
+    {
+        if (cardBaseline == null)
+            cardBaseline = JsonUtility.ToJson(this);
+    }
+
+    public bool RebuildCards(System.Action replay)
+    {
+        if (cardBaseline == null || replay == null)
+            return false;
+
+        int oldBonusHealth = bonusMaxHealth;
+        bool wasBarrierReady = barrierReady;
+
+        JsonUtility.FromJsonOverwrite(cardBaseline, this);
+        evolutions.Clear();
+
+        replayingCards = true;
+
+        try
+        {
+            replay();
+        }
+        finally
+        {
+            replayingCards = false;
+        }
+
+        // Anlık durumlar korunur (kalkan yeniden dolmasın)
+        barrierReady = barrierLevel > 0 && wasBarrierReady;
+
+        if (chillLevel == 0 && chillRing != null)
+        {
+            Destroy(chillRing.gameObject);
+            chillRing = null;
+        }
+
+        int delta = bonusMaxHealth - oldBonusHealth;
+        PlayerHealth playerHealth = PlayerHealth.Current;
+
+        if (playerHealth != null)
+        {
+            if (delta > 0)
+                playerHealth.IncreaseMaxHealth(delta);
+            else if (delta < 0)
+                playerHealth.ReduceMaxHealth(-delta);
+        }
+
+        return true;
     }
 }
