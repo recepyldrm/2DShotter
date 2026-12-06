@@ -471,4 +471,40 @@ public class ContentUpdateTests
             Assert.GreaterOrEqual(WeaponEvolutions.PrimaryMaxLevel(evolution.primary), 1);
         }
     }
+
+    // ---------- Titreşim şiddeti ----------
+
+    [Test]
+    public void Haptics_LegacyToggleMigratesAndLevelsCycle()
+    {
+        // Eski sürüm: sadece açık/kapalı kaydı
+        PlayerPrefs.DeleteKey(GameKeys.VibrationStrength);
+        PlayerPrefs.SetInt(GameKeys.VibrationEnabled, 0);
+        Assert.AreEqual(Haptics.Strength.Off, Haptics.Level);
+        Assert.IsFalse(Haptics.Enabled);
+
+        PlayerPrefs.SetInt(GameKeys.VibrationEnabled, 1);
+        Assert.AreEqual(Haptics.Strength.Normal, Haptics.Level);
+
+        // Şiddet seçilince eski anahtar da güncellenir
+        Haptics.Level = Haptics.Strength.Strong;
+        Assert.AreEqual(Haptics.Strength.Strong, Haptics.Level);
+        Assert.AreEqual(1, PlayerPrefs.GetInt(GameKeys.VibrationEnabled));
+
+        Haptics.Level = Haptics.Next(Haptics.Level);
+        Assert.AreEqual(Haptics.Strength.Off, Haptics.Level);
+        Assert.AreEqual(0, PlayerPrefs.GetInt(GameKeys.VibrationEnabled));
+        Assert.AreEqual(Haptics.Strength.Light, Haptics.Next(Haptics.Strength.Off));
+    }
+
+    // ---------- Fırtına Kıyısı ----------
+
+    [Test]
+    public void Stages_StormCoastIsSeventhStage()
+    {
+        Assert.GreaterOrEqual(StageThemes.ThemeCount, 7);
+        Assert.AreEqual(6, StageThemes.StageForLevel(61));
+        Assert.IsFalse(string.IsNullOrEmpty(StageThemes.StageName(6)));
+        Assert.IsFalse(StormWeather.IsActive);
+    }
 }

@@ -50,45 +50,7 @@ public class SettingsManager : MonoBehaviour
         settingsUI = gameObject.AddComponent<SettingsUI>();
     }
 
-    // ==================================
-    // TİTREŞİM AYARI
-    // ==================================
-
-    private TMPro.TextMeshProUGUI vibrationText;
-
     private SettingsUI settingsUI;
-
-    // Ayarlar panelinin altına "TİTREŞİM: AÇIK/KAPALI" butonu ekler.
-    void CreateVibrationToggle()
-    {
-        if (settingsPanel == null)
-            return;
-
-        UITheme theme = UITheme.Load();
-
-        Button button = UIBuilder.CreateButton(theme, settingsPanel.transform, "VibrationButton", string.Empty, false, out vibrationText);
-        UIBuilder.Place((RectTransform)button.transform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(360f, 90f));
-
-        button.onClick.AddListener(() =>
-        {
-            UIBuilder.PlayClick();
-            Haptics.Enabled = !Haptics.Enabled;
-            UpdateVibrationText();
-
-            // Açılınca hissettir
-            Haptics.Medium();
-        });
-
-        UpdateVibrationText();
-    }
-
-    void UpdateVibrationText()
-    {
-        if (vibrationText != null)
-        {
-            vibrationText.text = Haptics.Enabled ? "TİTREŞİM: AÇIK" : "TİTREŞİM: KAPALI";
-        }
-    }
 
     // SETTINGS AÇ
     public void OpenSettings()

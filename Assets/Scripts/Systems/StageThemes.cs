@@ -7,6 +7,7 @@ using UnityEngine.UI;
 // Bölümler: her LevelsPerStage seviyede arka plan katmanları ve kamera rengi
 // yavaşça yeni bölümün rengine döner, ekranda bölüm adı görünür.
 // Ek görsel gerektirmez; mevcut arka plan sprite'larını renklendirir.
+// Bölüm 7 (FIRTINA KIYISI) yeni: ekrandaki düşmanlara yıldırım düşer.
 public class StageThemes : MonoBehaviour
 {
     public const int LevelsPerStage = 10;
@@ -25,6 +26,9 @@ public class StageThemes : MonoBehaviour
         public float rangedChance = 1f;
         public float shieldedChance = 1f;
         public float splitterChance = 1f;
+
+        // FIRTINA KIYISI: düşmanlara yıldırım düşer (StormWeather)
+        public bool storm;
 
         public string ruleTurkish = string.Empty;
         public string ruleEnglish = string.Empty;
@@ -82,6 +86,16 @@ public class StageThemes : MonoBehaviour
             health = 1.1f,
             ruleTurkish = "Her türden özel düşman çoğaldı",
             ruleEnglish = "More special enemies of every kind"
+        },
+        new Theme
+        {
+            name = "FIRTINA KIYISI",
+            tint = new Color(0.62f, 0.72f, 0.84f, 1f),
+            speed = 1.12f,
+            health = 1.2f,
+            storm = true,
+            ruleTurkish = "Yıldırımlar düşmanları çarpar; düşmanlar hızlı ve dayanıklı",
+            ruleEnglish = "Lightning strikes enemies; enemies are fast and tough"
         }
     };
 
@@ -146,6 +160,7 @@ public class StageThemes : MonoBehaviour
         instance.fixedStage = true;
         instance.currentStage = themeIndex;
         activeTheme = target;
+        StormWeather.SetActive(target.storm);
         instance.ApplyTint(target.tint);
         instance.StartCoroutine(instance.ShowChallengeBanner(target));
     }
@@ -235,6 +250,7 @@ public class StageThemes : MonoBehaviour
         }
 
         activeTheme = target;
+        StormWeather.SetActive(target.storm);
         transition = StartCoroutine(Transition(target.tint));
         StartCoroutine(ShowBanner(stage, target));
     }
@@ -283,6 +299,8 @@ public class StageThemes : MonoBehaviour
         // Seviye kartı kapanana kadar bekle
         while (TimeScaleController.IsPaused)
             yield return null;
+
+        Haptics.Medium();
 
         bannerTitle.text = Loc.T("BÖLÜM") + " " + (stage + 1);
         bannerName.text = Loc.T(stageTheme.name);

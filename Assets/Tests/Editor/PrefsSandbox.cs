@@ -104,7 +104,9 @@ public class PrefsSandbox
             GameKeys.CodexSeen,
             GameKeys.SelectedPilot,
             GameKeys.PilotsSeenLevel,
-            GameKeys.HintsSeen
+            GameKeys.HintsSeen,
+            GameKeys.VibrationEnabled,
+            GameKeys.VibrationStrength
         };
 
         foreach (GameModes.Mode mode in GameModes.Playable)

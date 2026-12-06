@@ -2,12 +2,25 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Ayarlar penceresi: müzik / efekt sesi, titreşim, grafik kalitesi ve dil.
-// SettingsManager açar; kendi arayüzünü kodla kurar.
+// Ayarlar penceresi, üç sekme:
+//   SES: müzik / efekt sesi, titreşim şiddeti
+//   GÖRÜNTÜ: grafik kalitesi, kare hızı, ekran sarsıntısı, hasar sayıları
+//   OYUN: otomatik zorluk, bildirimler, dil (sadece ana menüde), ipuçlarını sıfırla
+// SettingsManager (ana menü) ve PauseManager (oyun içi) açar; arayüzünü kodla kurar.
 public class SettingsUI : MonoBehaviour
 {
+    private enum Tab { Sound, Display, Game }
+
     private UITheme theme;
     private GameObject panel;
+
+    private Button soundTab;
+    private Button displayTab;
+    private Button gameTab;
+    private GameObject soundPage;
+    private GameObject displayPage;
+    private GameObject gamePage;
+    private Tab current = Tab.Sound;
 
     private Slider musicSlider;
     private Slider sfxSlider;
@@ -19,6 +32,8 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI damageNumbersText;
     private TextMeshProUGUI adaptiveText;
     private TextMeshProUGUI languageText;
+    private TextMeshProUGUI hintsText;
+    private bool hintsReset;
 
     public System.Action OnClosed;
 
@@ -31,7 +46,9 @@ public class SettingsUI : MonoBehaviour
 
     public void Show()
     {
+        hintsReset = false;
         Refresh();
+        SelectTab(current);
         panel.SetActive(true);
     }
 
@@ -61,17 +78,36 @@ public class SettingsUI : MonoBehaviour
             sfxSlider.SetValueWithoutNotify(AudioManager.Instance.GetSfxVolume());
         }
 
-        vibrationText.text = Loc.T(Haptics.Enabled ? "AÇIK" : "KAPALI");
+        vibrationText.text = Haptics.Label(Haptics.Level);
 
         if (notificationsText != null)
-            notificationsText.text = Loc.T(GameNotifications.Enabled ? "AÇIK" : "KAPALI");
+            notificationsText.text = OnOff(GameNotifications.Enabled);
+
         graphicsText.text = GraphicsQuality.Label(GraphicsQuality.Current);
         fpsText.text = GraphicsQuality.FpsLabel(GraphicsQuality.FpsSetting);
-        shakeText.text = Loc.T(GraphicsQuality.ScreenShake ? "AÇIK" : "KAPALI");
-        damageNumbersText.text = Loc.T(GraphicsQuality.DamageNumbers ? "AÇIK" : "KAPALI");
-        adaptiveText.text = Loc.T(AdaptiveDifficulty.Enabled ? "AÇIK" : "KAPALI");
+        shakeText.text = OnOff(GraphicsQuality.ScreenShake);
+        damageNumbersText.text = OnOff(GraphicsQuality.DamageNumbers);
+        adaptiveText.text = OnOff(AdaptiveDifficulty.Enabled);
+
         if (languageText != null)
             languageText.text = Loc.LanguageName(Loc.Current);
+
+        hintsText.text = hintsReset ? Loc.Pick("SIFIRLANDI", "RESET") : Loc.Pick("SIFIRLA", "RESET");
+    }
+
+    static string OnOff(bool on) => Loc.T(on ? "AÇIK" : "KAPALI");
+
+    void SelectTab(Tab tab)
+    {
+        current = tab;
+
+        theme.ApplyButton(soundTab, (Image)soundTab.targetGraphic, tab == Tab.Sound);
+        theme.ApplyButton(displayTab, (Image)displayTab.targetGraphic, tab == Tab.Display);
+        theme.ApplyButton(gameTab, (Image)gameTab.targetGraphic, tab == Tab.Game);
+
+        soundPage.SetActive(tab == Tab.Sound);
+        displayPage.SetActive(tab == Tab.Display);
+        gamePage.SetActive(tab == Tab.Game);
     }
 
     // ==================================
@@ -86,15 +122,52 @@ public class SettingsUI : MonoBehaviour
         RectTransform window = UIBuilder.CreateWindow(
             theme,
             UIBuilder.CreateSafeRoot(dim),
-            new Vector2(0.22f, 0.08f),
-            new Vector2(0.78f, 0.92f)
+            new Vector2(0.18f, 0.06f),
+            new Vector2(0.82f, 0.94f)
         );
 
         UIBuilder.CreateWindowTitle(theme, window, "AYARLAR");
         UIBuilder.CreateWindowCloseButton(theme, window).onClick.AddListener(Close);
 
-        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(70f, 40f), new Vector2(-70f, -160f), 18f);
+        soundTab = CreateTab(window, "SoundTab", Loc.Pick("SES", "SOUND"), -330f, Tab.Sound);
+        displayTab = CreateTab(window, "DisplayTab", Loc.Pick("GÖRÜNTÜ", "DISPLAY"), 0f, Tab.Display);
+        gameTab = CreateTab(window, "GameTab", Loc.Pick("OYUN", "GAME"), 330f, Tab.Game);
 
+        BuildSoundPage(CreatePage(window, out soundPage));
+        BuildDisplayPage(CreatePage(window, out displayPage));
+        BuildGamePage(CreatePage(window, out gamePage));
+
+        SelectTab(Tab.Sound);
+
+        panel.SetActive(false);
+        // Duraklatma menüsünün üstünde açılan ayarlar gruba girmez (menü kapanmasın).
+        if (IsMainMenu)
+        {
+            ExclusiveWindow.Register(panel);
+        }
+    }
+
+    static bool IsMainMenu =>
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene;
+
+    Button CreateTab(RectTransform window, string name, string label, float x, Tab tab)
+    {
+        Button button = UIBuilder.CreateButton(theme, window, name, label, tab == Tab.Sound, out _);
+        UIBuilder.Place((RectTransform)button.transform, new Vector2(0.5f, 1f), new Vector2(x, -195f), new Vector2(310f, 80f));
+        button.onClick.AddListener(() => { UIBuilder.PlayClick(); SelectTab(tab); });
+        return button;
+    }
+
+    // Sekmelerin (155-235) altından başlayan kaydırılabilir sayfa
+    RectTransform CreatePage(RectTransform window, out GameObject page)
+    {
+        RectTransform content = UIBuilder.CreateScrollList(window, new Vector2(70f, 40f), new Vector2(-70f, -255f), 18f);
+        page = content.parent.parent.gameObject;
+        return content;
+    }
+
+    void BuildSoundPage(RectTransform content)
+    {
         musicSlider = UIBuilder.CreateSlider(theme, CreateRow(content, "MÜZİK SESİ"), 0.5f);
         Stretch(musicSlider);
         musicSlider.onValueChanged.AddListener(value =>
@@ -120,49 +193,25 @@ public class SettingsUI : MonoBehaviour
 
         vibrationText = CreateToggleButton(CreateRow(content, "TİTREŞİM"), () =>
         {
-            Haptics.Enabled = !Haptics.Enabled;
-            Haptics.Medium();
+            Haptics.Level = Haptics.Next(Haptics.Level);
+
+            // Seçilen şiddeti hissettir
+            Haptics.Heavy();
         });
 
-        // Bildirimler (paket kurulu değilse satır görünmez)
-        if (GameNotifications.IsSupported)
-        {
-            notificationsText = CreateToggleButton(CreateRow(content, "BİLDİRİMLER"), () =>
-            {
-                GameNotifications.Enabled = !GameNotifications.Enabled;
-            });
-        }
+        CreateHint(content, Loc.Pick(
+            "Hasar alınca, elit ve boss öldürünce, sandık açınca, kombo ve evrimde titrer.",
+            "Vibrates on damage, elite and boss kills, chests, combos and evolutions."));
+    }
 
+    void BuildDisplayPage(RectTransform content)
+    {
         graphicsText = CreateToggleButton(CreateRow(content, "GRAFİK"), () =>
         {
             GraphicsQuality.Current = (GraphicsQuality.Level)(((int)GraphicsQuality.Current + 1) % 3);
         });
 
-        TextMeshProUGUI hint = UIBuilder.CreateText(
-            theme,
-            content,
-            "Düşük: pil tasarrufu (30 FPS). Yüksek: en akıcı görüntü.",
-            24f,
-            TextAlignmentOptions.TopRight,
-            theme.greyLight
-        );
-        hint.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
-
-        adaptiveText = CreateToggleButton(CreateRow(content, Loc.Pick("OTOMATİK ZORLUK", "ADAPTIVE DIFFICULTY")), () =>
-        {
-            AdaptiveDifficulty.Enabled = !AdaptiveDifficulty.Enabled;
-        });
-
-        TextMeshProUGUI adaptiveHint = UIBuilder.CreateText(
-            theme,
-            content,
-            Loc.Pick("Oyun çok kolay giderse düşmanlar güçlenir, sonraki oyunlar da daha zor başlar (altın ve skor da artar). Meydan okumalarda kapalıdır.",
-                     "If runs get too easy, enemies grow stronger and next runs start harder (gold and score rise too). Off in challenges."),
-            24f,
-            TextAlignmentOptions.TopRight,
-            theme.greyLight
-        );
-        adaptiveHint.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+        CreateHint(content, "Düşük: pil tasarrufu (30 FPS). Yüksek: en akıcı görüntü.");
 
         fpsText = CreateToggleButton(CreateRow(content, Loc.Pick("KARE HIZI", "FRAME RATE")), () =>
         {
@@ -181,10 +230,31 @@ public class SettingsUI : MonoBehaviour
         {
             GraphicsQuality.DamageNumbers = !GraphicsQuality.DamageNumbers;
         });
+    }
+
+    void BuildGamePage(RectTransform content)
+    {
+        adaptiveText = CreateToggleButton(CreateRow(content, Loc.Pick("OTOMATİK ZORLUK", "ADAPTIVE DIFFICULTY")), () =>
+        {
+            AdaptiveDifficulty.Enabled = !AdaptiveDifficulty.Enabled;
+        });
+
+        CreateHint(content, Loc.Pick(
+            "Oyun çok kolay giderse düşmanlar güçlenir, sonraki oyunlar da daha zor başlar (altın ve skor da artar). Meydan okumalarda kapalıdır.",
+            "If runs get too easy, enemies grow stronger and next runs start harder (gold and score rise too). Off in challenges."));
+
+        // Bildirimler (paket kurulu değilse satır görünmez)
+        if (GameNotifications.IsSupported)
+        {
+            notificationsText = CreateToggleButton(CreateRow(content, "BİLDİRİMLER"), () =>
+            {
+                GameNotifications.Enabled = !GameNotifications.Enabled;
+            });
+        }
 
         // Dil değişince sahne yeniden yüklenir; oyun sırasında bu oyunu
         // sıfırlayacağı için dil sadece ana menüden değiştirilebilir.
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene)
+        if (IsMainMenu)
         {
             languageText = CreateToggleButton(CreateRow(content, "DİL"), () =>
             {
@@ -192,12 +262,15 @@ public class SettingsUI : MonoBehaviour
             });
         }
 
-        panel.SetActive(false);
-        // Duraklatma menüsünün üstünde açılan ayarlar gruba girmez (menü kapanmasın).
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameKeys.MainMenuScene)
+        hintsText = CreateToggleButton(CreateRow(content, Loc.Pick("İPUÇLARI", "HINTS")), () =>
         {
-            ExclusiveWindow.Register(panel);
-        }
+            GameHints.ResetAll();
+            hintsReset = true;
+        });
+
+        CreateHint(content, Loc.Pick(
+            "Oyun içi bir kerelik ipuçları yeniden gösterilir.",
+            "One-time in-game hints will be shown again."));
     }
 
     // Solda başlık, sağda kontrol alanı olan satır. Kontrol alanını döner.
@@ -224,6 +297,12 @@ public class SettingsUI : MonoBehaviour
         control.offsetMax = new Vector2(-UITheme.NoticeInsetX, -UITheme.NoticeInsetTop);
 
         return control;
+    }
+
+    void CreateHint(RectTransform content, string text)
+    {
+        TextMeshProUGUI hint = UIBuilder.CreateText(theme, content, text, 24f, TextAlignmentOptions.TopRight, theme.greyLight);
+        hint.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
     }
 
     TextMeshProUGUI CreateToggleButton(RectTransform control, System.Action onClick)

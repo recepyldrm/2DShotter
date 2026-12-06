@@ -8,6 +8,7 @@ using UnityEngine;
 //   3 Buzul Sınır: yağan kar
 //   4 Karanlık Bölge: titreşen mor ışık zerreleri
 //   5 Kül Vadisi: yükselen közler
+//   6 Fırtına Kıyısı: çapraz yağan yağmur
 // Ek görsel gerektirmez. Bölüm değişince eski parçacıklar söner, yenileri belirir.
 // Düşük grafik ayarında parçacık sayısı azalır. GameManager oluşturur.
 public class StageAmbience : MonoBehaviour
@@ -35,6 +36,7 @@ public class StageAmbience : MonoBehaviour
         new Style { color = Color.white, velocity = new Vector2(-0.25f, -0.9f), speedJitter = 0.4f, wobble = 0.3f, size = 0.1f, alpha = 0.55f },
         new Style { color = new Color(0.75f, 0.5f, 1f), velocity = new Vector2(0.15f, 0.15f), speedJitter = 0.6f, wobble = 0.4f, size = 0.1f, alpha = 0.45f, flicker = true },
         new Style { color = new Color(1f, 0.45f, 0.15f), velocity = new Vector2(0.2f, 0.8f), speedJitter = 0.5f, wobble = 0.25f, size = 0.08f, alpha = 0.6f, flicker = true },
+        new Style { color = new Color(0.75f, 0.85f, 1f), velocity = new Vector2(-1.6f, -7f), speedJitter = 0.3f, wobble = 0f, size = 0.04f, alpha = 0.5f },
     };
 
     private class Particle

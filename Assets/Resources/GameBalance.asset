@@ -65,12 +65,25 @@ MonoBehaviour:
   accountRewardEvery5: 1000
   pilotMasteryRuns: 050000000f0000001e00000032000000
   pilotMasteryDamagePerLevel: 0.03
+  powerScalingEnabled: 1
+  powerBaseEnemyHealth: 0.75
+  powerBaseEnemyDamage: 0.7
+  powerHealthExponent: 0.6
+  powerDamageExponent: 0.6
+  powerBaseSpawnRate: 0.7
+  powerSpawnExponent: 0.45
+  newPlayerRuns: 6
+  newPlayerEnemyHealth: 0.7
+  newPlayerEnemyDamage: 0.4
+  newPlayerXpBonus: 0.3
+  newPlayerSpawnRate: 0.8
   adaptiveEnabled: 1
   adaptiveStartDelay: 45
   adaptiveCheckInterval: 12
   adaptiveStep: 0.06
   adaptiveRelaxMultiplier: 1.5
   adaptiveMaxIntensity: 1.8
+  adaptiveMinIntensity: 0.75
   adaptiveHealthyAbove: 0.75
   adaptiveStrugglingBelow: 0.35
   adaptiveLowDamage: 0.1

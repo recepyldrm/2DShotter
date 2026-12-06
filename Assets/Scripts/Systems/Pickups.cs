@@ -134,7 +134,11 @@ public static class Pickups
 
         if (kind != Kind.Chest)
             RunStats.PickupCollected(kind.ToString());
-        Haptics.Light();
+
+        if (kind == Kind.Chest)
+            Haptics.Medium();
+        else
+            Haptics.Light();
 
         if (RewardPopupManager.Instance != null)
         {

@@ -273,6 +273,7 @@ public static class LocEnglish
         { "SEKME", "RICOCHET" },
         { "İLK DARBE", "FIRST STRIKE" },
         { "ÇİFT ATIŞ", "DOUBLE TAP" },
+        { "FIRTINA KIYISI", "STORM COAST" },
         { "SİLAH EVRİMLERİ", "WEAPON EVOLUTIONS" },
         { "Bir kartı en üst seviyeye, eşini 3. seviyeye çıkarırsan altın yıldızlı EVRİM kartı çıkar: iki kartın gücünü birleştirir.\n\nTarifler PROFİL > CODEX'te. Bir kart en üst seviyeye ulaşınca oyun hangi evrime yaklaştığını söyler.",
           "Max out a card and raise its partner to level 3 to unlock a gold-starred EVOLUTION card that combines both.\n\nRecipes are in PROFILE > CODEX. When a card hits max level, the game tells you which evolution is close." },

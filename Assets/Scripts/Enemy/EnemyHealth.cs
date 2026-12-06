@@ -835,7 +835,12 @@ public class EnemyHealth : MonoBehaviour
         else
         {
             TimeScaleController.HitStop(0.04f);
-            Haptics.Light();
+
+            // Elit öldürmek daha belirgin hissettirsin
+            if (IsElite)
+                Haptics.Medium();
+            else
+                Haptics.Light();
         }
 
         RunStats.RegisterKill(Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None, IsBoss);

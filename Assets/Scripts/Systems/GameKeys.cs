@@ -41,6 +41,7 @@ public static class GameKeys
 
     // Ayarlar
     public const string VibrationEnabled = "VibrationEnabled";
+    public const string VibrationStrength = "VibrationStrength";
     public const string Language = "Language";
     public const string GraphicsQuality = "GraphicsQuality";
     public const string FpsLimit = "FpsLimit";
