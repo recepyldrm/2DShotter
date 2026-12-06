@@ -26,6 +26,7 @@ MonoBehaviour:
   buttonPressed: {fileID: -568935526288352090, guid: 7670c4eb242c80c489535463ac9ecc03, type: 3}
   buttonDisabled: {fileID: -5580702716424681278, guid: 0f9eedc3be225274a83c82845329cc7a, type: 3}
   unlitEffectMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  smokeSheet: {fileID: 2800000, guid: 7252fd5b4b4368a4f938b9ad078a5af0, type: 3}
   mainRed: {r: 0.6627451, g: 0.050980393, b: 0.003921569, a: 1}
   mainRedHover: {r: 0.85490197, g: 0, b: 0, a: 1}
   mainBlack: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}

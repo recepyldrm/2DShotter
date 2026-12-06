@@ -186,6 +186,7 @@ public static class Pickups
     static void Bomb(Vector3 center)
     {
         ExplosionBlast.Play(center, BombRadius * 0.6f, new Color(1f, 0.8f, 0.5f, 1f), new Color(1f, 0.35f, 0.1f, 1f));
+        PixelExplosion.Play(center, BombRadius * 0.5f);
 
         if (CameraShake.Instance != null)
             CameraShake.Instance.Shake(0.3f, 0.35f);

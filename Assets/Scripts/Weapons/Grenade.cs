@@ -90,6 +90,7 @@ public class Grenade : MonoBehaviour
     void Explode()
     {
         ExplosionBlast.Play(target, radius, new Color(1f, 0.92f, 0.6f, 1f), new Color(1f, 0.45f, 0.1f, 1f));
+        PixelExplosion.Play(target, radius);
         ScreenFX.Flash(new Color(1f, 0.7f, 0.35f), 0.06f);
 
         if (CameraShake.Instance != null)

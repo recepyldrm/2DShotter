@@ -49,6 +49,9 @@ public class UITheme : ScriptableObject
     [Tooltip("Kodla çizilen oyun içi efektler için ışıktan etkilenmeyen materyal (Sprite-Unlit-Default).")]
     public Material unlitEffectMaterial;
 
+    [Tooltip("Patlamaların ardından çıkan duman şeridi (128x128 kareler, yan yana).")]
+    public Texture2D smokeSheet;
+
     [Header("Renkler")]
     public Color mainRed = new Color32(0xA9, 0x0D, 0x01, 0xFF);
     public Color mainRedHover = new Color32(0xDA, 0x00, 0x00, 0xFF);

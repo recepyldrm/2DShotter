@@ -810,6 +810,9 @@ public class Bullet : MonoBehaviour
         // Parlama + hasar yarıçapı kadar büyüyen şok dalgası
         ExplosionBlast.Play(explosionPosition, radius);
 
+        // Sık patladığı için küçük ve dumansız
+        PixelExplosion.Play(explosionPosition, radius * 0.55f, false);
+
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayExplosion();

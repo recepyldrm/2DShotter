@@ -607,4 +607,12 @@ public class ContentUpdateTests
         Assert.AreEqual(LevelUpCardManager.FirstSwapCost, LevelUpCardManager.SwapCostFor(0));
         Assert.Greater(LevelUpCardManager.SwapCostFor(1), LevelUpCardManager.SwapCostFor(0));
     }
+
+    [Test]
+    public void CardSkip_GoldGrowsWithLevel()
+    {
+        Assert.Greater(LevelUpCardManager.SkipGoldFor(1), 0);
+        Assert.Greater(LevelUpCardManager.SkipGoldFor(20), LevelUpCardManager.SkipGoldFor(5));
+        Assert.That(LevelUpCardManager.SkipHealFraction, Is.InRange(0f, 0.5f));
+    }
 }

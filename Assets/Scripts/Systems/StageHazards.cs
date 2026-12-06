@@ -478,6 +478,7 @@ public class StageHazards : MonoBehaviour
     {
         LightningBolt.Play(position, EmberColor, 0.22f);
         ExplosionBlast.Play(position, EmberRadius, new Color(1f, 0.85f, 0.4f, 1f), EmberColor);
+        PixelExplosion.Play(position, EmberRadius * 0.6f, false);
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayExplosion();

@@ -61,6 +61,9 @@ public class LevelUpCardManager : MonoBehaviour
 
         // Kart sınırı doluyken çıkan yeni kart: seçilince elindeki bir kartla değiştirilir
         public bool swap;
+
+        // Kilitli kart seçilmezse sonraki kart ekranında yine çıkar
+        public bool locked;
     }
 
     // ==================================
@@ -155,6 +158,9 @@ public class LevelUpCardManager : MonoBehaviour
 
     // İlk kart ekranı ipucunun yüksekliği (kartlar bunun altına yerleşir)
     private const float HintHeight = 140f;
+
+    // Kart panelinin üstündeki başlık yazısının kapladığı yükseklik
+    private const float TitleHeight = 150f;
 
     private Vector2 cardBasePosition;
     private Vector2 panelBaseSize;
@@ -284,14 +290,17 @@ public class LevelUpCardManager : MonoBehaviour
         // İlk kart ekranında üstte ipucu çıkar: ona yer bırak
         float hintSpace = PlayerPrefs.GetInt(GameKeys.CardHintSeen, 0) == 1 ? 0f : HintHeight + 10f;
 
+        // Paneldeki başlığa (SEVİYE ATLADIN! Bir geliştirme seç) da yer kalsın
+        float topSpace = Mathf.Max(hintSpace, TitleHeight);
+
         float neededWidth = shown * cardBaseWidth + (shown - 1) * gap;
         float fitWidth = Mathf.Max(100f, screen.rect.width - margin) / Mathf.Max(1f, neededWidth);
-        float fitHeight = Mathf.Max(100f, screen.rect.height - margin - hintSpace - FooterHeight) / Mathf.Max(1f, cardBaseHeight);
+        float fitHeight = Mathf.Max(100f, screen.rect.height - margin - topSpace - FooterHeight) / Mathf.Max(1f, cardBaseHeight);
         float scale = Mathf.Min(Mathf.Max(0.5f, GameBalance.I.cardScreenScale), fitWidth, fitHeight);
         float spacing = (cardBaseWidth + gap) * scale;
 
         // Kartın tamamı (yenile butonu dahil) kalan alanın ortasında
-        float centeredY = -cardCenterOffsetY * scale - hintSpace * 0.5f + FooterHeight * 0.5f;
+        float centeredY = -cardCenterOffsetY * scale - topSpace * 0.5f + FooterHeight * 0.5f;
 
         // Panel (arka planı) ortalı ve kartları saracak kadar büyük olsun; asıl boyutundan küçülmez
         if (panel.anchorMin == panel.anchorMax)
@@ -372,6 +381,8 @@ public class LevelUpCardManager : MonoBehaviour
 
         // Yeni düşmanlara karşı kartlar (asset gerektirmez)
         AddRuntimeCards();
+
+        RefreshCardSlots();
     }
 
     void OnDestroy()
@@ -421,6 +432,8 @@ public class LevelUpCardManager : MonoBehaviour
                 cardUI.button.onClick.AddListener(
                     () => SelectCard(index)
                 );
+
+                CreateLockButton(cardUI, index);
             }
         }
     }
@@ -446,11 +459,15 @@ public class LevelUpCardManager : MonoBehaviour
         List<UpgradeCardData> availableCards =
             GetAvailableCards();
 
+        // Geçen ekrandan kilitli kartlar (hâlâ alınabiliyorsa) önce gelir
+        List<CardChoice> kept = TakeLockedCarry(availableCards);
+
         // Kart sınırı doluysa ara sıra takaslık yeni bir kart da çıkar
-        UpgradeCardData swapCard = PickSwapOffer(availableCards.Count);
+        bool keptSwap = kept.Exists(c => c.swap);
+        UpgradeCardData swapCard = keptSwap ? null : PickSwapOffer(availableCards.Count + kept.Count);
 
         // Oyunun sonlarında kart azaldıysa olan kadarı gösterilir.
-        int shown = Mathf.Min(CardCount, availableCards.Count + (swapCard != null ? 1 : 0));
+        int shown = Mathf.Min(CardCount, kept.Count + availableCards.Count + (swapCard != null ? 1 : 0));
 
         if (shown == 0)
         {
@@ -474,20 +491,32 @@ public class LevelUpCardManager : MonoBehaviour
         MoveEvolutionsToFront(availableCards);
 
         // Takas kartı en sağda
-        if (swapCard != null)
-            availableCards.Insert(shown - 1, swapCard);
+        int fresh = shown - kept.Count;
+
+        if (swapCard != null && fresh > 0)
+            availableCards.Insert(Mathf.Min(fresh - 1, availableCards.Count), swapCard);
 
         LayoutCards(shown);
 
         for (int i = 0; i < shown; i++)
         {
-            CardChoice choice = CreateChoice(availableCards[i]);
-            choice.swap = availableCards[i] == swapCard;
+            CardChoice choice;
+
+            if (i < kept.Count)
+            {
+                choice = kept[i];
+            }
+            else
+            {
+                UpgradeCardData data = availableCards[i - kept.Count];
+                choice = CreateChoice(data);
+                choice.swap = data == swapCard;
+            }
 
             SetChoice(i, choice);
 
             // Kart koleksiyonu: görüldü
-            CardCatalog.RecordSeen(availableCards[i].upgradeType);
+            CardCatalog.RecordSeen(choice.data.upgradeType);
         }
 
         GameAnalytics.CardsOffered(CurrentPlayerLevel, GetOfferedCardIds());
@@ -1297,6 +1326,8 @@ public class LevelUpCardManager : MonoBehaviour
             // Orijinal sprite rengi korunuyor.
             cardUI.icon.color = Color.white;
         }
+
+        UpdateLockButton(System.Array.IndexOf(cards, cardUI));
     }
 
     // ==================================
@@ -1656,6 +1687,7 @@ public class LevelUpCardManager : MonoBehaviour
         }
 
         CloseSwapPanel();
+        CarryLockedChoices(cardIndex);
         ApplyUpgrade(choices[cardIndex]);
 
         CardChoice chosen = choices[cardIndex];
@@ -1906,6 +1938,7 @@ public class LevelUpCardManager : MonoBehaviour
         if (replay)
             return;
 
+        RefreshCardSlots();
         HintEvolutionProgress(data.upgradeType);
 
         GameLog.Log(
@@ -2015,6 +2048,8 @@ public class LevelUpCardManager : MonoBehaviour
         footerCards.text = Loc.Pick("KARTLAR ", "CARDS ") +
             UIBuilder.ColorTag(countColor, owned + "/" + MaxDistinctCards);
 
+        skipLabel.text = Loc.Pick("GEÇ  ", "SKIP  ") + UIBuilder.ColorTag(new Color(1f, 0.82f, 0.25f), "+" + SkipGold + Loc.Pick(" ALTIN", " GOLD"));
+
         RefreshFooter();
     }
 
@@ -2073,21 +2108,7 @@ public class LevelUpCardManager : MonoBehaviour
         if (options.Count == 0)
         {
             // Yalnızca takas kartı vardı: kart almadan kapat
-            CloseSwapPanel();
-            HideChoiceTimer();
-            isOpen = false;
-
-            if (upgradePanel != null)
-                upgradePanel.SetActive(false);
-
-            HideFirstTimeHint();
-            TimeScaleController.Resume(this);
-
-            if (pendingLevelUps > 0)
-            {
-                pendingLevelUps--;
-                ShowCards();
-            }
+            CloseWithoutPick();
             return;
         }
 
@@ -2104,11 +2125,10 @@ public class LevelUpCardManager : MonoBehaviour
         Transform canvas = UIBuilder.CreateCanvas(transform, "CardTimerCanvas", 600);
         footerRoot = canvas.gameObject;
 
-        // Tıklamaları kartlara bıraksın
-        Destroy(canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>());
+        // Şeritte yalnızca GEÇ butonu tıklanır; diğer her şey raycastTarget kapalı
 
         RectTransform strip = UIBuilder.CreateRect("Timer", canvas);
-        UIBuilder.Place(strip, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(900f, 50f));
+        UIBuilder.Place(strip, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(1140f, 56f));
 
         // Oyun sahnesinin üstünde okunsun diye koyu zemin
         RectTransform backing = UIBuilder.CreateRect("Backing", strip);
@@ -2120,18 +2140,25 @@ public class LevelUpCardManager : MonoBehaviour
         backingImage.raycastTarget = false;
 
         footerCards = UIBuilder.CreateText(theme, strip, "", 30f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
-        UIBuilder.Place(footerCards.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(230f, 46f));
+        UIBuilder.Place(footerCards.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-445f, 0f), new Vector2(230f, 46f));
         footerCards.raycastTarget = false;
 
         RectTransform bar = UIBuilder.CreateProgressBar(theme, strip, out footerFill);
-        UIBuilder.Place(bar, new Vector2(0.5f, 0.5f), new Vector2(25f, 0f), new Vector2(520f, 14f));
+        UIBuilder.Place(bar, new Vector2(0.5f, 0.5f), new Vector2(-50f, 0f), new Vector2(500f, 14f));
         bar.GetComponent<Image>().raycastTarget = false;
         footerFillImage = footerFill.GetComponent<Image>();
         footerFillImage.raycastTarget = false;
 
         footerTime = UIBuilder.CreateText(theme, strip, "", 34f, TextAlignmentOptions.MidlineRight, theme.mainWhite);
-        UIBuilder.Place(footerTime.rectTransform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(80f, 46f));
+        UIBuilder.Place(footerTime.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(255f, 0f), new Vector2(80f, 46f));
         footerTime.raycastTarget = false;
+
+        // GEÇ: kart almadan kapat, karşılığında altın ve biraz can
+        skipButton = UIBuilder.CreateButton(theme, strip, "Skip", "", false, out skipLabel);
+        UIBuilder.Place((RectTransform)skipButton.transform, new Vector2(0.5f, 0.5f), new Vector2(450f, 0f), new Vector2(240f, 52f));
+        skipLabel.fontSizeMax = 26f;
+        skipLabel.margin = new Vector4(8f, 0f, 8f, 0f);
+        skipButton.onClick.AddListener(SkipCards);
 
         footerRoot.SetActive(false);
     }
@@ -2208,11 +2235,14 @@ public class LevelUpCardManager : MonoBehaviour
 
         pickedHistory.RemoveAll(c => c == null || c.data == null || c.data.upgradeType == type);
 
-        return stats.RebuildCards(() =>
+        bool rebuilt = stats.RebuildCards(() =>
         {
             foreach (CardChoice picked in pickedHistory)
                 ApplyUpgrade(picked, true);
         });
+
+        RefreshCardSlots();
+        return rebuilt;
     }
 
     // Elindeki kartlar (alınma sırasıyla)
@@ -2377,6 +2407,333 @@ public class LevelUpCardManager : MonoBehaviour
         {
             Destroy(swapRoot);
             swapRoot = null;
+        }
+    }
+
+    // ==================================
+    // KART KİLİDİ
+    // ==================================
+
+    private readonly Button[] lockButtons = new Button[MaxCards];
+    private readonly Image[] lockIcons = new Image[MaxCards];
+    private readonly List<CardChoice> lockedCarry = new List<CardChoice>();
+    private static Sprite lockClosedSprite;
+    private static Sprite lockOpenSprite;
+
+    void CreateLockButton(CardUI cardUI, int index)
+    {
+        if (index < 0 || index >= MaxCards || lockButtons[index] != null || cardUI.button == null)
+            return;
+
+        RectTransform rect = UIBuilder.CreateRect("Lock", cardUI.button.transform);
+        UIBuilder.Place(rect, new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(64f, 64f));
+
+        Image back = rect.gameObject.AddComponent<Image>();
+        back.color = new Color(0f, 0f, 0f, 0.45f);
+
+        Button button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = back;
+        button.onClick.AddListener(() => ToggleLock(index));
+
+        RectTransform iconRect = UIBuilder.CreateRect("Icon", rect);
+        UIBuilder.Stretch(iconRect);
+        iconRect.offsetMin = new Vector2(12f, 10f);
+        iconRect.offsetMax = new Vector2(-12f, -10f);
+
+        Image icon = iconRect.gameObject.AddComponent<Image>();
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+
+        lockButtons[index] = button;
+        lockIcons[index] = icon;
+        UpdateLockButton(index);
+    }
+
+    void ToggleLock(int index)
+    {
+        if (!isOpen || index < 0 || index >= CardCount || choices[index] == null)
+            return;
+
+        choices[index].locked = !choices[index].locked;
+        UpdateLockButton(index);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayButtonClick();
+    }
+
+    void UpdateLockButton(int index)
+    {
+        if (index < 0 || index >= MaxCards || lockIcons[index] == null)
+            return;
+
+        bool locked = choices[index] != null && choices[index].locked;
+        lockIcons[index].sprite = locked ? LockSprite(true) : LockSprite(false);
+        lockIcons[index].color = locked ? new Color(1f, 0.82f, 0.25f, 1f) : new Color(1f, 1f, 1f, 0.55f);
+    }
+
+    // Seçilmeyen kilitli kartlar sonraki ekrana taşınır (pickedIndex: seçilen, -1: hiçbiri)
+    void CarryLockedChoices(int pickedIndex)
+    {
+        lockedCarry.Clear();
+
+        for (int i = 0; i < CardCount; i++)
+        {
+            if (i != pickedIndex && choices[i] != null && choices[i].data != null && choices[i].locked)
+                lockedCarry.Add(choices[i]);
+        }
+    }
+
+    // Taşınan kilitli kartlardan hâlâ alınabilenler (havuzdan çıkarılır)
+    List<CardChoice> TakeLockedCarry(List<UpgradeCardData> available)
+    {
+        List<CardChoice> kept = new List<CardChoice>();
+        List<UpgradeCardData> swapCandidates = null;
+
+        foreach (CardChoice choice in lockedCarry)
+        {
+            if (kept.Count >= CardCount)
+                break;
+
+            if (choice.swap)
+            {
+                if (swapCandidates == null)
+                    swapCandidates = GetSwapCandidates();
+
+                if (!swapCandidates.Contains(choice.data))
+                    continue;
+            }
+            else
+            {
+                if (!available.Contains(choice.data))
+                    continue;
+
+                available.Remove(choice.data);
+            }
+
+            kept.Add(choice);
+        }
+
+        lockedCarry.Clear();
+        return kept;
+    }
+
+    static Sprite LockSprite(bool closed)
+    {
+        if (closed && lockClosedSprite != null)
+            return lockClosedSprite;
+
+        if (!closed && lockOpenSprite != null)
+            return lockOpenSprite;
+
+        string[] rows = closed
+            ? new[]
+            {
+                "..###..",
+                ".#...#.",
+                ".#...#.",
+                ".#...#.",
+                "#######",
+                "###.###",
+                "###.###",
+                "#######",
+                "#######",
+            }
+            : new[]
+            {
+                "..###..",
+                ".#...#.",
+                ".#.....",
+                ".#.....",
+                "#######",
+                "###.###",
+                "###.###",
+                "#######",
+                "#######",
+            };
+
+        int width = rows[0].Length;
+        int height = rows.Length;
+        Color32[] pixels = new Color32[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                pixels[(height - 1 - y) * width + x] = rows[y][x] == '#'
+                    ? new Color32(255, 255, 255, 255)
+                    : new Color32(0, 0, 0, 0);
+            }
+        }
+
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            name = closed ? "LockClosed" : "LockOpen"
+        };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+
+        Sprite sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 10f);
+
+        if (closed)
+            lockClosedSprite = sprite;
+        else
+            lockOpenSprite = sprite;
+
+        return sprite;
+    }
+
+    // ==================================
+    // KART EKRANINI GEÇ
+    // ==================================
+
+    private Button skipButton;
+    private TextMeshProUGUI skipLabel;
+
+    // Geçince verilen altın (seviyeyle artar) ve can (%10)
+    public static int SkipGoldFor(int playerLevel) => 10 + 2 * Mathf.Max(1, playerLevel);
+    public const float SkipHealFraction = 0.1f;
+
+    int SkipGold => SkipGoldFor(CurrentPlayerLevel);
+
+    void SkipCards()
+    {
+        if (!isOpen)
+            return;
+
+        int gold = SkipGold;
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.AddGold(gold);
+
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player != null && !player.IsDead)
+            player.Heal(Mathf.Max(1, Mathf.RoundToInt(player.maxHealth * SkipHealFraction)));
+
+        GameLog.Log("Kart ekranı geçildi: +" + gold + " altın");
+        CloseWithoutPick();
+    }
+
+    // Kart almadan kapat (GEÇ ya da yalnızca takas kartı varken süre doldu)
+    void CloseWithoutPick()
+    {
+        CloseSwapPanel();
+        CarryLockedChoices(-1);
+        HideChoiceTimer();
+        isOpen = false;
+
+        if (upgradePanel != null)
+            upgradePanel.SetActive(false);
+
+        HideFirstTimeHint();
+        TimeScaleController.Resume(this);
+
+        if (pendingLevelUps > 0)
+        {
+            pendingLevelUps--;
+            ShowCards();
+        }
+    }
+
+    // ==================================
+    // HUD: ELİNDEKİ KARTLAR
+    // ==================================
+
+    private const float SlotSize = 50f;
+    private const float SlotGap = 6f;
+
+    private RectTransform slotsRoot;
+
+    // Sol üstte (seviye çubuğunun altında) alınan kartların simgeleri ve seviyeleri.
+    // Boş yuvalar da çizilir ki 8 kart sınırı görünsün; evrimler altın çerçeveyle sonda.
+    void RefreshCardSlots()
+    {
+        if (slotsRoot == null)
+        {
+            if (upgradePanel == null)
+                return;
+
+            Canvas panelCanvas = upgradePanel.GetComponentInParent<Canvas>(true);
+
+            if (panelCanvas == null)
+                return;
+
+            // Kart ekranıyla aynı tuvalde en altta: kart ekranı açılınca onun arkasında kalır
+            slotsRoot = UIBuilder.CreateRect("CardSlots", panelCanvas.rootCanvas.transform);
+            slotsRoot.SetAsFirstSibling();
+            UIBuilder.Place(slotsRoot, new Vector2(0f, 1f), new Vector2(36f, -138f), new Vector2(600f, SlotSize));
+        }
+
+        for (int i = slotsRoot.childCount - 1; i >= 0; i--)
+            Destroy(slotsRoot.GetChild(i).gameObject);
+
+        UITheme theme = UITheme.Load();
+        PlayerStats stats = PlayerStats.Instance;
+        List<UpgradeCardData> owned = OwnedCards();
+        List<UpgradeCardData> evolutions = new List<UpgradeCardData>();
+
+        foreach (CardChoice picked in pickedHistory)
+        {
+            if (picked.data != null && WeaponEvolutions.IsEvolution(picked.data.upgradeType) && !evolutions.Contains(picked.data))
+                evolutions.Add(picked.data);
+        }
+
+        int count = Mathf.Max(MaxDistinctCards, owned.Count) + evolutions.Count;
+
+        for (int i = 0; i < count; i++)
+        {
+            bool isEvolution = i >= Mathf.Max(MaxDistinctCards, owned.Count);
+            UpgradeCardData data = isEvolution
+                ? evolutions[i - Mathf.Max(MaxDistinctCards, owned.Count)]
+                : i < owned.Count ? owned[i] : null;
+
+            RectTransform slot = UIBuilder.CreateRect("Slot" + i, slotsRoot);
+            UIBuilder.Place(slot, new Vector2(0f, 0.5f), new Vector2(i * (SlotSize + SlotGap) + (isEvolution ? 8f : 0f), 0f), new Vector2(SlotSize, SlotSize));
+
+            Image back = slot.gameObject.AddComponent<Image>();
+            back.raycastTarget = false;
+
+            int level = data != null && stats != null ? stats.GetUpgradeLevel(data.upgradeType) : 0;
+            bool maxed = data != null && !isEvolution && level >= data.maxLevel;
+
+            back.color = data == null ? new Color(0f, 0f, 0f, 0.25f) : new Color(0f, 0f, 0f, 0.6f);
+
+            Outline frame = slot.gameObject.AddComponent<Outline>();
+            frame.effectDistance = new Vector2(2f, -2f);
+            frame.effectColor = isEvolution || maxed
+                ? new Color(1f, 0.78f, 0.2f, 1f)
+                : data == null ? new Color(1f, 1f, 1f, 0.12f) : new Color(1f, 1f, 1f, 0.35f);
+
+            if (data == null)
+                continue;
+
+            Sprite sprite = CardIcons.For(data.upgradeType);
+            if (sprite == null)
+                sprite = data.icon;
+
+            if (sprite != null)
+            {
+                RectTransform iconRect = UIBuilder.CreateRect("Icon", slot);
+                UIBuilder.Stretch(iconRect);
+                iconRect.offsetMin = new Vector2(7f, 9f);
+                iconRect.offsetMax = new Vector2(-7f, -5f);
+                Image icon = iconRect.gameObject.AddComponent<Image>();
+                icon.sprite = sprite;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+
+            if (!isEvolution)
+            {
+                TextMeshProUGUI levelText = UIBuilder.CreateText(theme, slot, level.ToString(), 20f, TextAlignmentOptions.BottomRight,
+                    maxed ? new Color(1f, 0.82f, 0.25f) : theme.mainWhite);
+                UIBuilder.Stretch(levelText.rectTransform);
+                levelText.margin = new Vector4(0f, 0f, 3f, 0f);
+                levelText.outlineWidth = 0.25f;
+                levelText.outlineColor = new Color32(0, 0, 0, 255);
+            }
         }
     }
 }
