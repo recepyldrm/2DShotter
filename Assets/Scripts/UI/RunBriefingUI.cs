@@ -133,8 +133,80 @@ public class RunBriefingUI : MonoBehaviour
         return 60;
     }
 
+    // Başlangıç kartı seçici sütunların altında bu yükseklikten başlar
+    private const float PickerTop = 265f;
+    public const int StartingOptionCount = 3;
+    public const int StartingCardMaxUnlock = 3;
+
+    // Başlangıç kartı adayları: otomatik yetenek, silah gücü, oyun tarzı / hayatta kalma
+    // gruplarından birer kart. Erken açılan (SV. 3'e kadar), lanetsiz kartlardan seçilir.
+    public static List<UpgradeCardData.UpgradeType> StartingOptions(System.Random random)
+    {
+        List<UpgradeCardData.UpgradeType> options = new List<UpgradeCardData.UpgradeType>();
+        UpgradeCardData.UpgradeType[][] groups =
+        {
+            Categories[0].cards,
+            Categories[1].cards,
+            Concat(Categories[2].cards, Categories[3].cards),
+        };
+
+        foreach (UpgradeCardData.UpgradeType[] group in groups)
+        {
+            List<UpgradeCardData.UpgradeType> pool = new List<UpgradeCardData.UpgradeType>();
+
+            foreach (UpgradeCardData.UpgradeType type in group)
+            {
+                if (IsStartingCandidate(type))
+                    pool.Add(type);
+            }
+
+            if (pool.Count > 0)
+                options.Add(pool[random.Next(pool.Count)]);
+        }
+
+        return options;
+    }
+
+    public static bool IsStartingCandidate(UpgradeCardData.UpgradeType type)
+    {
+        if (LevelUpCardManager.IsCurse(type) || WeaponEvolutions.IsEvolution(type))
+            return false;
+
+        if (GameModes.OneHitDeath && LevelUpCardManager.IsSurvivalCard(type))
+            return false;
+
+        return UnlockLevel(type) <= StartingCardMaxUnlock;
+    }
+
+    static UpgradeCardData.UpgradeType[] Concat(UpgradeCardData.UpgradeType[] a, UpgradeCardData.UpgradeType[] b)
+    {
+        UpgradeCardData.UpgradeType[] all = new UpgradeCardData.UpgradeType[a.Length + b.Length];
+        a.CopyTo(all, 0);
+        b.CopyTo(all, a.Length);
+        return all;
+    }
+
     private UITheme theme;
     private Image checkFill;
+    private bool closing;
+
+    // Seçilen başlangıç kartı (-1: yok)
+    private int selectedStart = -1;
+    private List<UpgradeCardData.UpgradeType> startOptions = new List<UpgradeCardData.UpgradeType>();
+    private readonly List<Image> startFrames = new List<Image>();
+    private readonly List<Image> startBacks = new List<Image>();
+
+    public UpgradeCardData.UpgradeType? SelectedStartingCard =>
+        selectedStart >= 0 && selectedStart < startOptions.Count ? startOptions[selectedStart] : (UpgradeCardData.UpgradeType?)null;
+
+    public static RunBriefingUI Current => instance;
+
+    // Test / kısayol: adaylardan birini seç (-1 seçimi kaldırır)
+    public void SelectStartingCard(int index)
+    {
+        selectedStart = index >= 0 && index < startOptions.Count && index != selectedStart ? index : -1;
+        RefreshStartingCards();
+    }
 
     public static void Show()
     {
@@ -159,9 +231,19 @@ public class RunBriefingUI : MonoBehaviour
             instance = null;
     }
 
-    void Close()
+    public void Close()
     {
+        if (closing)
+            return;
+
+        closing = true;
         UIBuilder.PlayClick();
+
+        UpgradeCardData.UpgradeType? start = SelectedStartingCard;
+
+        if (start.HasValue && LevelUpCardManager.Instance != null)
+            LevelUpCardManager.Instance.GrantStartingCard(start.Value);
+
         Destroy(gameObject);
     }
 
@@ -210,6 +292,7 @@ public class RunBriefingUI : MonoBehaviour
 
         BuildGoal(window);
         BuildCardGuide(window);
+        BuildStartingPicker(window);
         BuildFooter(window);
     }
 
@@ -219,7 +302,7 @@ public class RunBriefingUI : MonoBehaviour
         RectTransform left = UIBuilder.CreateRect("Goal", window);
         left.anchorMin = new Vector2(0f, 0f);
         left.anchorMax = new Vector2(0.37f, 1f);
-        left.offsetMin = new Vector2(70f, 135f);
+        left.offsetMin = new Vector2(70f, PickerTop);
         left.offsetMax = new Vector2(-10f, -160f);
 
         string accent = ColorUtility.ToHtmlStringRGB(theme.mainRedHover);
@@ -257,7 +340,7 @@ public class RunBriefingUI : MonoBehaviour
         RectTransform right = UIBuilder.CreateRect("Cards", window);
         right.anchorMin = new Vector2(0.38f, 0f);
         right.anchorMax = new Vector2(1f, 1f);
-        right.offsetMin = new Vector2(10f, 135f);
+        right.offsetMin = new Vector2(10f, PickerTop);
         right.offsetMax = new Vector2(-70f, -160f);
 
         Image back = right.gameObject.AddComponent<Image>();
@@ -391,6 +474,91 @@ public class RunBriefingUI : MonoBehaviour
             UIBuilder.ColorTag(theme.greyLight, CardCatalog.Name(synergy.a) + " + " + CardCatalog.Name(synergy.b)) + "</size>\n<size=78%>" +
             UIBuilder.ColorTag(theme.greyLight, synergy.Description) + "</size>",
             122f, 20f);
+    }
+
+    // Sütunların altı: başlangıç kartı (isteğe bağlı, tıklayınca seçilir / kaldırılır)
+    void BuildStartingPicker(RectTransform window)
+    {
+        startOptions = StartingOptions(new System.Random());
+
+        RectTransform band = UIBuilder.CreateRect("StartingCard", window);
+        band.anchorMin = new Vector2(0f, 0f);
+        band.anchorMax = new Vector2(1f, 0f);
+        band.pivot = new Vector2(0.5f, 0f);
+        band.offsetMin = new Vector2(70f, 140f);
+        band.offsetMax = new Vector2(-70f, PickerTop - 12f);
+        band.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.4f);
+
+        TextMeshProUGUI title = UIBuilder.CreateText(theme, band,
+            UIBuilder.ColorTag(EvolutionColor, Loc.Pick("BAŞLANGIÇ KARTI", "STARTING CARD")) + "\n<size=70%>" +
+            UIBuilder.ColorTag(theme.greyLight, Loc.Pick("İsteğe bağlı: oyuna bu kartla başla", "Optional: start the run with it")) + "</size>",
+            32f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        title.richText = true;
+        title.rectTransform.anchorMin = new Vector2(0f, 0f);
+        title.rectTransform.anchorMax = new Vector2(0.24f, 1f);
+        title.rectTransform.offsetMin = new Vector2(20f, 0f);
+        title.rectTransform.offsetMax = Vector2.zero;
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 16f;
+        title.fontSizeMax = 32f;
+
+        float slotWidth = 0.76f / StartingOptionCount;
+
+        for (int i = 0; i < startOptions.Count; i++)
+            StartingCardButton(band, i, 0.24f + slotWidth * i, 0.24f + slotWidth * (i + 1));
+
+        RefreshStartingCards();
+    }
+
+    void StartingCardButton(RectTransform band, int index, float xMin, float xMax)
+    {
+        UpgradeCardData.UpgradeType type = startOptions[index];
+
+        RectTransform slot = UIBuilder.CreateRect("Option" + index, band);
+        slot.anchorMin = new Vector2(xMin, 0f);
+        slot.anchorMax = new Vector2(xMax, 1f);
+        slot.offsetMin = new Vector2(8f, 10f);
+        slot.offsetMax = new Vector2(-8f, -10f);
+
+        Image frame = slot.gameObject.AddComponent<Image>();
+        Button button = slot.gameObject.AddComponent<Button>();
+        button.targetGraphic = frame;
+        startFrames.Add(frame);
+
+        RectTransform inner = UIBuilder.CreateRect("Inner", slot);
+        UIBuilder.Stretch(inner);
+        inner.offsetMin = new Vector2(3f, 3f);
+        inner.offsetMax = new Vector2(-3f, -3f);
+        Image back = inner.gameObject.AddComponent<Image>();
+        back.raycastTarget = false;
+        startBacks.Add(back);
+
+        Image icon = Icon(inner, CardIcons.For(type), 10f, 70f);
+        icon.raycastTarget = false;
+
+        TextMeshProUGUI body = Body(inner,
+            UIBuilder.ColorTag(theme.mainWhite, CardCatalog.Name(type)) + "\n<size=72%>" + UIBuilder.ColorTag(theme.greyLight, CardCatalog.Summary(type)) + "</size>",
+            90f, 10f);
+        body.raycastTarget = false;
+        body.fontSizeMax = 24f;
+
+        button.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            SelectStartingCard(index);
+        });
+
+        UIMotion.AddPressFeedback(button);
+    }
+
+    void RefreshStartingCards()
+    {
+        for (int i = 0; i < startFrames.Count; i++)
+        {
+            bool selected = i == selectedStart;
+            startFrames[i].color = selected ? EvolutionColor : new Color(1f, 1f, 1f, 0.12f);
+            startBacks[i].color = selected ? new Color(0.28f, 0.2f, 0.04f, 1f) : new Color(0.07f, 0.07f, 0.08f, 1f);
+        }
     }
 
     // Alt: "Bir daha gösterme" kutusu ve BAŞLA

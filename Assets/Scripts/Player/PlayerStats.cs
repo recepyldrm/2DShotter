@@ -368,6 +368,13 @@ public class PlayerStats : MonoBehaviour
     public float turretRange = 9f;
 
     // GÜDÜMLÜ ROKET: aralıklarla canı en yüksek düşmana güdümlü roket atar
+    // Denge (CardBalance testi): ilk seviye / sonraki seviyeler
+    public const float RocketFirstDamage = 40f, RocketLevelDamage = 12f, RocketIntervalStep = 0.35f;
+    public const float BoomerangFirstDamage = 18f, BoomerangLevelDamage = 6f;
+    public const int BoomerangExtraAtLevel = 4;
+    public const float ThunderFirstDamage = 60f, ThunderLevelDamage = 60f, ThunderRadius = 1.2f;
+    public const float TurretFirstDamage = 14f, TurretLevelDamage = 10f;
+
     public const float MinRocketInterval = 1.6f;
     public const int MaxRockets = 4;
     public const float MaxRocketRadius = 2f;
@@ -460,6 +467,10 @@ public class PlayerStats : MonoBehaviour
     public const int GlassCannonHealthLoss = 50;
     public const float FrenzyHealing = 0.5f;
     public const float GreedDamageTaken = 1.25f;
+    // Elindeki lanetli kart sayısı ve açılmış sinerji sayısı (başarımlar için)
+    public int CurseCount => (curseGlassCannon ? 1 : 0) + (curseFrenzy ? 1 : 0) + (curseGreed ? 1 : 0);
+    public int SynergyCount => appliedSynergies.Count;
+
     public bool curseGlassCannon = false;
     public bool curseFrenzy = false;
     public bool curseGreed = false;
@@ -501,7 +512,7 @@ public class PlayerStats : MonoBehaviour
     {
         bool first = thunderLevel == 0;
         thunderLevel++;
-        thunderDamage += Mathf.RoundToInt((first ? 60f : 40f) * rarity);
+        thunderDamage += Mathf.RoundToInt((first ? ThunderFirstDamage : ThunderLevelDamage) * rarity);
 
         if (!first)
             thunderInterval = Mathf.Max(4f, thunderInterval - 1f);
@@ -542,7 +553,7 @@ public class PlayerStats : MonoBehaviour
     {
         bool first = turretLevel == 0;
         turretLevel++;
-        turretDamage += Mathf.RoundToInt((first ? 12f : 6f) * rarity);
+        turretDamage += Mathf.RoundToInt((first ? TurretFirstDamage : TurretLevelDamage) * rarity);
 
         if (!first)
             turretInterval = Mathf.Max(MinTurretInterval, turretInterval - 0.12f);
@@ -554,11 +565,11 @@ public class PlayerStats : MonoBehaviour
     {
         bool first = rocketLevel == 0;
         rocketLevel++;
-        rocketDamage += Mathf.RoundToInt((first ? 45f : 22f) * rarity);
+        rocketDamage += Mathf.RoundToInt((first ? RocketFirstDamage : RocketLevelDamage) * rarity);
 
         if (!first)
         {
-            rocketInterval = Mathf.Max(MinRocketInterval, rocketInterval - 0.5f);
+            rocketInterval = Mathf.Max(MinRocketInterval, rocketInterval - RocketIntervalStep);
             rocketRadius = Mathf.Min(MaxRocketRadius, rocketRadius + 0.1f);
 
             if (rocketLevel % 2 == 1)
@@ -587,14 +598,14 @@ public class PlayerStats : MonoBehaviour
     {
         bool first = boomerangLevel == 0;
         boomerangLevel++;
-        boomerangDamage += Mathf.RoundToInt((first ? 18f : 9f) * rarity);
+        boomerangDamage += Mathf.RoundToInt((first ? BoomerangFirstDamage : BoomerangLevelDamage) * rarity);
 
         if (!first)
         {
             boomerangInterval = Mathf.Max(MinBoomerangInterval, boomerangInterval - 0.25f);
             boomerangRange = Mathf.Min(MaxBoomerangRange, boomerangRange + 0.6f);
 
-            if (boomerangLevel % 2 == 1)
+            if (boomerangLevel == BoomerangExtraAtLevel)
                 boomerangCount = Mathf.Min(MaxBoomerangs, boomerangCount + 1);
         }
 
@@ -1048,7 +1059,7 @@ public class PlayerStats : MonoBehaviour
         Vector3 position = target.transform.position;
         int damage = Mathf.Max(1, Mathf.RoundToInt(thunderDamage * damageMultiplier));
 
-        ExplosionBlast.Play(position, 1.2f, Color.white, new Color(1f, 0.95f, 0.4f, 1f));
+        ExplosionBlast.Play(position, ThunderRadius, Color.white, new Color(1f, 0.95f, 0.4f, 1f));
         ScreenFX.Flash(new Color(1f, 1f, 0.85f), 0.08f);
 
         if (CameraShake.Instance != null)
@@ -1057,7 +1068,17 @@ public class PlayerStats : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayExplosion();
 
+        // Hedef tam hasar alır; çevresindekiler de çarpılır (küçük alan)
         target.TakeDamage(damage, DamageNumbers.Style.Critical, RunStats.DamageSource.Thunder);
+
+        foreach (EnemyHealth enemy in thunderCandidates)
+        {
+            if (enemy == target || enemy == null || enemy.IsDead())
+                continue;
+
+            if (((Vector2)(enemy.transform.position - position)).sqrMagnitude <= ThunderRadius * ThunderRadius)
+                enemy.TakeDamage(damage, DamageNumbers.Style.Critical, RunStats.DamageSource.Thunder);
+        }
     }
 
     private static readonly System.Collections.Generic.List<EnemyHealth> grenadeCandidates = new System.Collections.Generic.List<EnemyHealth>();

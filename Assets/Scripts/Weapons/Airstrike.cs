@@ -25,10 +25,15 @@ public class Airstrike : MonoBehaviour
     private float endX;
     private float height;
 
+    // Son hava desteğinin öldürdüğü düşman sayısı (başarım)
+    public static int StrikeKills { get; private set; }
+
     public static void Call(int bombs, int damage)
     {
         if (instance != null)
             return;
+
+        StrikeKills = 0;
 
         Camera cam = Camera.main;
 
@@ -201,9 +206,16 @@ public class Airstrike : MonoBehaviour
 
             foreach (EnemyHealth enemy in hits)
             {
-                if (enemy != null && !enemy.IsDead())
-                    enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Airstrike);
+                if (enemy == null || enemy.IsDead())
+                    continue;
+
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Airstrike);
+
+                if (enemy.IsDead())
+                    StrikeKills++;
             }
+
+            CareerStats.SetMax(CareerStats.AirstrikeBestKills, StrikeKills);
 
             hits.Clear();
             Destroy(gameObject);

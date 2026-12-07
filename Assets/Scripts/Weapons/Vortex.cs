@@ -27,6 +27,7 @@ public class Vortex : MonoBehaviour
     private bool blackHole;
     private float age;
     private float tick;
+    private int kills;
 
     public static void Spawn(Vector3 position, float radius, int damage, float duration, float slow, bool blackHole = false)
     {
@@ -169,9 +170,20 @@ public class Vortex : MonoBehaviour
                 movement.ApplyFreeze(slow, TickInterval + 0.2f);
 
             enemy.TakeDamage(damage, DamageNumbers.Style.Chain, RunStats.DamageSource.Vortex);
+            CountKill(enemy);
         }
 
         inside.Clear();
+    }
+
+    // Başarım: tek girdabın öldürdüğü düşmanlar
+    void CountKill(EnemyHealth enemy)
+    {
+        if (!enemy.IsDead())
+            return;
+
+        kills++;
+        CareerStats.SetMax(CareerStats.VortexBestKills, kills);
     }
 
     // KARA DELİK: kapanırken içindekilere büyük patlama
@@ -192,8 +204,11 @@ public class Vortex : MonoBehaviour
 
         foreach (EnemyHealth enemy in inside)
         {
-            if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(blast, DamageNumbers.Style.Explosion, RunStats.DamageSource.Vortex);
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            enemy.TakeDamage(blast, DamageNumbers.Style.Explosion, RunStats.DamageSource.Vortex);
+            CountKill(enemy);
         }
 
         inside.Clear();

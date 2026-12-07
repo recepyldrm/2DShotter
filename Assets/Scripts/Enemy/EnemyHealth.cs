@@ -853,6 +853,10 @@ public class EnemyHealth : MonoBehaviour
 
         RunStats.RegisterKill(Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None, IsBoss);
 
+        // Başarım: lanetli kartla boss
+        if (IsBoss && PlayerStats.Instance != null && PlayerStats.Instance.CurseCount > 0)
+            CareerStats.Add(CareerStats.CursedBossKills, 1);
+
         // Kombo sayacı (skor bonusu GameManager.AddScore'da; bu yüzden skordan önce)
         ComboSystem.RegisterKill();
 

@@ -19,6 +19,14 @@ public static class CareerStats
     public const string BestCombo = "best_combo";
     public const string StormKills = "storm_kills";
 
+    // Kart sistemleri (tek oyundaki en iyi değerler)
+    public const string BestRunSynergies = "best_run_synergies";
+    public const string BestRunEvolutions = "best_run_evolutions";
+    public const string BestRunCurses = "best_run_curses";
+    public const string CursedBossKills = "cursed_boss_kills";
+    public const string AirstrikeBestKills = "airstrike_best_kills";
+    public const string VortexBestKills = "vortex_best_kills";
+
     // Hesap seviyesi
     public const string AccountXp = "account_xp";
     public const string AccountRewardedLevel = "account_rewarded";

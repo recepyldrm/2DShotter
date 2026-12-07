@@ -92,6 +92,14 @@ public static class AchievementCatalog
         new Achievement("storm_kills_100", "YILDIRIM AVCISI", "Fırtına yıldırımlarıyla 100 düşman öldür", CareerStats.StormKills, 100, 600),
         new Achievement("boss_stormcaller", "FIRTINAYI DİNDİREN", "Fırtına Çağıran boss'u yen", CareerStats.KillsPrefix + "boss_stormcaller", 1, 1000),
 
+        // Kart sistemleri
+        new Achievement("synergy_5", "SİNERJİ USTASI", "Bir oyunda 5 sinerji aç", CareerStats.BestRunSynergies, 5, 800),
+        new Achievement("evo_run_2", "EVRİM ZİNCİRİ", "Bir oyunda 2 evrim yap", CareerStats.BestRunEvolutions, 2, 800),
+        new Achievement("curse_3", "LANETLER EFENDİSİ", "Bir oyunda 3 lanetli kartın hepsini al", CareerStats.BestRunCurses, 3, 700),
+        new Achievement("cursed_boss", "LANETLİ ZAFER", "Elinde lanetli kart varken bir boss öldür", CareerStats.CursedBossKills, 1, 600),
+        new Achievement("airstrike_10", "GÖKTEN ÖLÜM", "Tek hava desteğiyle 10 düşman öldür", CareerStats.AirstrikeBestKills, 10, 700),
+        new Achievement("vortex_8", "OLAY UFKU", "Tek girdapla 8 düşman öldür", CareerStats.VortexBestKills, 8, 700),
+
         // Hesap ve Codex
         new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
         new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),

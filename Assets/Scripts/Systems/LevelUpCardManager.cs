@@ -786,6 +786,7 @@ public class LevelUpCardManager : MonoBehaviour
         Codex.Discover(evolution.CodexId);
         CareerStats.Add(CareerStats.EvolutionsMade, 1);
         RunStats.EvolutionMade(type);
+        CareerStats.SetMax(CareerStats.BestRunEvolutions, RunStats.Evolutions);
         Haptics.Heavy();
 
         if (CameraShake.Instance != null)
@@ -802,6 +803,9 @@ public class LevelUpCardManager : MonoBehaviour
         {
             AudioManager.Instance.PlayEvolution();
         }
+
+        // Ekranı kaplayan EVRİM! gösterisi + ağır çekim
+        EvolutionCinematic.Play(evolution);
 
         if (RewardPopupManager.Instance != null && player != null)
         {
@@ -844,7 +848,7 @@ public class LevelUpCardManager : MonoBehaviour
         allCards.Add(card);
     }
 
-    static bool IsSurvivalCard(UpgradeCardData.UpgradeType type) =>
+    public static bool IsSurvivalCard(UpgradeCardData.UpgradeType type) =>
         type == UpgradeCardData.UpgradeType.MaxHealth ||
         type == UpgradeCardData.UpgradeType.Regeneration ||
         type == UpgradeCardData.UpgradeType.Lifesteal ||
@@ -1622,10 +1626,10 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Thunder:
             {
                 bool first = stats.thunderLevel == 0;
-                int damage = stats.thunderDamage + Mathf.RoundToInt((first ? 60f : 40f) * rarity);
+                int damage = stats.thunderDamage + Mathf.RoundToInt((first ? PlayerStats.ThunderFirstDamage : PlayerStats.ThunderLevelDamage) * rarity);
                 float interval = first ? stats.thunderInterval : Mathf.Max(4f, stats.thunderInterval - 1f);
-                return L("Her " + Number(interval) + " saniyede ekrandaki rastgele bir düşmana " + damage + " hasarlık yıldırım düşer.",
-                         "Every " + Number(interval) + " seconds lightning strikes a random enemy on screen for " + damage + " damage.");
+                return L("Her " + Number(interval) + " saniyede ekrandaki rastgele bir düşmana yıldırım düşer: o ve " + Number(PlayerStats.ThunderRadius) + " birim yakınındakiler " + damage + " hasar alır.",
+                         "Every " + Number(interval) + " seconds lightning strikes a random enemy on screen: " + damage + " damage to it and everything within " + Number(PlayerStats.ThunderRadius) + " units.");
             }
 
             case UpgradeCardData.UpgradeType.Grenade:
@@ -1660,7 +1664,7 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Turret:
             {
                 bool first = stats.turretLevel == 0;
-                int damage = stats.turretDamage + Mathf.RoundToInt((first ? 12f : 6f) * rarity);
+                int damage = stats.turretDamage + Mathf.RoundToInt((first ? PlayerStats.TurretFirstDamage : PlayerStats.TurretLevelDamage) * rarity);
                 float interval = first ? stats.turretInterval : Mathf.Max(PlayerStats.MinTurretInterval, stats.turretInterval - 0.12f);
                 return L("Önüne kurulan taret her " + Number(interval) + " saniyede en yakın düşmana " + damage + " hasarlık atış yapar.",
                          "A turret in front of you fires at the nearest enemy every " + Number(interval) + " seconds for " + damage + " damage.");
@@ -1669,8 +1673,8 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Rocket:
             {
                 bool first = stats.rocketLevel == 0;
-                int damage = stats.rocketDamage + Mathf.RoundToInt((first ? 45f : 22f) * rarity);
-                float interval = first ? stats.rocketInterval : Mathf.Max(PlayerStats.MinRocketInterval, stats.rocketInterval - 0.5f);
+                int damage = stats.rocketDamage + Mathf.RoundToInt((first ? PlayerStats.RocketFirstDamage : PlayerStats.RocketLevelDamage) * rarity);
+                float interval = first ? stats.rocketInterval : Mathf.Max(PlayerStats.MinRocketInterval, stats.rocketInterval - PlayerStats.RocketIntervalStep);
                 int count = !first && (stats.rocketLevel + 1) % 2 == 1 ? Mathf.Min(PlayerStats.MaxRockets, stats.rocketCount + 1) : stats.rocketCount;
                 return L("Her " + Number(interval) + " saniyede " + count + " güdümlü roket canı en yüksek düşmana uçar: " + damage + " alan hasarı.",
                          "Every " + Number(interval) + " seconds " + count + " homing rocket(s) hit the toughest enemy for " + damage + " area damage.");
@@ -1688,8 +1692,8 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Boomerang:
             {
                 bool first = stats.boomerangLevel == 0;
-                int damage = stats.boomerangDamage + Mathf.RoundToInt((first ? 18f : 9f) * rarity);
-                int count = !first && (stats.boomerangLevel + 1) % 2 == 1 ? Mathf.Min(PlayerStats.MaxBoomerangs, stats.boomerangCount + 1) : stats.boomerangCount;
+                int damage = stats.boomerangDamage + Mathf.RoundToInt((first ? PlayerStats.BoomerangFirstDamage : PlayerStats.BoomerangLevelDamage) * rarity);
+                int count = stats.boomerangLevel + 1 == PlayerStats.BoomerangExtraAtLevel ? Mathf.Min(PlayerStats.MaxBoomerangs, stats.boomerangCount + 1) : stats.boomerangCount;
                 float range = first ? stats.boomerangRange : Mathf.Min(PlayerStats.MaxBoomerangRange, stats.boomerangRange + 0.6f);
                 return L(count + " bumerang " + Number(range) + " birim uzağa fırlatılır; gidişte ve dönüşte değdiği her düşmana " + damage + " hasar.",
                          "Throws " + count + " boomerang(s) " + Number(range) + " units out; " + damage + " damage to each enemy hit on the way out and back.");
@@ -1914,6 +1918,23 @@ public class LevelUpCardManager : MonoBehaviour
             pendingLevelUps--;
             ShowCards();
         }
+    }
+
+    // Brifingde seçilen başlangıç kartı: oyun ilk kartla başlar (sıradan nadirlik).
+    // Normal seçim gibi kaydedilir; takas ve devam et bu kartı da bilir.
+    public bool GrantStartingCard(UpgradeCardData.UpgradeType type)
+    {
+        if (PlayerStats.Instance == null || pickedHistory.Count > 0)
+            return false;
+
+        UpgradeCardData data = allCards.Find(card => card != null && card.upgradeType == type);
+
+        if (data == null)
+            return false;
+
+        ApplyUpgrade(new CardChoice { data = data, rarity = UpgradeCardData.Rarity.Common });
+        CardCatalog.RecordPicked(type);
+        return true;
     }
 
     // ==================================
@@ -2198,6 +2219,10 @@ public class LevelUpCardManager : MonoBehaviour
         // İki kart birlikte: sinerji açıldı mı?
         foreach (int index in stats.ApplyNewSynergies())
             AnnounceSynergy(CardSynergies.All[index]);
+
+        // Tek oyundaki en iyi sinerji / lanet sayısı (başarımlar)
+        CareerStats.SetMax(CareerStats.BestRunSynergies, stats.SynergyCount);
+        CareerStats.SetMax(CareerStats.BestRunCurses, stats.CurseCount);
 
         RefreshCardSlots();
         HintEvolutionProgress(data.upgradeType);

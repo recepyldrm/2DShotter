@@ -1002,4 +1002,98 @@ public class ContentUpdateTests
             RunSave.Reload();
         }
     }
+
+    // ---------- Başlangıç kartı ----------
+
+    [Test]
+    public void StartingCard_OptionsAreEarlyCurseFreeAndFromDifferentGroups()
+    {
+        for (int seed = 0; seed < 40; seed++)
+        {
+            List<UpgradeCardData.UpgradeType> options = RunBriefingUI.StartingOptions(new System.Random(seed));
+            Assert.AreEqual(RunBriefingUI.StartingOptionCount, options.Count, "Her gruptan bir aday olmalı");
+
+            Assert.Contains(options[0], RunBriefingUI.Categories[0].cards, "1. aday otomatik yetenek");
+            Assert.Contains(options[1], RunBriefingUI.Categories[1].cards, "2. aday silah gücü");
+
+            foreach (UpgradeCardData.UpgradeType type in options)
+            {
+                Assert.IsFalse(LevelUpCardManager.IsCurse(type), "Lanetli kart başlangıçta verilmez: " + type);
+                Assert.IsFalse(WeaponEvolutions.IsEvolution(type));
+                Assert.LessOrEqual(RunBriefingUI.UnlockLevel(type), RunBriefingUI.StartingCardMaxUnlock, "Geç açılan kart: " + type);
+            }
+        }
+    }
+
+    // ---------- Yeni başarımlar ----------
+
+    [Test]
+    public void CardAchievements_TrackBestRunValues()
+    {
+        string[] keys =
+        {
+            CareerStats.BestRunSynergies, CareerStats.BestRunEvolutions, CareerStats.BestRunCurses,
+            CareerStats.CursedBossKills, CareerStats.AirstrikeBestKills, CareerStats.VortexBestKills,
+        };
+
+        foreach (string key in keys)
+        {
+            AchievementCatalog.Achievement achievement = null;
+
+            foreach (AchievementCatalog.Achievement candidate in AchievementCatalog.All)
+            {
+                if (candidate.careerKey == key)
+                    achievement = candidate;
+            }
+
+            Assert.IsNotNull(achievement, "Başarım yok: " + key);
+            Assert.AreEqual(0, AchievementCatalog.GetProgress(achievement));
+
+            CareerStats.SetMax(key, achievement.target);
+            Assert.GreaterOrEqual(AchievementCatalog.GetProgress(achievement), achievement.target, key);
+            Assert.IsFalse(CareerStats.SetMax(key, 1), "En iyi değer düşmez");
+        }
+
+        PlayerStats stats = new GameObject("AchStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            Assert.AreEqual(0, stats.CurseCount);
+            stats.UpgradeGlassCannon(1f);
+            stats.UpgradeGreed(1f);
+            Assert.AreEqual(2, stats.CurseCount);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    // ---------- Kart dengesi ----------
+
+    [Test]
+    public void CardBalance_NoAutoSkillIsFarAboveOrBelowTheRest()
+    {
+        List<CardBalance.Result> results = CardBalance.MeasureAllAtMax();
+        List<float> values = new List<float>();
+
+        foreach (CardBalance.Result result in results)
+            values.Add(result.dps);
+
+        float median = CardBalance.Median(values);
+        Debug.Log("KART DENGE RAPORU: " + CardBalance.Report());
+
+        foreach (CardBalance.Result result in results)
+        {
+            float ratio = result.dps / median;
+            Assert.Greater(result.dps, 0f, result.type + " hasar vermiyor");
+            Assert.LessOrEqual(ratio, 2.5f, result.type + " çok güçlü: ortancanın x" + ratio.ToString("0.00"));
+            Assert.GreaterOrEqual(ratio, 0.4f, result.type + " çok zayıf: ortancanın x" + ratio.ToString("0.00"));
+
+            // Seviye atladıkça güçlenir
+            Assert.Greater(result.dps, CardBalance.Measure(result.type, 1).dps, result.type + " seviyeyle güçlenmiyor");
+        }
+
+        Assert.AreEqual(0, Object.FindObjectsByType<Turret>().Length, "Ölçüm geride nesne bırakmamalı");
+    }
 }
