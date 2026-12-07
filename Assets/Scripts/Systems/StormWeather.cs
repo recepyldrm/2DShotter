@@ -127,7 +127,7 @@ public class StormWeather : MonoBehaviour
         if (enemy == null || enemy.IsDead())
             return 0;
 
-        enemy.TakeDamage(DamageFor(enemy, ratio), DamageNumbers.Style.Chain);
+        enemy.TakeDamage(DamageFor(enemy, ratio), DamageNumbers.Style.Chain, RunStats.DamageSource.Storm);
         return enemy.IsDead() ? 1 : 0;
     }
 

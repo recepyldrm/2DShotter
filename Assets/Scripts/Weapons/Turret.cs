@@ -127,7 +127,7 @@ public class Turret : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayShoot(1.5f);
 
-        target.TakeDamage(damage);
+        target.TakeDamage(damage, DamageNumbers.Style.Normal, RunStats.DamageSource.Turret);
     }
 
     static EnemyHealth Nearest(Vector3 from, float range)

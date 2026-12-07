@@ -118,6 +118,10 @@ public class GameManager : MonoBehaviour
         else if (RunSave.Eligible)
             RunSave.Clear();
 
+        // Yeni oyun: başlamadan önce amaç ve kart rehberi (oyun duraklar)
+        if (!resuming && RunBriefingUI.ShouldShow)
+            RunBriefingUI.Show();
+
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
         {

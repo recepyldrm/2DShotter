@@ -19,7 +19,18 @@ public static class SynthSounds
         Evolution,   // silah evrimi: yükselen akor + parıltı
         ChestOpen,   // sandık: kilit tıkı + parlak çan
         Pickup,      // eşya: kısa yükselen "blip"
-        EliteRoar    // elit geldi: alçak, kirli uğultu
+        EliteRoar,   // elit geldi: alçak, kirli uğultu
+
+        // Yetenek kartları
+        SkillLaser,  // lazer ışını: şarj + kalın vızıltı
+        Vortex,      // girdap: alçalan, dönen uğultu
+        Flame,       // alev: gürleyen gürültü
+        RocketLaunch,// roket: fıs + ıslık
+        Poison,      // zehir: köpüren fısıltı
+        Boomerang,   // bumerang: dönen "vuuv"
+        Plane,       // hava desteği: pervane motoru, yaklaşıp uzaklaşan
+        BombWhistle, // düşen bomba: alçalan ıslık
+        Curse        // lanetli kart: uğursuz alçak akor
     }
 
     private const int SampleRate = 22050;
@@ -56,6 +67,15 @@ public static class SynthSounds
             case Sound.ChestOpen: return Build("ChestOpen", 0.6f, ChestOpen);
             case Sound.Pickup: return Build("Pickup", 0.16f, Pickup);
             case Sound.EliteRoar: return Build("EliteRoar", 0.7f, EliteRoar);
+            case Sound.SkillLaser: return Build("SkillLaser", 0.45f, SkillLaser);
+            case Sound.Vortex: return Build("Vortex", 1.2f, Vortex);
+            case Sound.Flame: return Build("Flame", 1.2f, Flame);
+            case Sound.RocketLaunch: return Build("RocketLaunch", 0.4f, Rocket);
+            case Sound.Poison: return Build("Poison", 0.6f, Poison);
+            case Sound.Boomerang: return Build("Boomerang", 0.5f, Boomerang);
+            case Sound.Plane: return Build("Plane", 1.9f, Plane);
+            case Sound.BombWhistle: return Build("BombWhistle", 0.45f, BombWhistle);
+            case Sound.Curse: return Build("Curse", 1f, Curse);
             default: return Build("QuestComplete", 0.42f, QuestComplete);
         }
     }
@@ -215,6 +235,81 @@ public static class SynthSounds
         float grit = Noise() * 0.25f;
         float envelope = Mathf.Sin(Mathf.PI * Mathf.Min(1f, p * 1.4f));
         return (body + grit) * envelope * 0.7f;
+    }
+
+    // Lazer: kısa yükselen şarj, ardından titreşimli kalın vızıltı
+    static float SkillLaser(float t, float p)
+    {
+        float charge = t < 0.06f ? Sine(Mathf.Lerp(600f, 1800f, t / 0.06f), t) * 0.3f : 0f;
+        float hum = Sine(220f + 30f * Sine(40f, t), t) * 0.35f + Mathf.Sign(Sine(440f, t)) * 0.12f + Sine(1320f, t) * 0.08f;
+        float body = t >= 0.04f ? hum * Mathf.Exp(-(t - 0.04f) * 5f) : 0f;
+        return (charge + body + Noise() * 0.05f * (1f - p)) * 0.8f;
+    }
+
+    // Girdap: alçalan ve dalgalanan uğultu, rüzgâr gürültüsü
+    static float Vortex(float t, float p)
+    {
+        float swirl = 1f + 0.3f * Sine(6f + 4f * p, t);
+        float tone = Sine(Mathf.Lerp(180f, 60f, p) * swirl, t) * 0.4f;
+        float wind = Noise() * 0.25f * (0.5f + 0.5f * Sine(5f, t));
+        return (tone + wind) * Mathf.Sin(Mathf.PI * p) * 0.75f;
+    }
+
+    // Alev: gürleyen alçak gürültü (filtreli görünüm için yavaş dalgalanma)
+    private static float flameLow;
+    static float Flame(float t, float p)
+    {
+        flameLow = Mathf.Lerp(flameLow, Noise(), 0.12f);
+        float roar = flameLow * 1.6f + Noise() * 0.12f;
+        float flutter = 0.75f + 0.25f * Sine(13f, t);
+        float envelope = Mathf.Min(1f, p * 12f) * (1f - Mathf.Pow(p, 3f));
+        return roar * flutter * envelope * 0.7f;
+    }
+
+    // Zehir: köpürme (rastgele kısa "blop"lar) + fısıltı
+    static float Poison(float t, float p)
+    {
+        float bubbles = 0f;
+        for (int i = 0; i < 5; i++)
+        {
+            float local = t - i * 0.09f - 0.02f * (i % 2);
+            if (local < 0f) continue;
+            bubbles += Sine(Mathf.Lerp(300f, 700f, Mathf.Min(1f, local * 18f)) + i * 60f, local) * Mathf.Exp(-local * 30f) * 0.4f;
+        }
+
+        float hiss = Noise() * 0.12f * Mathf.Sin(Mathf.PI * p);
+        return (bubbles + hiss) * 0.8f;
+    }
+
+    // Bumerang: dönerken açılıp kapanan "vuv vuv" (genlik dalgalanan gürültü + ton)
+    static float Boomerang(float t, float p)
+    {
+        float spin = 0.5f + 0.5f * Sine(14f, t);
+        float tone = Sine(Mathf.Lerp(380f, 520f, p), t) * 0.2f;
+        return (Noise() * 0.35f + tone) * spin * Mathf.Sin(Mathf.PI * p) * 0.8f;
+    }
+
+    // Uçak: pervane vınlaması; yaklaşırken yükselen, uzaklaşırken alçalan perde
+    static float Plane(float t, float p)
+    {
+        float doppler = Mathf.Lerp(1.12f, 0.88f, p);
+        float prop = 0.6f + 0.4f * Mathf.Sign(Sine(28f, t));
+        float engine = (Sine(95f * doppler, t) * 0.5f + Sine(190f * doppler, t) * 0.25f + Noise() * 0.12f) * prop;
+        return engine * Mathf.Sin(Mathf.PI * p) * 0.6f;
+    }
+
+    // Düşen bomba: alçalan ıslık
+    static float BombWhistle(float t, float p)
+    {
+        return Sine(Mathf.Lerp(1500f, 500f, p), t) * 0.3f * Mathf.Min(1f, p * 6f) * (1f - p * 0.4f);
+    }
+
+    // Lanet: alçak, uyumsuz akor ve kirli titreme
+    static float Curse(float t, float p)
+    {
+        float wobble = 1f + 0.02f * Sine(6f, t);
+        float chord = Sine(110f * wobble, t) * 0.35f + Sine(155.6f * wobble, t) * 0.25f + Sine(233f, t) * 0.15f;
+        return (chord + Noise() * 0.08f) * Mathf.Exp(-p * 2.5f) * Mathf.Min(1f, p * 20f) * 0.8f;
     }
 
     // Görev tamamlandı: iki notalı kısa "ding-dong"

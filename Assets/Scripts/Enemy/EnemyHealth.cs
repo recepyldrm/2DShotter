@@ -453,6 +453,12 @@ public class EnemyHealth : MonoBehaviour
 
     public void TakeDamage(int damage, DamageNumbers.Style style = DamageNumbers.Style.Normal)
     {
+        TakeDamage(damage, style, RunStats.SourceFor(style));
+    }
+
+    // source: oyun sonu hasar tablosunda hangi kart/silaha yazılacağı
+    public void TakeDamage(int damage, DamageNumbers.Style style, RunStats.DamageSource source)
+    {
         if (isDead)
             return;
 
@@ -477,7 +483,9 @@ public class EnemyHealth : MonoBehaviour
 
         currentHealth -= damage;
 
-        RunStats.AddDamage(style, damage);
+        if (style != DamageNumbers.Style.Shield)
+            RunStats.AddDamage(source, damage);
+
         DamageNumbers.Show(GetDamageNumberPosition(), damage, style);
 
         // İNFAZ kartı: canı eşiğin altına düşen normal düşman anında ölür
@@ -1206,7 +1214,7 @@ public class EnemyHealth : MonoBehaviour
 
         // BİLGELİK kartı
         if (PlayerStats.Instance != null)
-            multiplier *= 1f + PlayerStats.Instance.wisdomBonus;
+            multiplier *= 1f + PlayerStats.Instance.wisdomBonus + PlayerStats.Instance.greedXpBonus;
 
         // Yeni oyuncu desteği
         multiplier *= NewPlayerAssist.XpMultiplier;

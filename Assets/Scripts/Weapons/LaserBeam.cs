@@ -16,11 +16,12 @@ public class LaserBeam : MonoBehaviour
     private LineRenderer core;
     private SpriteRenderer muzzle;
     private float width;
+    private Color color;
     private float left = Life;
 
     public static Color BeamColor = new Color(1f, 0.25f, 0.35f, 1f);
 
-    public static void Fire(Vector3 origin, Vector2 direction, float width, int damage)
+    public static void Fire(Vector3 origin, Vector2 direction, float width, int damage, bool prism = false)
     {
         origin.z = 0f;
 
@@ -32,6 +33,7 @@ public class LaserBeam : MonoBehaviour
 
         LaserBeam beam = new GameObject("LaserBeam").AddComponent<LaserBeam>();
         beam.width = width;
+        beam.color = prism ? new Color(0.55f, 0.4f, 1f, 1f) : BeamColor;
         beam.Setup(origin, end);
 
         // Işın bandının içindeki düşmanlar (ölen listeden çıktığı için önce kopyalanır)
@@ -58,16 +60,19 @@ public class LaserBeam : MonoBehaviour
         foreach (EnemyHealth enemy in hits)
         {
             if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage, DamageNumbers.Style.Critical);
+                enemy.TakeDamage(damage, DamageNumbers.Style.Critical, RunStats.DamageSource.Laser);
         }
 
         hits.Clear();
+
+        if (prism)
+            return;
 
         if (CameraShake.Instance != null)
             CameraShake.Instance.Shake(0.06f, 0.1f);
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayShoot(0.5f);
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.SkillLaser);
     }
 
     // Ekrandaki en yakın düşman (yoksa null)
@@ -152,7 +157,7 @@ public class LaserBeam : MonoBehaviour
         float k = Mathf.Clamp01(left / Life);
         float flicker = 0.85f + 0.15f * Mathf.Sin(left * 90f);
 
-        Color outer = BeamColor;
+        Color outer = color;
         outer.a = 0.55f * k;
         glow.startColor = glow.endColor = outer;
         glow.startWidth = glow.endWidth = width * k * flicker;

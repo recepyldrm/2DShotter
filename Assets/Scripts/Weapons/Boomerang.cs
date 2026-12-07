@@ -38,6 +38,9 @@ public class Boomerang : MonoBehaviour
         boomerang.damage = damage;
         boomerang.outTime = Mathf.Max(0.4f, range / OutSpeed);
         boomerang.transform.position = origin;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Boomerang, 0.7f);
     }
 
     void Awake()
@@ -120,7 +123,7 @@ public class Boomerang : MonoBehaviour
             struck.Add(enemy);
 
             if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(damage, DamageNumbers.Style.Normal, RunStats.DamageSource.Boomerang);
         }
 
         toHit.Clear();

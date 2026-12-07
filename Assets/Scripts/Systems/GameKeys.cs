@@ -39,6 +39,7 @@ public static class GameKeys
     public const string TutorialSeen = "TutorialSeen";
     public const string CardHintSeen = "CardHintSeen";
     public const string RunSave = "RunSave";
+    public const string BriefingHidden = "BriefingHidden";
 
     // Ayarlar
     public const string VibrationEnabled = "VibrationEnabled";

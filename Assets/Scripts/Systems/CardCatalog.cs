@@ -125,6 +125,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Vortex: return Loc.Pick("GİRDAP", "VORTEX");
             case UpgradeCardData.UpgradeType.Airstrike: return Loc.Pick("HAVA DESTEĞİ", "AIRSTRIKE");
             case UpgradeCardData.UpgradeType.Focus: return Loc.Pick("ODAK", "FOCUS");
+            case UpgradeCardData.UpgradeType.CurseGlassCannon: return Loc.Pick("CAM TOP", "GLASS CANNON");
+            case UpgradeCardData.UpgradeType.CurseFrenzy: return Loc.Pick("ÇILGIN TETİK", "FRENZY");
+            case UpgradeCardData.UpgradeType.CurseGreed: return Loc.Pick("AÇGÖZLÜLÜK", "GREED");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
@@ -191,6 +194,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Vortex: return Loc.Pick("Düşmanları içine çekip yavaşlatan ve hasar veren girdap.", "A vortex that pulls in, slows and damages enemies.");
             case UpgradeCardData.UpgradeType.Airstrike: return Loc.Pick("Uçak geçip düşmanların üstüne bomba yağdırır.", "A plane flies over and bombs the enemies.");
             case UpgradeCardData.UpgradeType.Focus: return Loc.Pick("Hasar almadıkça ateş hızın giderek artar.", "Fire rate builds up while you avoid damage.");
+            case UpgradeCardData.UpgradeType.CurseGlassCannon: return Loc.Pick("Lanetli: çok daha fazla hasar, ama maksimum can düşer.", "Cursed: much more damage, but lower max health.");
+            case UpgradeCardData.UpgradeType.CurseFrenzy: return Loc.Pick("Lanetli: ateş hızı artar, ama iyileşme yarıya iner.", "Cursed: faster fire rate, but healing is halved.");
+            case UpgradeCardData.UpgradeType.CurseGreed: return Loc.Pick("Lanetli: daha çok altın ve tecrübe, ama daha çok hasar alırsın.", "Cursed: more gold and XP, but you take more damage.");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);

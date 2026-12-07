@@ -117,7 +117,7 @@ public class Mine : MonoBehaviour
         foreach (EnemyHealth enemy in hits)
         {
             if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Mines);
         }
 
         hits.Clear();

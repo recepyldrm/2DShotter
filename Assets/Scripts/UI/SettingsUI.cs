@@ -33,6 +33,7 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI adaptiveText;
     private TextMeshProUGUI languageText;
     private TextMeshProUGUI hintsText;
+    private TextMeshProUGUI briefingText;
     private bool hintsReset;
 
     public System.Action OnClosed;
@@ -93,6 +94,9 @@ public class SettingsUI : MonoBehaviour
             languageText.text = Loc.LanguageName(Loc.Current);
 
         hintsText.text = hintsReset ? Loc.Pick("SIFIRLANDI", "RESET") : Loc.Pick("SIFIRLA", "RESET");
+
+        if (briefingText != null)
+            briefingText.text = RunBriefingUI.Hidden ? Loc.Pick("KAPALI", "OFF") : Loc.Pick("AÇIK", "ON");
     }
 
     static string OnOff(bool on) => Loc.T(on ? "AÇIK" : "KAPALI");
@@ -271,6 +275,15 @@ public class SettingsUI : MonoBehaviour
         CreateHint(content, Loc.Pick(
             "Oyun içi bir kerelik ipuçları yeniden gösterilir.",
             "One-time in-game hints will be shown again."));
+
+        briefingText = CreateToggleButton(CreateRow(content, Loc.Pick("OYUN ÖNCESİ BRİFİNG", "PRE-RUN BRIEFING")), () =>
+        {
+            RunBriefingUI.Hidden = !RunBriefingUI.Hidden;
+        });
+
+        CreateHint(content, Loc.Pick(
+            "Her yeni oyundan önce amaç ve kart rehberi gösterilir.",
+            "Shows the goal and card guide before each new run."));
     }
 
     // Solda başlık, sağda kontrol alanı olan satır. Kontrol alanını döner.

@@ -221,7 +221,7 @@ public class StageHazards : MonoBehaviour
                 if (zone.burn)
                     enemy.ApplyBurn(Share(enemy, 0.025f, 0.003f), 1.5f, 0.5f);
                 else
-                    enemy.TakeDamage(Share(enemy, PoolDamage, 0.004f), DamageNumbers.Style.Burn);
+                    enemy.TakeDamage(Share(enemy, PoolDamage, 0.004f), DamageNumbers.Style.Burn, RunStats.DamageSource.Hazard);
             }
         }
     }
@@ -485,7 +485,7 @@ public class StageHazards : MonoBehaviour
 
         foreach (EnemyHealth enemy in EnemiesIn(position, EmberRadius))
         {
-            enemy.TakeDamage(Share(enemy, EmberDamage, 0.02f), DamageNumbers.Style.Burn);
+            enemy.TakeDamage(Share(enemy, EmberDamage, 0.02f), DamageNumbers.Style.Burn, RunStats.DamageSource.Hazard);
 
             if (!enemy.IsDead())
                 enemy.ApplyBurn(Share(enemy, 0.025f, 0.003f), 2f, 0.5f);

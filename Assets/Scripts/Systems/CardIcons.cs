@@ -424,6 +424,31 @@ public static class CardIcons
                     : Line(x, y, -0.05f, 0.15f, -0.6f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, 0.5f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, -0.05f, -0.8f, 0.09f) ? Outline
                     : Clear;
 
+            case UpgradeCardData.UpgradeType.CurseGlassCannon:
+                // Çatlak cam top (mermi), mor lanet halesi
+                return (x, y) =>
+                    Line(x, y, -0.1f, 0.45f, 0.15f, 0.05f, 0.05f) || Line(x, y, 0.15f, 0.05f, -0.05f, -0.35f, 0.05f) ? Outline
+                    : Circle(x, y, 0f, 0f, 0.55f) ? (Circle(x, y, -0.2f, 0.2f, 0.15f) ? White : Cyan)
+                    : Ring(x, y, 0f, 0f, 0.72f, 0.07f) ? Purple
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.CurseFrenzy:
+                // Kırmızı tetik ve çapraz kırık kalp
+                return (x, y) =>
+                    Line(x, y, -0.7f, 0.7f, 0.7f, -0.7f, 0.07f) ? Purple
+                    : Circle(x, y, -0.25f, 0.15f, 0.33f) || Circle(x, y, 0.25f, 0.15f, 0.33f) ||
+                      Polygon(x, y, -0.58f, 0.05f, 0.58f, 0.05f, 0f, -0.65f) ? DarkRed
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.CurseGreed:
+                // Altın para yığını, üstünde mor göz
+                return (x, y) =>
+                    Circle(x, y, 0f, 0.45f, 0.1f) ? Outline
+                    : Box(x, y, -0.4f, 0.32f, 0.4f, 0.58f) && Circle(x, y, 0f, 0.45f, 0.42f) ? Purple
+                    : Box(x, y, -0.65f, -0.75f, 0.65f, -0.5f) || Box(x, y, -0.5f, -0.45f, 0.5f, -0.2f) || Box(x, y, -0.35f, -0.15f, 0.35f, 0.1f)
+                        ? (Box(x, y, -0.6f, -0.62f, 0.6f, -0.58f) || Box(x, y, -0.45f, -0.32f, 0.45f, -0.28f) ? DarkGold : Gold)
+                    : Clear;
+
             case UpgradeCardData.UpgradeType.Poison:
                 // Yeşil bulut, ortasında kafatası gözleri
                 return (x, y) =>

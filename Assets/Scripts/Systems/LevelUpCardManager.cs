@@ -680,6 +680,11 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.Airstrike, "HAVA DESTEĞİ", UpgradeCardData.UpgradeType.ExplosiveBullet, 5);
         AddRuntimeCard(UpgradeCardData.UpgradeType.Focus, "ODAK", UpgradeCardData.UpgradeType.FireRate, 4);
 
+        // Lanetli kartlar (tek seviye)
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGlassCannon, "CAM TOP", UpgradeCardData.UpgradeType.Damage, 1);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseFrenzy, "ÇILGIN TETİK", UpgradeCardData.UpgradeType.FireRate, 1);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGreed, "AÇGÖZLÜLÜK", UpgradeCardData.UpgradeType.GoldRush, 1);
+
         // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
         {
@@ -847,7 +852,7 @@ public class LevelUpCardManager : MonoBehaviour
         type == UpgradeCardData.UpgradeType.Berserk; // can hep dolu: öfke işe yaramaz
 
     // Yeni kartlar ilgili düşman / boss çıkmaya başlayınca sunulur.
-    static bool IsCardUnlocked(UpgradeCardData.UpgradeType type, int playerLevel)
+    public static bool IsCardUnlocked(UpgradeCardData.UpgradeType type, int playerLevel)
     {
         switch (type)
         {
@@ -892,6 +897,9 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Vortex: return playerLevel >= 6;
             case UpgradeCardData.UpgradeType.Airstrike: return playerLevel >= 7;
             case UpgradeCardData.UpgradeType.Focus: return playerLevel >= 2;
+            case UpgradeCardData.UpgradeType.CurseGlassCannon: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.CurseFrenzy: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.CurseGreed: return playerLevel >= 5;
             default: return true;
         }
     }
@@ -931,12 +939,31 @@ public class LevelUpCardManager : MonoBehaviour
 
             if (IsOfferable(currentLevel, card.maxLevel, owned) && IsCardUnlocked(card.upgradeType, CurrentPlayerLevel))
             {
+                // Lanetli kartlar seyrek çıkar; tek vuruş modunda hiç çıkmaz
+                if (IsCurse(card.upgradeType) && (GameModes.OneHitDeath || Random.value > CurseOfferChance))
+                    continue;
+
                 availableCards.Add(card);
             }
         }
 
         return availableCards;
     }
+
+    // ==================================
+    // LANETLİ KARTLAR
+    // ==================================
+
+    public const float CurseOfferChance = 0.3f;
+    private static readonly Color CurseColor = new Color(0.8f, 0.45f, 1f);
+    private static readonly Color CurseDownsideColor = new Color(1f, 0.4f, 0.4f);
+
+    public static bool IsCurse(UpgradeCardData.UpgradeType type) =>
+        type == UpgradeCardData.UpgradeType.CurseGlassCannon ||
+        type == UpgradeCardData.UpgradeType.CurseFrenzy ||
+        type == UpgradeCardData.UpgradeType.CurseGreed;
+
+    static string Downside(string tr, string en) => UIBuilder.ColorTag(CurseDownsideColor, L(tr, en));
 
     // Kart sınırı: en üst seviyede değilse ve (zaten elindeyse ya da yeni
     // kart için yer varsa) sunulabilir.
@@ -1298,6 +1325,9 @@ public class LevelUpCardManager : MonoBehaviour
 
             if (synergy != null)
                 cardUI.levelText.text += " · " + UIBuilder.ColorTag(SynergyColor, Loc.Pick("SİNERJİ", "SYNERGY"));
+
+            if (!choice.swap && IsCurse(data.upgradeType))
+                cardUI.levelText.text = UIBuilder.ColorTag(CurseColor, Loc.Pick("LANETLİ", "CURSED"));
         }
 
         Color rarityColor = GetRarityColor(choice.rarity);
@@ -1717,6 +1747,18 @@ public class LevelUpCardManager : MonoBehaviour
                          "Every " + Number(interval) + " seconds a plane drops " + bombs + " bombs on enemies: " + damage + " area damage each.");
             }
 
+            case UpgradeCardData.UpgradeType.CurseGlassCannon:
+                return L("Hasar " + Percent(0.45f * rarity) + " artar.\n", "Damage +" + Percent(0.45f * rarity) + ".\n") +
+                       Downside("Maksimum can " + PlayerStats.GlassCannonHealthLoss + " azalır.", "Max health -" + PlayerStats.GlassCannonHealthLoss + ".");
+
+            case UpgradeCardData.UpgradeType.CurseFrenzy:
+                return L("Ateş hızı " + Percent(0.5f * rarity) + " artar.\n", "Fire rate +" + Percent(0.5f * rarity) + ".\n") +
+                       Downside("Aldığın iyileşme yarıya iner.", "Healing received is halved.");
+
+            case UpgradeCardData.UpgradeType.CurseGreed:
+                return L("Altın " + Percent(0.6f * rarity) + ", tecrübe " + Percent(0.3f * rarity) + " artar.\n", "Gold +" + Percent(0.6f * rarity) + ", XP +" + Percent(0.3f * rarity) + ".\n") +
+                       Downside("Aldığın hasar " + Percent(PlayerStats.GreedDamageTaken - 1f) + " artar.", "Damage taken +" + Percent(PlayerStats.GreedDamageTaken - 1f) + ".");
+
             case UpgradeCardData.UpgradeType.Focus:
             {
                 float bonus = Mathf.Min(PlayerStats.MaxFocus, stats.focusMax + 0.15f * rarity);
@@ -1895,6 +1937,9 @@ public class LevelUpCardManager : MonoBehaviour
         {
             stats.CaptureCardBaseline();
             pickedHistory.Add(choice);
+
+            if (IsCurse(data.upgradeType) && AudioManager.Instance != null)
+                AudioManager.Instance.PlaySkill(SynthSounds.Sound.Curse, 1.2f);
         }
 
         float rarityMultiplier =
@@ -2094,6 +2139,18 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Focus:
                 stats.UpgradeFocus(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseGlassCannon:
+                stats.UpgradeGlassCannon(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseFrenzy:
+                stats.UpgradeFrenzy(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseGreed:
+                stats.UpgradeGreed(rarityMultiplier);
                 break;
 
             case UpgradeCardData.UpgradeType.LongShot:

@@ -455,6 +455,17 @@ public class PlayerStats : MonoBehaviour
     public int focusLevel = 0;
     public float focusMax = 0f;
     public float focusBuildTime = 5f;
+
+    // LANETLİ KARTLAR
+    public const int GlassCannonHealthLoss = 50;
+    public const float FrenzyHealing = 0.5f;
+    public const float GreedDamageTaken = 1.25f;
+    public bool curseGlassCannon = false;
+    public bool curseFrenzy = false;
+    public bool curseGreed = false;
+    public float healingMultiplier = 1f;        // alınan iyileşme
+    public float incomingDamageMultiplier = 1f; // zırhtan ayrı, alınan hasar
+    public float greedXpBonus = 0f;
     private float focusTime;
     private float grenadeTimer = 3f;
 
@@ -694,6 +705,44 @@ public class PlayerStats : MonoBehaviour
         focusMax = Mathf.Min(MaxFocus, focusMax + 0.15f * rarity);
     }
 
+    // CAM TOP: çok daha fazla hasar, ama maksimum can düşer
+    public void UpgradeGlassCannon(float rarity)
+    {
+        if (curseGlassCannon)
+            return;
+
+        curseGlassCannon = true;
+        damageMultiplier += 0.45f * rarity;
+        bonusMaxHealth -= GlassCannonHealthLoss;
+
+        // Kart takasında can farkı RebuildCards içinde tek seferde uygulanır
+        if (PlayerHealth.Current != null && !replayingCards)
+            PlayerHealth.Current.ReduceMaxHealth(GlassCannonHealthLoss);
+    }
+
+    // ÇILGIN TETİK: ateş hızı artar, alınan iyileşme yarıya iner
+    public void UpgradeFrenzy(float rarity)
+    {
+        if (curseFrenzy)
+            return;
+
+        curseFrenzy = true;
+        fireRateMultiplier += 0.5f * rarity;
+        healingMultiplier *= FrenzyHealing;
+    }
+
+    // AÇGÖZLÜLÜK: çok daha fazla altın ve tecrübe, ama alınan hasar artar
+    public void UpgradeGreed(float rarity)
+    {
+        if (curseGreed)
+            return;
+
+        curseGreed = true;
+        runGoldMultiplier += 0.6f * rarity;
+        greedXpBonus += 0.3f * rarity;
+        incomingDamageMultiplier *= GreedDamageTaken;
+    }
+
     // Oyuncu hasar aldı: ADRENALİN dolar, ODAK sıfırlanır
     public void OnPlayerDamaged()
     {
@@ -746,7 +795,8 @@ public class PlayerStats : MonoBehaviour
         }
 
         flameTimer = flameInterval;
-        FlameBurst.Fire(Mathf.Max(1, Mathf.RoundToInt(flameDamage * damageMultiplier)), flameRange);
+        int poison = toxicFlame ? Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(poisonDamage, flameDamage) * damageMultiplier)) : 0;
+        FlameBurst.Fire(Mathf.Max(1, Mathf.RoundToInt(flameDamage * damageMultiplier)), flameRange, poison);
     }
 
     void TickVortex(float dt)
@@ -767,7 +817,7 @@ public class PlayerStats : MonoBehaviour
 
         vortexTimer = vortexInterval;
         int damage = Mathf.Max(1, Mathf.RoundToInt(vortexDamage * damageMultiplier));
-        Vortex.Spawn(target.transform.position, vortexRadius, damage, vortexDuration, vortexSlow);
+        Vortex.Spawn(target.transform.position, vortexRadius, damage, vortexDuration, vortexSlow, blackHole);
     }
 
     void TickAirstrike(float dt)
@@ -829,7 +879,15 @@ public class PlayerStats : MonoBehaviour
         laserTimer = laserInterval;
         int damage = Mathf.Max(1, Mathf.RoundToInt(laserDamage * damageMultiplier));
         Vector3 origin = player.transform.position + new Vector3(0.3f, 0.55f, 0f);
-        LaserBeam.Fire(origin, target.transform.position + new Vector3(0f, 0.3f, 0f) - origin, laserWidth, damage);
+        Vector2 aim = target.transform.position + new Vector3(0f, 0.3f, 0f) - origin;
+        LaserBeam.Fire(origin, aim, laserWidth, damage);
+
+        // PRİZMA LAZER evrimi: iki yan ışın daha
+        if (prismLaser)
+        {
+            LaserBeam.Fire(origin, Quaternion.Euler(0f, 0f, 14f) * aim, laserWidth * 0.8f, damage, true);
+            LaserBeam.Fire(origin, Quaternion.Euler(0f, 0f, -14f) * aim, laserWidth * 0.8f, damage, true);
+        }
     }
 
     void TickBoomerang(float dt)
@@ -999,7 +1057,7 @@ public class PlayerStats : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayExplosion();
 
-        target.TakeDamage(damage, DamageNumbers.Style.Critical);
+        target.TakeDamage(damage, DamageNumbers.Style.Critical, RunStats.DamageSource.Thunder);
     }
 
     private static readonly System.Collections.Generic.List<EnemyHealth> grenadeCandidates = new System.Collections.Generic.List<EnemyHealth>();
@@ -1155,7 +1213,7 @@ public class PlayerStats : MonoBehaviour
         int damage = Mathf.Max(1, Mathf.RoundToInt(corpseDamage * damageMultiplier));
 
         ExplosionBlast.Play(center, CorpseRadius, new Color(1f, 0.6f, 0.6f, 1f), new Color(0.75f, 0.1f, 0.15f, 1f));
-        DamageArea(center, CorpseRadius, damage, DamageNumbers.Style.Explosion, false);
+        DamageArea(center, CorpseRadius, damage, DamageNumbers.Style.Explosion, false, RunStats.DamageSource.Corpse);
     }
 
     // ==================================
@@ -1171,7 +1229,7 @@ public class PlayerStats : MonoBehaviour
         new System.Collections.Generic.Stack<System.Collections.Generic.HashSet<EnemyHealth>>();
 
     // Dairenin içindeki her düşmana (birden fazla çarpışma kutusu olsa da) bir kez hasar verir.
-    static void DamageArea(Vector3 center, float radius, int damage, DamageNumbers.Style style, bool skipBosses)
+    static void DamageArea(Vector3 center, float radius, int damage, DamageNumbers.Style style, bool skipBosses, RunStats.DamageSource source)
     {
         System.Collections.Generic.List<Collider2D> colliders = colliderPool.Count > 0 ? colliderPool.Pop() : new System.Collections.Generic.List<Collider2D>();
         System.Collections.Generic.HashSet<EnemyHealth> done = enemySetPool.Count > 0 ? enemySetPool.Pop() : new System.Collections.Generic.HashSet<EnemyHealth>();
@@ -1190,7 +1248,7 @@ public class PlayerStats : MonoBehaviour
                 if (enemy == null || enemy.IsDead() || (skipBosses && enemy.IsBoss) || !done.Add(enemy))
                     continue;
 
-                enemy.TakeDamage(damage, style);
+                enemy.TakeDamage(damage, style, source);
             }
         }
         finally
@@ -1320,7 +1378,7 @@ public class PlayerStats : MonoBehaviour
         if (chillDamage > 0)
         {
             int damage = Mathf.Max(1, Mathf.RoundToInt(chillDamage * damageMultiplier));
-            DamageArea(player.transform.position, chillRadius, damage, DamageNumbers.Style.Normal, false);
+            DamageArea(player.transform.position, chillRadius, damage, DamageNumbers.Style.Normal, false, RunStats.DamageSource.ChillAura);
         }
     }
 
@@ -1415,7 +1473,7 @@ public class PlayerStats : MonoBehaviour
 
         ExplosionBlast.Play(center, shockwaveRadius, new Color(0.75f, 0.9f, 1f, 1f), new Color(0.3f, 0.6f, 1f, 1f));
 
-        DamageArea(center, shockwaveRadius, damage, DamageNumbers.Style.Explosion, false);
+        DamageArea(center, shockwaveRadius, damage, DamageNumbers.Style.Explosion, false, RunStats.DamageSource.Shockwave);
     }
 
     public void UpgradeRegeneration(float rarity)
@@ -1464,6 +1522,11 @@ public class PlayerStats : MonoBehaviour
 
     // NAPALM: patlamalar tutuşturur
     public bool napalm = false;
+
+    // Yeni evrimlerin bayrakları (JSON taban anına dahil olsun diye public)
+    public bool prismLaser = false;
+    public bool blackHole = false;
+    public bool toxicFlame = false;
 
     // MUTLAK SIFIR: yavaşlamış düşmana her vuruş kritik
     public bool absoluteZero = false;
@@ -1536,6 +1599,27 @@ public class PlayerStats : MonoBehaviour
                 thunderInterval = Mathf.Max(2f, thunderInterval * 0.5f);
                 thunderDamage = Mathf.RoundToInt(thunderDamage * 1.5f);
                 shockwaveDamage = Mathf.RoundToInt(shockwaveDamage * 1.5f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoMissileStorm:
+                rocketCount += 2;
+                rocketRadius *= 1.5f;
+                rocketDamage = Mathf.RoundToInt(rocketDamage * 1.3f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoPrismLaser:
+                prismLaser = true;
+                laserDamage = Mathf.RoundToInt(laserDamage * 1.2f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoBlackHole:
+                blackHole = true;
+                vortexRadius += 0.8f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoToxicFlame:
+                toxicFlame = true;
+                flameDamage = Mathf.RoundToInt(flameDamage * 1.2f);
                 break;
 
             case UpgradeCardData.UpgradeType.EvoBulletFeast:
@@ -2002,6 +2086,15 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Focus:
                 return focusLevel;
+
+            case UpgradeCardData.UpgradeType.CurseGlassCannon:
+                return curseGlassCannon ? 1 : 0;
+
+            case UpgradeCardData.UpgradeType.CurseFrenzy:
+                return curseFrenzy ? 1 : 0;
+
+            case UpgradeCardData.UpgradeType.CurseGreed:
+                return curseGreed ? 1 : 0;
 
             case UpgradeCardData.UpgradeType.LongShot:
                 return longShotLevel;

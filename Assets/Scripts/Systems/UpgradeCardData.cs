@@ -89,7 +89,18 @@ public class UpgradeCardData : ScriptableObject
         Flamethrower,
         Vortex,
         Airstrike,
-        Focus
+        Focus,
+
+        // Yeni kartların evrimleri
+        EvoMissileStorm,
+        EvoPrismLaser,
+        EvoBlackHole,
+        EvoToxicFlame,
+
+        // Lanetli kartlar: güçlü ama bedelli (tek seviye)
+        CurseGlassCannon,
+        CurseFrenzy,
+        CurseGreed
     }
 
     public enum Rarity

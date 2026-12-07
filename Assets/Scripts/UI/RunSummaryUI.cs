@@ -46,6 +46,8 @@ public class RunSummaryUI : MonoBehaviour
     {
         if (instance != null)
             instance.root.SetActive(false);
+
+        DamageReportUI.Hide();
     }
 
     public static void SetDoubleGoldBonus(int bonus)
@@ -239,7 +241,7 @@ public class RunSummaryUI : MonoBehaviour
         bodyText = UIBuilder.CreateText(theme, panel, string.Empty, 28f, TextAlignmentOptions.TopLeft, theme.mainWhite);
         bodyText.rectTransform.anchorMin = Vector2.zero;
         bodyText.rectTransform.anchorMax = Vector2.one;
-        bodyText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX - 10f, 125f);
+        bodyText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX - 10f, 190f);
         bodyText.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX - 10f), -112f);
         bodyText.enableAutoSizing = true;
         bodyText.fontSizeMin = 18f;
@@ -256,6 +258,17 @@ public class RunSummaryUI : MonoBehaviour
         tipText.enableAutoSizing = true;
         tipText.fontSizeMin = 16f;
         tipText.fontSizeMax = 22f;
+
+        // HASAR TABLOSU: hangi kart ne kadar hasar verdi
+        Button report = UIBuilder.CreateButton(theme, panel, "DamageReportButton", Loc.Pick("HASAR TABLOSU", "DAMAGE REPORT"), false, out TextMeshProUGUI reportLabel);
+        UIBuilder.Place((RectTransform)report.transform, new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(330f, 64f));
+        reportLabel.fontSize = 28f;
+        UIBuilder.Fit(reportLabel);
+        report.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            DamageReportUI.Show();
+        });
 
         root = canvas.gameObject;
         root.SetActive(false);

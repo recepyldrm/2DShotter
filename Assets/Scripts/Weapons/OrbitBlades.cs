@@ -91,7 +91,7 @@ public class OrbitBlades : MonoBehaviour
         foreach (EnemyHealth enemy in hits)
         {
             nextHit[enemy] = time + HitCooldown;
-            enemy.TakeDamage(damage);
+            enemy.TakeDamage(damage, DamageNumbers.Style.Normal, RunStats.DamageSource.Blades);
         }
 
         // Ölen düşmanların kaydı birikmesin

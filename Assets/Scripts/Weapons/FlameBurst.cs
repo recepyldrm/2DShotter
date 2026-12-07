@@ -19,12 +19,13 @@ public class FlameBurst : MonoBehaviour
 
     private int damage;
     private float range;
+    private int poisonDamage;
     private float age;
     private float tick;
     private float emit;
     private Vector2 direction = Vector2.right;
 
-    public static void Fire(int damage, float range)
+    public static void Fire(int damage, float range, int poisonDamage = 0)
     {
         if (instance != null)
             return;
@@ -32,6 +33,10 @@ public class FlameBurst : MonoBehaviour
         instance = new GameObject("FlameBurst").AddComponent<FlameBurst>();
         instance.damage = damage;
         instance.range = range;
+        instance.poisonDamage = poisonDamage;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Flame);
     }
 
     void OnDestroy()
@@ -65,6 +70,10 @@ public class FlameBurst : MonoBehaviour
 
         if (age >= Duration)
         {
+            // ZEHİRLİ ALEV evrimi: alevin ucunda zehir bulutu
+            if (poisonDamage > 0)
+                PoisonCloud.Spawn(Muzzle() + (Vector3)(direction * range * 0.7f) - new Vector3(0f, 0.3f, 0f), 1.4f, poisonDamage, 3f);
+
             Destroy(gameObject);
             return;
         }
@@ -96,9 +105,6 @@ public class FlameBurst : MonoBehaviour
         {
             tick = TickInterval;
             Hurt(muzzle);
-
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.PlayShoot(0.35f);
         }
     }
 
@@ -127,7 +133,7 @@ public class FlameBurst : MonoBehaviour
             if (enemy == null || enemy.IsDead())
                 continue;
 
-            enemy.TakeDamage(damage, DamageNumbers.Style.Burn);
+            enemy.TakeDamage(damage, DamageNumbers.Style.Burn, RunStats.DamageSource.Flame);
 
             if (enemy != null && !enemy.IsDead())
                 enemy.ApplyBurn(Mathf.Max(1, damage / 2), 1.5f, 0.5f);

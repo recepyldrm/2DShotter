@@ -136,6 +136,38 @@ public static class WeaponEvolutions
             "MERMİ ŞÖLENİ", "BULLET FEAST",
             "Çift atış şansı %25 artar ve kan coşkusu 25 kata kadar birikir.",
             "Double tap chance +25% and bloodlust stacks up to 25 times."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoMissileStorm,
+            UpgradeCardData.UpgradeType.Rocket,
+            UpgradeCardData.UpgradeType.ExplosiveBullet,
+            "FÜZE YAĞMURU", "MISSILE STORM",
+            "+2 roket, roket patlamaları %50 büyür ve %30 fazla hasar verir.",
+            "+2 rockets; rocket blasts are 50% larger and deal 30% more damage."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoPrismLaser,
+            UpgradeCardData.UpgradeType.Laser,
+            UpgradeCardData.UpgradeType.ChainLightning,
+            "PRİZMA LAZER", "PRISM LASER",
+            "Lazer yelpaze gibi 3 ışına bölünür ve %20 fazla hasar verir.",
+            "The laser splits into a fan of 3 beams and deals 20% more damage."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoBlackHole,
+            UpgradeCardData.UpgradeType.Vortex,
+            UpgradeCardData.UpgradeType.Shockwave,
+            "KARA DELİK", "BLACK HOLE",
+            "Girdap büyür, boss'ları da çeker ve kapanırken içindekileri büyük bir patlamayla vurur.",
+            "The vortex grows, pulls bosses too and collapses in a huge blast."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoToxicFlame,
+            UpgradeCardData.UpgradeType.Flamethrower,
+            UpgradeCardData.UpgradeType.Poison,
+            "ZEHİRLİ ALEV", "TOXIC FLAME",
+            "Alev %20 güçlenir ve her püskürtmenin sonunda alevin ucunda zehir bulutu bırakır.",
+            "Flames are 20% stronger and leave a poison cloud at their tip after each burst."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)
@@ -150,6 +182,7 @@ public static class WeaponEvolutions
             case UpgradeCardData.UpgradeType.ChillAura: return 4;
             case UpgradeCardData.UpgradeType.Thunder: return 4;
             case UpgradeCardData.UpgradeType.Bloodlust: return 4;
+            case UpgradeCardData.UpgradeType.Vortex: return 4;
             default: return 5;
         }
     }

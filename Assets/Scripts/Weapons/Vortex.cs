@@ -24,10 +24,11 @@ public class Vortex : MonoBehaviour
     private int damage;
     private float duration;
     private float slow;
+    private bool blackHole;
     private float age;
     private float tick;
 
-    public static void Spawn(Vector3 position, float radius, int damage, float duration, float slow)
+    public static void Spawn(Vector3 position, float radius, int damage, float duration, float slow, bool blackHole = false)
     {
         position.z = 0f;
         Vortex vortex = new GameObject("Vortex").AddComponent<Vortex>();
@@ -36,10 +37,11 @@ public class Vortex : MonoBehaviour
         vortex.damage = damage;
         vortex.duration = duration;
         vortex.slow = slow;
+        vortex.blackHole = blackHole;
         vortex.Build();
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayShoot(0.3f);
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Vortex);
     }
 
     void Awake() => ActiveCount++;
@@ -83,6 +85,9 @@ public class Vortex : MonoBehaviour
 
         if (age >= duration)
         {
+            if (blackHole)
+                Collapse();
+
             Destroy(gameObject);
             return;
         }
@@ -124,7 +129,8 @@ public class Vortex : MonoBehaviour
 
         foreach (EnemyHealth enemy in inside)
         {
-            if (enemy.IsBoss)
+            // Boss'lar yalnızca KARA DELİK evriminde (ve daha zayıf) çekilir
+            if (enemy.IsBoss && !blackHole)
                 continue;
 
             Vector2 to = center - enemy.transform.position;
@@ -134,7 +140,9 @@ public class Vortex : MonoBehaviour
                 continue;
 
             // Merkeze yaklaştıkça çekim güçlenir
-            float strength = PullSpeed * (0.4f + 0.6f * (1f - distance / radius));
+            float strength = PullSpeed * (0.4f + 0.6f * (1f - distance / radius)) * (blackHole ? 1.4f : 1f);
+            if (enemy.IsBoss)
+                strength *= 0.35f;
             Vector2 step = to / distance * Mathf.Min(distance - 0.2f, strength * dt);
 
             Rigidbody2D body = enemy.GetComponent<Rigidbody2D>();
@@ -160,7 +168,32 @@ public class Vortex : MonoBehaviour
             if (movement != null)
                 movement.ApplyFreeze(slow, TickInterval + 0.2f);
 
-            enemy.TakeDamage(damage, DamageNumbers.Style.Chain);
+            enemy.TakeDamage(damage, DamageNumbers.Style.Chain, RunStats.DamageSource.Vortex);
+        }
+
+        inside.Clear();
+    }
+
+    // KARA DELİK: kapanırken içindekilere büyük patlama
+    void Collapse()
+    {
+        Vector3 center = transform.position;
+        ExplosionBlast.Play(center, radius, new Color(0.9f, 0.75f, 1f, 1f), new Color(0.45f, 0.1f, 0.8f, 1f));
+        ScreenFX.Flash(new Color(0.7f, 0.5f, 1f), 0.08f);
+
+        if (CameraShake.Instance != null)
+            CameraShake.Instance.Shake(0.16f, 0.2f);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayExplosion();
+
+        Collect();
+        int blast = damage * 8;
+
+        foreach (EnemyHealth enemy in inside)
+        {
+            if (enemy != null && !enemy.IsDead())
+                enemy.TakeDamage(blast, DamageNumbers.Style.Explosion, RunStats.DamageSource.Vortex);
         }
 
         inside.Clear();
@@ -172,9 +205,9 @@ public class Vortex : MonoBehaviour
         float open = Mathf.Clamp01(age / FadeTime);
 
         glow.transform.localScale = new Vector3(radius * 2.4f, radius * 1.3f, 1f) * open;
-        glow.color = new Color(0.5f, 0.2f, 0.85f, 0.35f * alpha);
+        glow.color = blackHole ? new Color(0.25f, 0.05f, 0.45f, 0.5f * alpha) : new Color(0.5f, 0.2f, 0.85f, 0.35f * alpha);
 
-        core.transform.localScale = new Vector3(0.45f, 0.3f, 1f) * open * (1f + 0.1f * Mathf.Sin(age * 12f));
+        core.transform.localScale = new Vector3(0.45f, 0.3f, 1f) * open * (blackHole ? 1.8f : 1f) * (1f + 0.1f * Mathf.Sin(age * 12f));
         core.color = new Color(0.08f, 0.02f, 0.12f, alpha);
 
         // İç içe halkalar, basık (yerde açılmış gibi), farklı hızlarda dönüp küçülür

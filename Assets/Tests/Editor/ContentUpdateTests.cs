@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -776,6 +777,192 @@ public class ContentUpdateTests
         finally
         {
             Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void NewEvolutions_ApplyOnceAndResetOnRebuild()
+    {
+        PlayerStats stats = new GameObject("EvoStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            stats.CaptureCardBaseline();
+            stats.UpgradeRocket(1f);
+            stats.UpgradeLaser(1f);
+            int rockets = stats.rocketCount;
+
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoMissileStorm);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoMissileStorm);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoPrismLaser);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoBlackHole);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoToxicFlame);
+
+            Assert.AreEqual(rockets + 2, stats.rocketCount, "Evrim bir kez uygulanır");
+            Assert.IsTrue(stats.prismLaser && stats.blackHole && stats.toxicFlame);
+
+            UpgradeCardData.UpgradeType[] evolutions =
+            {
+                UpgradeCardData.UpgradeType.EvoMissileStorm, UpgradeCardData.UpgradeType.EvoPrismLaser,
+                UpgradeCardData.UpgradeType.EvoBlackHole, UpgradeCardData.UpgradeType.EvoToxicFlame,
+            };
+
+            foreach (UpgradeCardData.UpgradeType type in evolutions)
+            {
+                Assert.IsNotNull(WeaponEvolutions.Find(type), "Evrim listede yok: " + type);
+                Assert.IsNotNull(CardIcons.For(type), "Evrim simgesi yok: " + type);
+            }
+
+            // Takas sonrası evrim bayrakları sıfırlanır
+            stats.RebuildCards(() => stats.UpgradeRocket(1f));
+            Assert.IsFalse(stats.prismLaser || stats.blackHole || stats.toxicFlame);
+            Assert.AreEqual(rockets, stats.rocketCount);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void CursedCards_HaveUpsideAndDownside_AndApplyOnce()
+    {
+        PlayerStats stats = new GameObject("CurseStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            float damage = stats.damageMultiplier;
+            float fireRate = stats.fireRateMultiplier;
+            float gold = stats.runGoldMultiplier;
+
+            stats.UpgradeGlassCannon(1f);
+            stats.UpgradeGlassCannon(1f);
+            stats.UpgradeFrenzy(1f);
+            stats.UpgradeGreed(1f);
+
+            Assert.AreEqual(damage + 0.45f, stats.damageMultiplier, 0.0001f, "Lanet tek seviyeli");
+            Assert.AreEqual(-PlayerStats.GlassCannonHealthLoss, stats.bonusMaxHealth);
+            Assert.Greater(stats.fireRateMultiplier, fireRate);
+            Assert.AreEqual(PlayerStats.FrenzyHealing, stats.healingMultiplier, 0.0001f);
+            Assert.Greater(stats.runGoldMultiplier, gold);
+            Assert.Greater(stats.greedXpBonus, 0f);
+            Assert.AreEqual(PlayerStats.GreedDamageTaken, stats.incomingDamageMultiplier, 0.0001f);
+
+            foreach (UpgradeCardData.UpgradeType type in new[] { UpgradeCardData.UpgradeType.CurseGlassCannon, UpgradeCardData.UpgradeType.CurseFrenzy, UpgradeCardData.UpgradeType.CurseGreed })
+            {
+                Assert.IsTrue(LevelUpCardManager.IsCurse(type));
+                Assert.AreEqual(1, stats.GetUpgradeLevel(type));
+                Assert.IsNotNull(CardIcons.For(type), "Simge yok: " + type);
+                Assert.AreNotEqual(type.ToString(), CardCatalog.Name(type), "Ad yok: " + type);
+            }
+
+            Assert.IsFalse(LevelUpCardManager.IsCurse(UpgradeCardData.UpgradeType.Damage));
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void DamageReport_TracksSourcesSortedAndCapped()
+    {
+        RunStats.Reset();
+
+        try
+        {
+            RunStats.AddDamage(RunStats.DamageSource.Laser, 300);
+            RunStats.AddDamage(RunStats.DamageSource.Rocket, 900);
+            RunStats.AddDamage(DamageNumbers.Style.Burn, 50);
+            RunStats.AddDamage(DamageNumbers.Style.Shield, 999);
+            RunStats.AddDamage(RunStats.DamageSource.Laser, 100);
+
+            List<KeyValuePair<RunStats.DamageSource, long>> rows = RunStats.Breakdown();
+            Assert.AreEqual(3, rows.Count, "Kalkan hasarı sayılmaz");
+            Assert.AreEqual(RunStats.DamageSource.Rocket, rows[0].Key);
+            Assert.AreEqual(400, rows[1].Value);
+            Assert.AreEqual(1350, RunStats.TotalDamage);
+            Assert.AreEqual(RunStats.DamageSource.Rocket, RunStats.TopSource);
+
+            // Her kaynağın okunur bir adı var
+            foreach (RunStats.DamageSource source in System.Enum.GetValues(typeof(RunStats.DamageSource)))
+            {
+                if (source == RunStats.DamageSource.Weapon)
+                    continue;
+
+                Assert.AreNotEqual(source.ToString(), RunStats.SourceName(source), "Ad yok: " + source);
+            }
+
+            foreach (RunStats.DamageSource source in System.Enum.GetValues(typeof(RunStats.DamageSource)))
+                RunStats.AddDamage(source, 10);
+
+            Assert.LessOrEqual(DamageReportUI.Rows().Count, DamageReportUI.MaxRows);
+            Assert.AreEqual("1.350", DamageReportUI.Format(1350).Replace(",", "."));
+        }
+        finally
+        {
+            RunStats.Reset();
+        }
+    }
+
+    [Test]
+    public void Briefing_CoversEveryCardOnce_AndToggleRemembers()
+    {
+        HashSet<UpgradeCardData.UpgradeType> seen = new HashSet<UpgradeCardData.UpgradeType>();
+
+        foreach (RunBriefingUI.Category category in RunBriefingUI.Categories)
+        {
+            Assert.IsFalse(string.IsNullOrEmpty(category.Title));
+
+            foreach (UpgradeCardData.UpgradeType type in category.cards)
+            {
+                Assert.IsTrue(seen.Add(type), "Kart iki kategoride: " + type);
+                Assert.IsFalse(WeaponEvolutions.IsEvolution(type), "Evrim kart listesinde: " + type);
+                Assert.IsNotNull(CardIcons.For(type), "Simge yok: " + type);
+                Assert.That(RunBriefingUI.UnlockLevel(type), Is.InRange(1, 59), "Açılma seviyesi yok: " + type);
+            }
+        }
+
+        CollectionAssert.IsEmpty(RunBriefingUI.Uncategorized(), "Brifingde kategorisi olmayan kart var");
+
+        PrefsSandbox briefingSandbox = new PrefsSandbox(new[] { GameKeys.BriefingHidden });
+
+        try
+        {
+            Assert.IsTrue(RunBriefingUI.ShouldShow, "Varsayılan: gösterilir");
+            RunBriefingUI.Hidden = true;
+            Assert.IsFalse(RunBriefingUI.ShouldShow);
+            RunBriefingUI.Hidden = false;
+            Assert.IsTrue(RunBriefingUI.ShouldShow);
+        }
+        finally
+        {
+            briefingSandbox.Restore();
+        }
+    }
+
+    [Test]
+    public void SkillSounds_AreGenerated()
+    {
+        SynthSounds.Sound[] sounds =
+        {
+            SynthSounds.Sound.SkillLaser, SynthSounds.Sound.Vortex, SynthSounds.Sound.Flame,
+            SynthSounds.Sound.RocketLaunch, SynthSounds.Sound.Poison, SynthSounds.Sound.Boomerang,
+            SynthSounds.Sound.Plane, SynthSounds.Sound.BombWhistle, SynthSounds.Sound.Curse,
+        };
+
+        foreach (SynthSounds.Sound sound in sounds)
+        {
+            AudioClip clip = SynthSounds.Get(sound);
+            Assert.IsNotNull(clip, "Ses üretilmedi: " + sound);
+            Assert.Greater(clip.samples, 1000);
+
+            float[] data = new float[clip.samples];
+            clip.GetData(data, 0);
+            float peak = 0f;
+            foreach (float sample in data) peak = Mathf.Max(peak, Mathf.Abs(sample));
+            Assert.Greater(peak, 0.05f, "Ses sessiz: " + sound);
+            Assert.LessOrEqual(peak, 1f);
         }
     }
 

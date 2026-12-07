@@ -48,7 +48,7 @@ public class Airstrike : MonoBehaviour
         strike.transform.position = new Vector3(strike.startX, strike.height, 0f);
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayShoot(0.25f);
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Plane, 0.9f);
     }
 
     // Ekrandaki düşmanlardan bomba noktaları (soldan sağa sıralı)
@@ -139,6 +139,9 @@ public class Airstrike : MonoBehaviour
             bomb.to = to;
             bomb.damage = damage;
             bomb.transform.position = from;
+
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlaySkill(SynthSounds.Sound.BombWhistle, 0.45f, Random.Range(0.9f, 1.1f));
         }
 
         void Awake()
@@ -199,7 +202,7 @@ public class Airstrike : MonoBehaviour
             foreach (EnemyHealth enemy in hits)
             {
                 if (enemy != null && !enemy.IsDead())
-                    enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+                    enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Airstrike);
             }
 
             hits.Clear();

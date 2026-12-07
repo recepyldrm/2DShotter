@@ -39,7 +39,7 @@ public class Rocket : MonoBehaviour
         rocket.velocity = Quaternion.Euler(0f, 0f, angle - 90f) * Vector2.up * Speed * 0.6f;
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayShoot(0.7f);
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.RocketLaunch, 0.8f);
     }
 
     // Canı en yüksek düşmanlar (ekranda olanlar önce)
@@ -176,7 +176,7 @@ public class Rocket : MonoBehaviour
         foreach (EnemyHealth enemy in hits)
         {
             if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Rocket);
         }
 
         hits.Clear();

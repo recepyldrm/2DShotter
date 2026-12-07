@@ -46,6 +46,9 @@ public class AudioManager : MonoBehaviour
     public AudioClip questCompleteClip;
     [Range(0f, 1f)] public float rewardVolume = 0.7f;
 
+    // Yetenek kartlarının sesleri (lazer, girdap, uçak, alev...)
+    [Range(0f, 1f)] public float skillVolume = 0.55f;
+
     [Header("Müzik")]
     public AudioClip backgroundMusic;
 
@@ -107,6 +110,7 @@ public class AudioManager : MonoBehaviour
     private Channel uiChannel;
     private Channel eventChannel;
     private Channel enemyShotChannel;
+    private Channel skillChannel;
 
     void Awake()
     {
@@ -130,6 +134,7 @@ public class AudioManager : MonoBehaviour
         uiChannel = CreateChannel(3, 0.03f);
         eventChannel = CreateChannel(2, 0.2f);
         enemyShotChannel = CreateChannel(2, 0.12f);
+        skillChannel = CreateChannel(4, 0.06f);
     }
 
     Channel CreateChannel(int voiceCount, float minInterval)
@@ -709,6 +714,12 @@ public class AudioManager : MonoBehaviour
     }
 
     // Silah evrimi
+    // Yetenek kartı sesi (kodla üretilir)
+    public void PlaySkill(SynthSounds.Sound sound, float volumeScale = 1f, float pitch = 1f)
+    {
+        Play(skillChannel, SynthSounds.Get(sound), Mathf.Min(1f, skillVolume * volumeScale), pitch, 0.05f);
+    }
+
     public void PlayEvolution()
     {
         Play(eventChannel, SynthSounds.Get(SynthSounds.Sound.Evolution), rewardVolume);

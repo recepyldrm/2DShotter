@@ -205,7 +205,7 @@ public static class Pickups
                 ? Mathf.Max(1, Mathf.RoundToInt(enemy.GetMaxHealth() * BombBossDamageFraction))
                 : Mathf.Max(1, enemy.GetCurrentHealth()) * 4;
 
-            enemy.TakeDamage(damage, DamageNumbers.Style.Explosion);
+            enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Bomb);
         }
     }
 

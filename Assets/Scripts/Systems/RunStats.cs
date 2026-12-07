@@ -10,7 +10,27 @@ public static class RunStats
         Weapon,     // Normal ve kritik mermi hasarı
         Burn,       // Yakıcı mermi kartı / drone
         Chain,      // Zincir yıldırım kartı
-        Explosion   // Patlayıcı mermi kartı / roketatar
+        Explosion,  // Patlayıcı mermi kartı / roketatar
+
+        // Kart ve çevre kaynakları (oyun sonu hasar tablosu)
+        Hazard,
+        Storm,
+        Bomb,
+        Thunder,
+        Shockwave,
+        ChillAura,
+        Corpse,
+        Grenade,
+        Blades,
+        Mines,
+        Turret,
+        Rocket,
+        Laser,
+        Boomerang,
+        Poison,
+        Flame,
+        Vortex,
+        Airstrike
     }
 
     private static readonly Dictionary<DamageSource, long> damage = new Dictionary<DamageSource, long>();
@@ -76,24 +96,75 @@ public static class RunStats
         GameAnalytics.PickupCollected(kind, PlayerLevel);
     }
 
+    // Kaynağı belirtilmemiş hasar: görünüm tarzından tahmin edilir
+    public static DamageSource SourceFor(DamageNumbers.Style style)
+    {
+        switch (style)
+        {
+            case DamageNumbers.Style.Burn: return DamageSource.Burn;
+            case DamageNumbers.Style.Chain: return DamageSource.Chain;
+            case DamageNumbers.Style.Explosion: return DamageSource.Explosion;
+            default: return DamageSource.Weapon;
+        }
+    }
+
     public static void AddDamage(DamageNumbers.Style style, int amount)
+    {
+        if (style == DamageNumbers.Style.Shield)
+            return;
+
+        AddDamage(SourceFor(style), amount);
+    }
+
+    public static void AddDamage(DamageSource source, int amount)
     {
         if (amount <= 0)
             return;
 
-        DamageSource source;
-
-        switch (style)
-        {
-            case DamageNumbers.Style.Burn: source = DamageSource.Burn; break;
-            case DamageNumbers.Style.Chain: source = DamageSource.Chain; break;
-            case DamageNumbers.Style.Explosion: source = DamageSource.Explosion; break;
-            case DamageNumbers.Style.Shield: return;
-            default: source = DamageSource.Weapon; break;
-        }
-
         damage.TryGetValue(source, out long current);
         damage[source] = current + amount;
+    }
+
+    // Hasar dökümü: çoktan aza sıralı (yalnızca hasar veren kaynaklar)
+    public static List<KeyValuePair<DamageSource, long>> Breakdown()
+    {
+        List<KeyValuePair<DamageSource, long>> list = new List<KeyValuePair<DamageSource, long>>();
+
+        foreach (KeyValuePair<DamageSource, long> entry in damage)
+        {
+            if (entry.Value > 0)
+                list.Add(entry);
+        }
+
+        list.Sort((a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : a.Key.CompareTo(b.Key));
+        return list;
+    }
+
+    // Kaynağın kart karşılığı (simge ve ad için); kart değilse null
+    public static UpgradeCardData.UpgradeType? SourceCard(DamageSource source)
+    {
+        switch (source)
+        {
+            case DamageSource.Burn: return UpgradeCardData.UpgradeType.BurnBullet;
+            case DamageSource.Chain: return UpgradeCardData.UpgradeType.ChainLightning;
+            case DamageSource.Explosion: return UpgradeCardData.UpgradeType.ExplosiveBullet;
+            case DamageSource.Thunder: return UpgradeCardData.UpgradeType.Thunder;
+            case DamageSource.Shockwave: return UpgradeCardData.UpgradeType.Shockwave;
+            case DamageSource.ChillAura: return UpgradeCardData.UpgradeType.ChillAura;
+            case DamageSource.Corpse: return UpgradeCardData.UpgradeType.CorpseExplosion;
+            case DamageSource.Grenade: return UpgradeCardData.UpgradeType.Grenade;
+            case DamageSource.Blades: return UpgradeCardData.UpgradeType.Blades;
+            case DamageSource.Mines: return UpgradeCardData.UpgradeType.Mines;
+            case DamageSource.Turret: return UpgradeCardData.UpgradeType.Turret;
+            case DamageSource.Rocket: return UpgradeCardData.UpgradeType.Rocket;
+            case DamageSource.Laser: return UpgradeCardData.UpgradeType.Laser;
+            case DamageSource.Boomerang: return UpgradeCardData.UpgradeType.Boomerang;
+            case DamageSource.Poison: return UpgradeCardData.UpgradeType.Poison;
+            case DamageSource.Flame: return UpgradeCardData.UpgradeType.Flamethrower;
+            case DamageSource.Vortex: return UpgradeCardData.UpgradeType.Vortex;
+            case DamageSource.Airstrike: return UpgradeCardData.UpgradeType.Airstrike;
+            default: return null;
+        }
     }
 
     public static long GetDamage(DamageSource source)
@@ -137,10 +208,14 @@ public static class RunStats
     {
         switch (source)
         {
-            case DamageSource.Burn: return Loc.Pick("YAKICI MERMİ", "BURNING BULLETS");
-            case DamageSource.Chain: return Loc.Pick("ZİNCİR YILDIRIM", "CHAIN LIGHTNING");
-            case DamageSource.Explosion: return Loc.Pick("PATLAYICI MERMİ", "EXPLOSIVE BULLETS");
-            default: return Loc.T(WeaponCatalog.Selected.title);
+            case DamageSource.Weapon: return Loc.T(WeaponCatalog.Selected.title);
+            case DamageSource.Burn: return Loc.Pick("YANMA", "BURNING");
+            case DamageSource.Hazard: return Loc.Pick("ORTAM", "ENVIRONMENT");
+            case DamageSource.Storm: return Loc.Pick("FIRTINA", "STORM");
+            case DamageSource.Bomb: return Loc.Pick("BOMBA EŞYASI", "BOMB PICKUP");
+            default:
+                UpgradeCardData.UpgradeType? card = SourceCard(source);
+                return card.HasValue ? CardCatalog.Name(card.Value) : source.ToString();
         }
     }
 

@@ -34,7 +34,7 @@ public class PoisonCloud : MonoBehaviour
         cloud.Build();
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayShoot(0.4f);
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Poison);
     }
 
     void Awake() => ActiveCount++;
@@ -108,7 +108,7 @@ public class PoisonCloud : MonoBehaviour
         foreach (EnemyHealth enemy in hits)
         {
             if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage, DamageNumbers.Style.Poison);
+                enemy.TakeDamage(damage, DamageNumbers.Style.Poison, RunStats.DamageSource.Poison);
         }
 
         hits.Clear();
