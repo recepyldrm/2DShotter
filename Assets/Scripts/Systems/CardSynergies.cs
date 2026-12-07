@@ -138,6 +138,94 @@ public static class CardSynergies
             "MAKİNELİ TARET", "GATLING TURRET",
             "Taret %20 daha hızlı ateş eder.", "Turret fires 20% faster.",
             s => s.turretInterval = Mathf.Max(PlayerStats.MinTurretInterval, s.turretInterval * 0.8f)),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Rocket, UpgradeCardData.UpgradeType.BossHunter,
+            "DEV AVCISI", "GIANT SLAYER",
+            "+1 roket ve roket hasarı %25 artar.", "+1 rocket and rocket damage +25%.",
+            s =>
+            {
+                s.rocketCount = Mathf.Min(PlayerStats.MaxRockets, s.rocketCount + 1);
+                s.rocketDamage = Mathf.RoundToInt(s.rocketDamage * 1.25f);
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Laser, UpgradeCardData.UpgradeType.Piercing,
+            "ODAKLI IŞIN", "FOCUSED BEAM",
+            "Lazer daha kalın olur ve %30 fazla hasar verir.", "Laser is wider and deals 30% more damage.",
+            s =>
+            {
+                s.laserWidth += 0.25f;
+                s.laserDamage = Mathf.RoundToInt(s.laserDamage * 1.3f);
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Boomerang, UpgradeCardData.UpgradeType.Blades,
+            "KESKİN KENARLAR", "SHARP EDGES",
+            "+1 bumerang ve menzil 1,5 birim uzar.", "+1 boomerang and range +1.5 units.",
+            s =>
+            {
+                s.boomerangCount = Mathf.Min(PlayerStats.MaxBoomerangs, s.boomerangCount + 1);
+                s.boomerangRange += 1.5f;
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Adrenaline, UpgradeCardData.UpgradeType.Berserk,
+            "SAVAŞ ÇILGINLIĞI", "BATTLE FRENZY",
+            "Adrenalin 2 saniye daha uzun sürer.", "Adrenaline lasts 2 seconds longer.",
+            s => s.adrenalineDuration += 2f),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Overcharge, UpgradeCardData.UpgradeType.Regeneration,
+            "TAZE GÜÇ", "FRESH POWER",
+            "Tam Güç canın %60 ve üstündeyken çalışır.", "Overcharge works while health is 60% or more.",
+            s => s.overchargeThreshold = 0.6f),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Poison, UpgradeCardData.UpgradeType.Vulnerability,
+            "ÇÜRÜME", "DECAY",
+            "Zehir bulutu %30 fazla hasar verir ve 1 saniye uzun sürer.", "Poison cloud deals 30% more damage and lasts 1 second longer.",
+            s =>
+            {
+                s.poisonDamage = Mathf.RoundToInt(s.poisonDamage * 1.3f);
+                s.poisonDuration += 1f;
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Flamethrower, UpgradeCardData.UpgradeType.BurnBullet,
+            "CEHENNEM", "INFERNO",
+            "Alev 1 birim daha uzağa ulaşır ve %25 fazla hasar verir.", "Flames reach 1 unit farther and deal 25% more damage.",
+            s =>
+            {
+                s.flameRange += 1f;
+                s.flameDamage = Mathf.RoundToInt(s.flameDamage * 1.25f);
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Vortex, UpgradeCardData.UpgradeType.FreezeBullet,
+            "BUZ GİRDABI", "FROST VORTEX",
+            "Girdap daha geniş olur ve düşmanları çok daha fazla yavaşlatır.", "Vortex is wider and slows enemies much more.",
+            s =>
+            {
+                s.vortexRadius += 0.5f;
+                s.vortexSlow = 0.75f;
+            }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Airstrike, UpgradeCardData.UpgradeType.Grenade,
+            "HALI BOMBARDIMANI", "CARPET BOMBING",
+            "Hava desteği 3 bomba fazla bırakır.", "Airstrike drops 3 extra bombs.",
+            s => s.airstrikeBombs += 3),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Focus, UpgradeCardData.UpgradeType.LongShot,
+            "NİŞANCI SABRI", "SNIPER'S PATIENCE",
+            "Odak %30 daha fazla ateş hızı biriktirir ve 1 saniye daha çabuk dolar.", "Focus builds 30% more fire rate and fills 1 second faster.",
+            s =>
+            {
+                s.focusMax += 0.3f;
+                s.focusBuildTime -= 1f;
+            }),
     };
 
     // Bu kart alınırsa açılacak sinerji (kart henüz elde değilse ve eşi eldeyse)

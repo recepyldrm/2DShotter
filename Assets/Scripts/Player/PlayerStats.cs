@@ -366,6 +366,96 @@ public class PlayerStats : MonoBehaviour
     public int turretDamage = 0;
     public float turretInterval = 0.9f;
     public float turretRange = 9f;
+
+    // GÜDÜMLÜ ROKET: aralıklarla canı en yüksek düşmana güdümlü roket atar
+    public const float MinRocketInterval = 1.6f;
+    public const int MaxRockets = 4;
+    public const float MaxRocketRadius = 2f;
+    public int rocketLevel = 0;
+    public int rocketDamage = 0;
+    public int rocketCount = 1;
+    public float rocketInterval = 4.5f;
+    public float rocketRadius = 1.2f;
+    private float rocketTimer = 1.5f;
+
+    // LAZER IŞINI: aralıklarla en yakın düşmana doğru ekranı geçen ışın
+    public const float MinLaserInterval = 2.5f;
+    public const float MaxLaserWidth = 1.2f;
+    public int laserLevel = 0;
+    public int laserDamage = 0;
+    public float laserInterval = 6f;
+    public float laserWidth = 0.45f;
+    private float laserTimer = 2f;
+
+    // BUMERANG: fırlatılır, yolundaki düşmanları keser ve geri döner
+    public const int MaxBoomerangs = 3;
+    public const float MinBoomerangInterval = 1.2f;
+    public int boomerangLevel = 0;
+    public int boomerangDamage = 0;
+    public int boomerangCount = 1;
+    public float boomerangInterval = 2.6f;
+    public const float MaxBoomerangRange = 13f;
+    public float boomerangRange = 10f;
+    private float boomerangTimer = 1f;
+
+    // ADRENALİN: hasar alınca kısa süre ateş hızı artar
+    public const float MaxAdrenaline = 1.2f;
+    public int adrenalineLevel = 0;
+    public float adrenalineBonus = 0f;
+    public float adrenalineDuration = 3f;
+    private float adrenalineLeft;
+
+    // TAM GÜÇ: canın yüksekken mermiler fazla hasar verir
+    public const float MaxOvercharge = 0.8f;
+    public int overchargeLevel = 0;
+    public float overchargeBonus = 0f;
+    public float overchargeThreshold = 0.8f;
+
+    // ZEHİR BULUTU: kalabalık düşman grubuna zehirli bulut bırakır
+    public const float MinPoisonInterval = 3f;
+    public const float MaxPoisonRadius = 2.2f;
+    public int poisonLevel = 0;
+    public int poisonDamage = 0;          // yarım saniyede bir
+    public float poisonInterval = 6f;
+    public float poisonRadius = 1.4f;
+    public float poisonDuration = 4f;
+    private float poisonTimer = 2f;
+
+    // ALEV PÜSKÜRTÜCÜ: önündeki koni içindeki düşmanları yakar
+    public const float MinFlameInterval = 2f;
+    public const float MaxFlameRange = 4.6f;
+    public int flameLevel = 0;
+    public int flameDamage = 0;           // 0,2 saniyede bir
+    public float flameInterval = 4.5f;
+    public float flameRange = 3.2f;
+    private float flameTimer = 1.5f;
+
+    // GİRDAP: düşmanları merkezine çeker, yavaşlatır ve hasar verir
+    public const float MinVortexInterval = 4f;
+    public const float MaxVortexRadius = 3f;
+    public int vortexLevel = 0;
+    public int vortexDamage = 0;          // yarım saniyede bir
+    public float vortexInterval = 9f;
+    public float vortexRadius = 2f;
+    public float vortexDuration = 3f;
+    public float vortexSlow = 0.4f;
+    private float vortexTimer = 2f;
+
+    // HAVA DESTEĞİ: uçak geçer, düşmanların üstüne bomba bırakır
+    public const float MinAirstrikeInterval = 5f;
+    public const int MaxAirstrikeBombs = 10;
+    public int airstrikeLevel = 0;
+    public int airstrikeDamage = 0;
+    public float airstrikeInterval = 11f;
+    public int airstrikeBombs = 4;
+    private float airstrikeTimer = 3f;
+
+    // ODAK: hasar almadan geçen her saniye ateş hızı birikir
+    public const float MaxFocus = 1f;
+    public int focusLevel = 0;
+    public float focusMax = 0f;
+    public float focusBuildTime = 5f;
+    private float focusTime;
     private float grenadeTimer = 3f;
 
     // Uzak / Yakın Atış: mesafeye göre fazla hasar
@@ -447,6 +537,327 @@ public class PlayerStats : MonoBehaviour
             turretInterval = Mathf.Max(MinTurretInterval, turretInterval - 0.12f);
 
         Turret.Ensure();
+    }
+
+    public void UpgradeRocket(float rarity)
+    {
+        bool first = rocketLevel == 0;
+        rocketLevel++;
+        rocketDamage += Mathf.RoundToInt((first ? 45f : 22f) * rarity);
+
+        if (!first)
+        {
+            rocketInterval = Mathf.Max(MinRocketInterval, rocketInterval - 0.5f);
+            rocketRadius = Mathf.Min(MaxRocketRadius, rocketRadius + 0.1f);
+
+            if (rocketLevel % 2 == 1)
+                rocketCount = Mathf.Min(MaxRockets, rocketCount + 1);
+        }
+
+        rocketTimer = Mathf.Min(rocketTimer, 1f);
+    }
+
+    public void UpgradeLaser(float rarity)
+    {
+        bool first = laserLevel == 0;
+        laserLevel++;
+        laserDamage += Mathf.RoundToInt((first ? 40f : 20f) * rarity);
+
+        if (!first)
+        {
+            laserInterval = Mathf.Max(MinLaserInterval, laserInterval - 0.6f);
+            laserWidth = Mathf.Min(MaxLaserWidth, laserWidth + 0.1f);
+        }
+
+        laserTimer = Mathf.Min(laserTimer, 1f);
+    }
+
+    public void UpgradeBoomerang(float rarity)
+    {
+        bool first = boomerangLevel == 0;
+        boomerangLevel++;
+        boomerangDamage += Mathf.RoundToInt((first ? 18f : 9f) * rarity);
+
+        if (!first)
+        {
+            boomerangInterval = Mathf.Max(MinBoomerangInterval, boomerangInterval - 0.25f);
+            boomerangRange = Mathf.Min(MaxBoomerangRange, boomerangRange + 0.6f);
+
+            if (boomerangLevel % 2 == 1)
+                boomerangCount = Mathf.Min(MaxBoomerangs, boomerangCount + 1);
+        }
+
+        boomerangTimer = Mathf.Min(boomerangTimer, 0.5f);
+    }
+
+    public void UpgradeAdrenaline(float rarity)
+    {
+        adrenalineLevel++;
+        adrenalineBonus = Mathf.Min(MaxAdrenaline, adrenalineBonus + 0.25f * rarity);
+    }
+
+    public void UpgradeOvercharge(float rarity)
+    {
+        overchargeLevel++;
+        overchargeBonus = Mathf.Min(MaxOvercharge, overchargeBonus + 0.12f * rarity);
+    }
+
+    // ADRENALİN: oyuncu hasar alınca süre yeniden dolar
+    public void TriggerAdrenaline()
+    {
+        if (adrenalineLevel > 0)
+            adrenalineLeft = adrenalineDuration;
+    }
+
+    public bool AdrenalineActive => adrenalineLevel > 0 && adrenalineLeft > 0f;
+
+    // Ateş aralığı bu değere bölünür
+    public float AdrenalineMultiplier => AdrenalineActive ? 1f + adrenalineBonus : 1f;
+
+    // TAM GÜÇ: can eşiğin üstündeyken mermi hasarı çarpanı
+    public float OverchargeMultiplier
+    {
+        get
+        {
+            if (overchargeBonus <= 0f || PlayerHealth.Current == null)
+                return 1f;
+
+            return PlayerHealth.Current.HealthFraction >= overchargeThreshold - 0.0001f ? 1f + overchargeBonus : 1f;
+        }
+    }
+
+    public void UpgradePoison(float rarity)
+    {
+        bool first = poisonLevel == 0;
+        poisonLevel++;
+        poisonDamage += Mathf.RoundToInt((first ? 8f : 4f) * rarity);
+
+        if (!first)
+        {
+            poisonInterval = Mathf.Max(MinPoisonInterval, poisonInterval - 0.5f);
+            poisonRadius = Mathf.Min(MaxPoisonRadius, poisonRadius + 0.1f);
+            poisonDuration += 0.3f;
+        }
+
+        poisonTimer = Mathf.Min(poisonTimer, 1f);
+    }
+
+    public void UpgradeFlame(float rarity)
+    {
+        bool first = flameLevel == 0;
+        flameLevel++;
+        flameDamage += Mathf.RoundToInt((first ? 6f : 3f) * rarity);
+
+        if (!first)
+        {
+            flameInterval = Mathf.Max(MinFlameInterval, flameInterval - 0.4f);
+            flameRange = Mathf.Min(MaxFlameRange, flameRange + 0.2f);
+        }
+
+        flameTimer = Mathf.Min(flameTimer, 1f);
+    }
+
+    public void UpgradeVortex(float rarity)
+    {
+        bool first = vortexLevel == 0;
+        vortexLevel++;
+        vortexDamage += Mathf.RoundToInt((first ? 5f : 3f) * rarity);
+
+        if (!first)
+        {
+            vortexInterval = Mathf.Max(MinVortexInterval, vortexInterval - 0.8f);
+            vortexRadius = Mathf.Min(MaxVortexRadius, vortexRadius + 0.15f);
+            vortexDuration += 0.2f;
+        }
+
+        vortexTimer = Mathf.Min(vortexTimer, 1f);
+    }
+
+    public void UpgradeAirstrike(float rarity)
+    {
+        bool first = airstrikeLevel == 0;
+        airstrikeLevel++;
+        airstrikeDamage += Mathf.RoundToInt((first ? 40f : 20f) * rarity);
+
+        if (!first)
+        {
+            airstrikeInterval = Mathf.Max(MinAirstrikeInterval, airstrikeInterval - 1f);
+            airstrikeBombs = Mathf.Min(MaxAirstrikeBombs, airstrikeBombs + 1);
+        }
+
+        airstrikeTimer = Mathf.Min(airstrikeTimer, 2f);
+    }
+
+    public void UpgradeFocus(float rarity)
+    {
+        focusLevel++;
+        focusMax = Mathf.Min(MaxFocus, focusMax + 0.15f * rarity);
+    }
+
+    // Oyuncu hasar aldı: ADRENALİN dolar, ODAK sıfırlanır
+    public void OnPlayerDamaged()
+    {
+        TriggerAdrenaline();
+        focusTime = 0f;
+    }
+
+    // 0..1: ODAK birikimi
+    public float FocusCharge => focusLevel > 0 ? Mathf.Clamp01(focusTime / focusBuildTime) : 0f;
+
+    // Ateş aralığı bu değere bölünür
+    public float FocusMultiplier => 1f + focusMax * FocusCharge;
+
+    void TickPoison(float dt)
+    {
+        poisonTimer -= dt;
+
+        if (poisonTimer > 0f)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        EnemyHealth target = player != null ? BestGrenadeTarget(player.transform.position) : null;
+
+        if (target == null)
+        {
+            poisonTimer = 0.5f;
+            return;
+        }
+
+        poisonTimer = poisonInterval;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(poisonDamage * damageMultiplier));
+        PoisonCloud.Spawn(target.transform.position, poisonRadius, damage, poisonDuration);
+    }
+
+    void TickFlame(float dt)
+    {
+        flameTimer -= dt;
+
+        if (flameTimer > 0f || FlameBurst.Active)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        EnemyHealth target = player != null ? LaserBeam.NearestOnScreen(player.transform.position) : null;
+
+        // Alev kısa menzillidir: düşman yaklaşınca püskürtülür
+        if (target == null || Vector2.Distance(player.transform.position, target.transform.position) > flameRange + 1f)
+        {
+            flameTimer = 0.25f;
+            return;
+        }
+
+        flameTimer = flameInterval;
+        FlameBurst.Fire(Mathf.Max(1, Mathf.RoundToInt(flameDamage * damageMultiplier)), flameRange);
+    }
+
+    void TickVortex(float dt)
+    {
+        vortexTimer -= dt;
+
+        if (vortexTimer > 0f)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        EnemyHealth target = player != null ? BestGrenadeTarget(player.transform.position) : null;
+
+        if (target == null)
+        {
+            vortexTimer = 0.5f;
+            return;
+        }
+
+        vortexTimer = vortexInterval;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(vortexDamage * damageMultiplier));
+        Vortex.Spawn(target.transform.position, vortexRadius, damage, vortexDuration, vortexSlow);
+    }
+
+    void TickAirstrike(float dt)
+    {
+        airstrikeTimer -= dt;
+
+        if (airstrikeTimer > 0f)
+            return;
+
+        if (EnemyHealth.Active.Count == 0 || Airstrike.InProgress)
+        {
+            airstrikeTimer = 0.5f;
+            return;
+        }
+
+        airstrikeTimer = airstrikeInterval;
+        Airstrike.Call(airstrikeBombs, Mathf.Max(1, Mathf.RoundToInt(airstrikeDamage * damageMultiplier)));
+    }
+
+    void TickRockets(float dt)
+    {
+        rocketTimer -= dt;
+
+        if (rocketTimer > 0f)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        System.Collections.Generic.List<EnemyHealth> targets = Rocket.PickTargets(rocketCount);
+
+        if (player == null || targets.Count == 0)
+        {
+            rocketTimer = 0.5f;
+            return;
+        }
+
+        rocketTimer = rocketInterval;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(rocketDamage * damageMultiplier));
+
+        for (int i = 0; i < rocketCount; i++)
+            Rocket.Launch(player.transform.position + new Vector3(0f, 0.9f, 0f), targets[i % targets.Count], damage, rocketRadius, i);
+    }
+
+    void TickLaser(float dt)
+    {
+        laserTimer -= dt;
+
+        if (laserTimer > 0f)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        EnemyHealth target = player != null ? LaserBeam.NearestOnScreen(player.transform.position) : null;
+
+        if (target == null)
+        {
+            laserTimer = 0.5f;
+            return;
+        }
+
+        laserTimer = laserInterval;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(laserDamage * damageMultiplier));
+        Vector3 origin = player.transform.position + new Vector3(0.3f, 0.55f, 0f);
+        LaserBeam.Fire(origin, target.transform.position + new Vector3(0f, 0.3f, 0f) - origin, laserWidth, damage);
+    }
+
+    void TickBoomerang(float dt)
+    {
+        boomerangTimer -= dt;
+
+        if (boomerangTimer > 0f || Boomerang.ActiveCount > 0)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        EnemyHealth target = player != null ? LaserBeam.NearestOnScreen(player.transform.position) : null;
+
+        if (target == null)
+        {
+            boomerangTimer = 0.4f;
+            return;
+        }
+
+        boomerangTimer = boomerangInterval;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(boomerangDamage * damageMultiplier));
+        Vector3 origin = player.transform.position + new Vector3(0.2f, 0.6f, 0f);
+        Vector2 direction = target.transform.position + new Vector3(0f, 0.3f, 0f) - origin;
+
+        for (int i = 0; i < boomerangCount; i++)
+        {
+            float spread = (i - (boomerangCount - 1) * 0.5f) * 14f;
+            Boomerang.Throw(origin, Quaternion.Euler(0f, 0f, spread) * direction, boomerangRange, damage);
+        }
     }
 
     void TickMines(float dt)
@@ -832,6 +1243,33 @@ public class PlayerStats : MonoBehaviour
 
         if (mineLevel > 0)
             TickMines(dt);
+
+        if (rocketLevel > 0)
+            TickRockets(dt);
+
+        if (laserLevel > 0)
+            TickLaser(dt);
+
+        if (boomerangLevel > 0)
+            TickBoomerang(dt);
+
+        if (adrenalineLeft > 0f)
+            adrenalineLeft -= dt;
+
+        if (focusLevel > 0)
+            focusTime += dt;
+
+        if (poisonLevel > 0)
+            TickPoison(dt);
+
+        if (flameLevel > 0)
+            TickFlame(dt);
+
+        if (vortexLevel > 0)
+            TickVortex(dt);
+
+        if (airstrikeLevel > 0)
+            TickAirstrike(dt);
     }
 
     void TickChillAura(float dt)
@@ -1534,6 +1972,36 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Turret:
                 return turretLevel;
+
+            case UpgradeCardData.UpgradeType.Rocket:
+                return rocketLevel;
+
+            case UpgradeCardData.UpgradeType.Laser:
+                return laserLevel;
+
+            case UpgradeCardData.UpgradeType.Boomerang:
+                return boomerangLevel;
+
+            case UpgradeCardData.UpgradeType.Adrenaline:
+                return adrenalineLevel;
+
+            case UpgradeCardData.UpgradeType.Overcharge:
+                return overchargeLevel;
+
+            case UpgradeCardData.UpgradeType.Poison:
+                return poisonLevel;
+
+            case UpgradeCardData.UpgradeType.Flamethrower:
+                return flameLevel;
+
+            case UpgradeCardData.UpgradeType.Vortex:
+                return vortexLevel;
+
+            case UpgradeCardData.UpgradeType.Airstrike:
+                return airstrikeLevel;
+
+            case UpgradeCardData.UpgradeType.Focus:
+                return focusLevel;
 
             case UpgradeCardData.UpgradeType.LongShot:
                 return longShotLevel;

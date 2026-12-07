@@ -669,6 +669,16 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.Blades, "DÖNEN BIÇAKLAR", UpgradeCardData.UpgradeType.Piercing, 5);
         AddRuntimeCard(UpgradeCardData.UpgradeType.Mines, "MAYIN", UpgradeCardData.UpgradeType.ExplosiveBullet, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.Turret, "TARET", UpgradeCardData.UpgradeType.FireRate, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Rocket, "GÜDÜMLÜ ROKET", UpgradeCardData.UpgradeType.BossHunter, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Laser, "LAZER IŞINI", UpgradeCardData.UpgradeType.Piercing, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Boomerang, "BUMERANG", UpgradeCardData.UpgradeType.Ricochet, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Adrenaline, "ADRENALİN", UpgradeCardData.UpgradeType.FireRate, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Overcharge, "TAM GÜÇ", UpgradeCardData.UpgradeType.Damage, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Poison, "ZEHİR BULUTU", UpgradeCardData.UpgradeType.BurnBullet, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Flamethrower, "ALEV PÜSKÜRTÜCÜ", UpgradeCardData.UpgradeType.BurnBullet, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Vortex, "GİRDAP", UpgradeCardData.UpgradeType.FreezeBullet, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Airstrike, "HAVA DESTEĞİ", UpgradeCardData.UpgradeType.ExplosiveBullet, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Focus, "ODAK", UpgradeCardData.UpgradeType.FireRate, 4);
 
         // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
@@ -872,6 +882,16 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Blades: return playerLevel >= 2;
             case UpgradeCardData.UpgradeType.Mines: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.Turret: return playerLevel >= 5;
+            case UpgradeCardData.UpgradeType.Rocket: return playerLevel >= 6;
+            case UpgradeCardData.UpgradeType.Laser: return playerLevel >= 6;
+            case UpgradeCardData.UpgradeType.Boomerang: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Adrenaline: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Overcharge: return playerLevel >= 2;
+            case UpgradeCardData.UpgradeType.Poison: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Flamethrower: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.Vortex: return playerLevel >= 6;
+            case UpgradeCardData.UpgradeType.Airstrike: return playerLevel >= 7;
+            case UpgradeCardData.UpgradeType.Focus: return playerLevel >= 2;
             default: return true;
         }
     }
@@ -1616,6 +1636,94 @@ public class LevelUpCardManager : MonoBehaviour
                          "A turret in front of you fires at the nearest enemy every " + Number(interval) + " seconds for " + damage + " damage.");
             }
 
+            case UpgradeCardData.UpgradeType.Rocket:
+            {
+                bool first = stats.rocketLevel == 0;
+                int damage = stats.rocketDamage + Mathf.RoundToInt((first ? 45f : 22f) * rarity);
+                float interval = first ? stats.rocketInterval : Mathf.Max(PlayerStats.MinRocketInterval, stats.rocketInterval - 0.5f);
+                int count = !first && (stats.rocketLevel + 1) % 2 == 1 ? Mathf.Min(PlayerStats.MaxRockets, stats.rocketCount + 1) : stats.rocketCount;
+                return L("Her " + Number(interval) + " saniyede " + count + " güdümlü roket canı en yüksek düşmana uçar: " + damage + " alan hasarı.",
+                         "Every " + Number(interval) + " seconds " + count + " homing rocket(s) hit the toughest enemy for " + damage + " area damage.");
+            }
+
+            case UpgradeCardData.UpgradeType.Laser:
+            {
+                bool first = stats.laserLevel == 0;
+                int damage = stats.laserDamage + Mathf.RoundToInt((first ? 40f : 20f) * rarity);
+                float interval = first ? stats.laserInterval : Mathf.Max(PlayerStats.MinLaserInterval, stats.laserInterval - 0.6f);
+                return L("Her " + Number(interval) + " saniyede en yakın düşmana doğru lazer: ışının değdiği herkese " + damage + " hasar.",
+                         "Every " + Number(interval) + " seconds fires a laser at the nearest enemy: " + damage + " damage to everything it touches.");
+            }
+
+            case UpgradeCardData.UpgradeType.Boomerang:
+            {
+                bool first = stats.boomerangLevel == 0;
+                int damage = stats.boomerangDamage + Mathf.RoundToInt((first ? 18f : 9f) * rarity);
+                int count = !first && (stats.boomerangLevel + 1) % 2 == 1 ? Mathf.Min(PlayerStats.MaxBoomerangs, stats.boomerangCount + 1) : stats.boomerangCount;
+                float range = first ? stats.boomerangRange : Mathf.Min(PlayerStats.MaxBoomerangRange, stats.boomerangRange + 0.6f);
+                return L(count + " bumerang " + Number(range) + " birim uzağa fırlatılır; gidişte ve dönüşte değdiği her düşmana " + damage + " hasar.",
+                         "Throws " + count + " boomerang(s) " + Number(range) + " units out; " + damage + " damage to each enemy hit on the way out and back.");
+            }
+
+            case UpgradeCardData.UpgradeType.Adrenaline:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxAdrenaline, stats.adrenalineBonus + 0.25f * rarity);
+                return L("Hasar aldıktan sonra " + Number(stats.adrenalineDuration) + " saniye boyunca ateş hızı " + Percent(bonus) + " artar.",
+                         "After taking damage, fire rate +" + Percent(bonus) + " for " + Number(stats.adrenalineDuration) + " seconds.");
+            }
+
+            case UpgradeCardData.UpgradeType.Overcharge:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxOvercharge, stats.overchargeBonus + 0.12f * rarity);
+                return L("Canın " + Percent(stats.overchargeThreshold) + " ve üstündeyken mermiler " + Percent(bonus) + " fazla hasar verir.",
+                         "While health is " + Percent(stats.overchargeThreshold) + " or more, bullets deal " + Percent(bonus) + " extra damage.");
+            }
+
+            case UpgradeCardData.UpgradeType.Poison:
+            {
+                bool first = stats.poisonLevel == 0;
+                int damage = stats.poisonDamage + Mathf.RoundToInt((first ? 8f : 4f) * rarity);
+                float interval = first ? stats.poisonInterval : Mathf.Max(PlayerStats.MinPoisonInterval, stats.poisonInterval - 0.5f);
+                float duration = first ? stats.poisonDuration : stats.poisonDuration + 0.3f;
+                return L("Her " + Number(interval) + " saniyede kalabalığa " + Number(duration) + " saniyelik zehirli bulut: içindekilere yarım saniyede bir " + damage + " hasar.",
+                         "Every " + Number(interval) + " seconds a " + Number(duration) + "s poison cloud hits crowds: " + damage + " damage every half second.");
+            }
+
+            case UpgradeCardData.UpgradeType.Flamethrower:
+            {
+                bool first = stats.flameLevel == 0;
+                int damage = stats.flameDamage + Mathf.RoundToInt((first ? 6f : 3f) * rarity);
+                float interval = first ? stats.flameInterval : Mathf.Max(PlayerStats.MinFlameInterval, stats.flameInterval - 0.4f);
+                return L("Düşman yaklaşınca her " + Number(interval) + " saniyede alev püskürtür: koni içindekilere sürekli " + damage + " hasar ve yanma.",
+                         "When enemies get close, sprays fire every " + Number(interval) + " seconds: " + damage + " damage per tick and burning.");
+            }
+
+            case UpgradeCardData.UpgradeType.Vortex:
+            {
+                bool first = stats.vortexLevel == 0;
+                int damage = stats.vortexDamage + Mathf.RoundToInt((first ? 5f : 3f) * rarity);
+                float interval = first ? stats.vortexInterval : Mathf.Max(PlayerStats.MinVortexInterval, stats.vortexInterval - 0.8f);
+                return L("Her " + Number(interval) + " saniyede kalabalıkta girdap açılır: düşmanları içine çeker, yavaşlatır, yarım saniyede bir " + damage + " hasar.",
+                         "Every " + Number(interval) + " seconds a vortex pulls in and slows enemies, dealing " + damage + " damage every half second.");
+            }
+
+            case UpgradeCardData.UpgradeType.Airstrike:
+            {
+                bool first = stats.airstrikeLevel == 0;
+                int damage = stats.airstrikeDamage + Mathf.RoundToInt((first ? 40f : 20f) * rarity);
+                float interval = first ? stats.airstrikeInterval : Mathf.Max(PlayerStats.MinAirstrikeInterval, stats.airstrikeInterval - 1f);
+                int bombs = first ? stats.airstrikeBombs : Mathf.Min(PlayerStats.MaxAirstrikeBombs, stats.airstrikeBombs + 1);
+                return L("Her " + Number(interval) + " saniyede uçak geçer ve düşmanlara " + bombs + " bomba bırakır: her biri " + damage + " alan hasarı.",
+                         "Every " + Number(interval) + " seconds a plane drops " + bombs + " bombs on enemies: " + damage + " area damage each.");
+            }
+
+            case UpgradeCardData.UpgradeType.Focus:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxFocus, stats.focusMax + 0.15f * rarity);
+                return L("Hasar almadan geçen " + Number(stats.focusBuildTime) + " saniyede ateş hızı giderek " + Percent(bonus) + " artar; hasar alınca sıfırlanır.",
+                         "Fire rate builds up to +" + Percent(bonus) + " over " + Number(stats.focusBuildTime) + " seconds without taking damage; resets when hit.");
+            }
+
             case UpgradeCardData.UpgradeType.LongShot:
             {
                 float bonus = Mathf.Min(PlayerStats.MaxLongShot, stats.longShotBonus + 0.15f * rarity);
@@ -1946,6 +2054,46 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Turret:
                 stats.UpgradeTurret(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Rocket:
+                stats.UpgradeRocket(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Laser:
+                stats.UpgradeLaser(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Boomerang:
+                stats.UpgradeBoomerang(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Adrenaline:
+                stats.UpgradeAdrenaline(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Overcharge:
+                stats.UpgradeOvercharge(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Poison:
+                stats.UpgradePoison(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Flamethrower:
+                stats.UpgradeFlame(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Vortex:
+                stats.UpgradeVortex(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Airstrike:
+                stats.UpgradeAirstrike(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Focus:
+                stats.UpgradeFocus(rarityMultiplier);
                 break;
 
             case UpgradeCardData.UpgradeType.LongShot:

@@ -229,6 +229,9 @@ public class Bullet : MonoBehaviour
             // ÖFKE: canın azaldıkça daha çok hasar
             multiplier *= PlayerStats.Instance.BerserkMultiplier;
 
+            // TAM GÜÇ: can yüksekken
+            multiplier *= PlayerStats.Instance.OverchargeMultiplier;
+
             // UZAK ATIŞ / YAKIN ATIŞ: mesafeye göre
             multiplier *= PlayerStats.Instance.DistanceMultiplier(enemyHealth.transform.position);
 

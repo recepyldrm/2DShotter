@@ -15,7 +15,8 @@ public class DamageNumbers : MonoBehaviour
         Chain,
         Explosion,
         Shield,
-        Heal
+        Heal,
+        Poison
     }
 
     private const int PoolSize = 60;
@@ -270,6 +271,9 @@ public class DamageNumbers : MonoBehaviour
             case Style.Heal:
                 return new Color(0.45f, 1f, 0.5f, 1f);
 
+            case Style.Poison:
+                return new Color(0.7f, 0.95f, 0.2f, 1f);
+
             default:
                 return theme.mainWhite;
         }
@@ -285,6 +289,7 @@ public class DamageNumbers : MonoBehaviour
             case Style.Burn:
             case Style.Shield:
             case Style.Chain:
+            case Style.Poison:
                 return 3.5f;
 
             default:

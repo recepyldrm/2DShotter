@@ -115,6 +115,16 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Blades: return Loc.Pick("DÖNEN BIÇAKLAR", "SPINNING BLADES");
             case UpgradeCardData.UpgradeType.Mines: return Loc.Pick("MAYIN", "MINES");
             case UpgradeCardData.UpgradeType.Turret: return Loc.Pick("TARET", "TURRET");
+            case UpgradeCardData.UpgradeType.Rocket: return Loc.Pick("GÜDÜMLÜ ROKET", "HOMING ROCKET");
+            case UpgradeCardData.UpgradeType.Laser: return Loc.Pick("LAZER IŞINI", "LASER BEAM");
+            case UpgradeCardData.UpgradeType.Boomerang: return Loc.Pick("BUMERANG", "BOOMERANG");
+            case UpgradeCardData.UpgradeType.Adrenaline: return Loc.Pick("ADRENALİN", "ADRENALINE");
+            case UpgradeCardData.UpgradeType.Overcharge: return Loc.Pick("TAM GÜÇ", "OVERCHARGE");
+            case UpgradeCardData.UpgradeType.Poison: return Loc.Pick("ZEHİR BULUTU", "POISON CLOUD");
+            case UpgradeCardData.UpgradeType.Flamethrower: return Loc.Pick("ALEV PÜSKÜRTÜCÜ", "FLAMETHROWER");
+            case UpgradeCardData.UpgradeType.Vortex: return Loc.Pick("GİRDAP", "VORTEX");
+            case UpgradeCardData.UpgradeType.Airstrike: return Loc.Pick("HAVA DESTEĞİ", "AIRSTRIKE");
+            case UpgradeCardData.UpgradeType.Focus: return Loc.Pick("ODAK", "FOCUS");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
@@ -171,6 +181,16 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.Blades: return Loc.Pick("Etrafında dönen bıçaklar yaklaşan düşmanları keser.", "Blades orbit you and cut enemies that get close.");
             case UpgradeCardData.UpgradeType.Mines: return Loc.Pick("Düşmanların yoluna basınca patlayan mayınlar bırakır.", "Drops mines in the enemies' path that explode on contact.");
             case UpgradeCardData.UpgradeType.Turret: return Loc.Pick("Önüne kurulan taret en yakın düşmana ateş eder.", "A turret in front of you shoots the nearest enemy.");
+            case UpgradeCardData.UpgradeType.Rocket: return Loc.Pick("Canı en yüksek düşmana güdümlü roket atar.", "Fires homing rockets at the toughest enemy.");
+            case UpgradeCardData.UpgradeType.Laser: return Loc.Pick("Ekranı boydan boya geçen lazer, yolundaki herkesi yakar.", "A screen-wide laser burns everything in its path.");
+            case UpgradeCardData.UpgradeType.Boomerang: return Loc.Pick("Fırlatılan bumerang gidip gelirken düşmanları keser.", "A thrown boomerang cuts enemies on the way out and back.");
+            case UpgradeCardData.UpgradeType.Adrenaline: return Loc.Pick("Hasar alınca kısa süre çok daha hızlı ateş edersin.", "Taking damage briefly boosts your fire rate.");
+            case UpgradeCardData.UpgradeType.Overcharge: return Loc.Pick("Canın yüksekken mermilerin fazla hasar verir.", "Bullets deal extra damage while your health is high.");
+            case UpgradeCardData.UpgradeType.Poison: return Loc.Pick("Kalabalığa zehirli bulut bırakır, içindekiler hasar alır.", "Drops a poison cloud on crowds that damages enemies inside.");
+            case UpgradeCardData.UpgradeType.Flamethrower: return Loc.Pick("Yaklaşan düşmanlara alev püskürtüp onları tutuşturur.", "Sprays fire at nearby enemies and sets them ablaze.");
+            case UpgradeCardData.UpgradeType.Vortex: return Loc.Pick("Düşmanları içine çekip yavaşlatan ve hasar veren girdap.", "A vortex that pulls in, slows and damages enemies.");
+            case UpgradeCardData.UpgradeType.Airstrike: return Loc.Pick("Uçak geçip düşmanların üstüne bomba yağdırır.", "A plane flies over and bombs the enemies.");
+            case UpgradeCardData.UpgradeType.Focus: return Loc.Pick("Hasar almadıkça ateş hızın giderek artar.", "Fire rate builds up while you avoid damage.");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);

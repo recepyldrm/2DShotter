@@ -701,6 +701,85 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void MoreCards_StackRespectCapsAndHaveContent()
+    {
+        PlayerStats stats = new GameObject("MoreCardStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            Assert.IsFalse(stats.AdrenalineActive);
+            stats.TriggerAdrenaline();
+            Assert.IsFalse(stats.AdrenalineActive, "Kart yokken adrenalin tetiklenmez");
+
+            for (int i = 0; i < 12; i++)
+            {
+                stats.UpgradeRocket(3f);
+                stats.UpgradeLaser(3f);
+                stats.UpgradeBoomerang(3f);
+                stats.UpgradeAdrenaline(3f);
+                stats.UpgradeOvercharge(3f);
+                stats.UpgradePoison(3f);
+                stats.UpgradeFlame(3f);
+                stats.UpgradeVortex(3f);
+                stats.UpgradeAirstrike(3f);
+                stats.UpgradeFocus(3f);
+            }
+
+            Assert.GreaterOrEqual(stats.poisonInterval, PlayerStats.MinPoisonInterval);
+            Assert.LessOrEqual(stats.poisonRadius, PlayerStats.MaxPoisonRadius + 0.0001f);
+            Assert.GreaterOrEqual(stats.flameInterval, PlayerStats.MinFlameInterval);
+            Assert.LessOrEqual(stats.flameRange, PlayerStats.MaxFlameRange + 0.0001f);
+            Assert.GreaterOrEqual(stats.vortexInterval, PlayerStats.MinVortexInterval);
+            Assert.LessOrEqual(stats.vortexRadius, PlayerStats.MaxVortexRadius + 0.0001f);
+            Assert.GreaterOrEqual(stats.airstrikeInterval, PlayerStats.MinAirstrikeInterval);
+            Assert.LessOrEqual(stats.airstrikeBombs, PlayerStats.MaxAirstrikeBombs);
+            Assert.AreEqual(PlayerStats.MaxFocus, stats.focusMax, 0.0001f);
+            Assert.AreEqual(0f, stats.FocusCharge, 0.0001f, "Odak zamanla birikir, başta boştur");
+            Assert.AreEqual(1f, stats.FocusMultiplier, 0.0001f);
+
+            Assert.LessOrEqual(stats.rocketCount, PlayerStats.MaxRockets);
+            Assert.GreaterOrEqual(stats.rocketInterval, PlayerStats.MinRocketInterval);
+            Assert.LessOrEqual(stats.rocketRadius, PlayerStats.MaxRocketRadius + 0.0001f);
+            Assert.GreaterOrEqual(stats.laserInterval, PlayerStats.MinLaserInterval);
+            Assert.LessOrEqual(stats.laserWidth, PlayerStats.MaxLaserWidth + 0.0001f);
+            Assert.LessOrEqual(stats.boomerangCount, PlayerStats.MaxBoomerangs);
+            Assert.GreaterOrEqual(stats.boomerangInterval, PlayerStats.MinBoomerangInterval);
+            Assert.LessOrEqual(stats.boomerangRange, PlayerStats.MaxBoomerangRange + 0.0001f);
+            Assert.AreEqual(PlayerStats.MaxAdrenaline, stats.adrenalineBonus, 0.0001f);
+            Assert.AreEqual(PlayerStats.MaxOvercharge, stats.overchargeBonus, 0.0001f);
+            Assert.AreEqual(12, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.Boomerang));
+
+            stats.TriggerAdrenaline();
+            Assert.IsTrue(stats.AdrenalineActive);
+            Assert.AreEqual(1f + PlayerStats.MaxAdrenaline, stats.AdrenalineMultiplier, 0.0001f);
+
+            UpgradeCardData.UpgradeType[] added =
+            {
+                UpgradeCardData.UpgradeType.Rocket, UpgradeCardData.UpgradeType.Laser,
+                UpgradeCardData.UpgradeType.Boomerang, UpgradeCardData.UpgradeType.Adrenaline,
+                UpgradeCardData.UpgradeType.Overcharge, UpgradeCardData.UpgradeType.Poison,
+                UpgradeCardData.UpgradeType.Flamethrower, UpgradeCardData.UpgradeType.Vortex,
+                UpgradeCardData.UpgradeType.Airstrike, UpgradeCardData.UpgradeType.Focus,
+            };
+
+            foreach (UpgradeCardData.UpgradeType type in added)
+            {
+                Assert.IsNotNull(CardIcons.For(type), "Simge yok: " + type);
+
+                bool inSynergy = false;
+                foreach (CardSynergies.Synergy synergy in CardSynergies.All)
+                    inSynergy |= synergy.a == type || synergy.b == type;
+
+                Assert.IsTrue(inSynergy, "Sinerjisi yok: " + type);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
     public void RunSave_RoundTripsAndClears()
     {
         PrefsSandbox runSandbox = new PrefsSandbox(new[] { GameKeys.RunSave });

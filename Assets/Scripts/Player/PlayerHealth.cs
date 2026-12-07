@@ -161,6 +161,10 @@ public class PlayerHealth : MonoBehaviour
         currentHealth -= damage;
         Damaged?.Invoke();
 
+        // ADRENALİN ve ODAK kartları
+        if (PlayerStats.Instance != null)
+            PlayerStats.Instance.OnPlayerDamaged();
+
         // Ekran kenarında kırmızı flaş (hasar büyüdükçe güçlü)
         ScreenFX.Hurt(maxHealth > 0 ? (float)damage / maxHealth : 1f);
 

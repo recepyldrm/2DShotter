@@ -67,7 +67,15 @@ public class WeaponController : MonoBehaviour
 
             // KAN COŞKUSU kartı (öldürdükçe birikir)
             if (PlayerStats.Instance != null)
+            {
                 finalFireRate /= PlayerStats.Instance.BloodlustMultiplier;
+
+                // ADRENALİN kartı (hasar alınca)
+                finalFireRate /= PlayerStats.Instance.AdrenalineMultiplier;
+
+                // ODAK kartı (hasar almadan geçen süre)
+                finalFireRate /= PlayerStats.Instance.FocusMultiplier;
+            }
 
             fireTimer = Mathf.Max(finalFireRate, 0.03f);
         }

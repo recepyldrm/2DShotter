@@ -77,7 +77,19 @@ public class UpgradeCardData : ScriptableObject
         Grenade,
         Blades,
         Mines,
-        Turret
+        Turret,
+
+        // Yeni yetenek ve oyun tarzı kartları
+        Rocket,
+        Laser,
+        Boomerang,
+        Adrenaline,
+        Overcharge,
+        Poison,
+        Flamethrower,
+        Vortex,
+        Airstrike,
+        Focus
     }
 
     public enum Rarity
