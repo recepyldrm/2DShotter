@@ -666,6 +666,9 @@ public class LevelUpCardManager : MonoBehaviour
 
         // Yetenek kartları
         AddRuntimeCard(UpgradeCardData.UpgradeType.Grenade, "EL BOMBASI", UpgradeCardData.UpgradeType.ExplosiveBullet, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Blades, "DÖNEN BIÇAKLAR", UpgradeCardData.UpgradeType.Piercing, 5);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Mines, "MAYIN", UpgradeCardData.UpgradeType.ExplosiveBullet, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Turret, "TARET", UpgradeCardData.UpgradeType.FireRate, 4);
 
         // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
@@ -866,6 +869,9 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.LongShot: return playerLevel >= 3;
             case UpgradeCardData.UpgradeType.PointBlank: return playerLevel >= 3;
             case UpgradeCardData.UpgradeType.Grenade: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Blades: return playerLevel >= 2;
+            case UpgradeCardData.UpgradeType.Mines: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.Turret: return playerLevel >= 5;
             default: return true;
         }
     }
@@ -1266,6 +1272,12 @@ public class LevelUpCardManager : MonoBehaviour
                 : choice.swap
                     ? UIBuilder.ColorTag(SwapColor, Loc.Pick("TAKAS · ", "SWAP · ") + SwapCost + Loc.Pick(" ALTIN", " GOLD"))
                     : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
+
+            // Bu kart elindeki bir kartla sinerji açacaksa
+            CardSynergies.Synergy synergy = choice.swap ? null : CardSynergies.WouldUnlock(data.upgradeType, PlayerStats.Instance);
+
+            if (synergy != null)
+                cardUI.levelText.text += " · " + UIBuilder.ColorTag(SynergyColor, Loc.Pick("SİNERJİ", "SYNERGY"));
         }
 
         Color rarityColor = GetRarityColor(choice.rarity);
@@ -1574,6 +1586,34 @@ public class LevelUpCardManager : MonoBehaviour
                 float radius = first ? stats.grenadeRadius : Mathf.Min(PlayerStats.MaxGrenadeRadius, stats.grenadeRadius + 0.2f);
                 return L("Her " + Number(interval) + " saniyede en kalabalık düşman grubuna el bombası atar: " + Number(radius) + " birim alanda " + damage + " hasar.",
                          "Every " + Number(interval) + " seconds throws a grenade into the densest group: " + damage + " damage in a " + Number(radius) + " unit radius.");
+            }
+
+            case UpgradeCardData.UpgradeType.Blades:
+            {
+                bool first = stats.bladesLevel == 0;
+                int count = first ? 2 : Mathf.Min(PlayerStats.MaxBlades, stats.bladeCount + 1);
+                int damage = stats.bladeDamage + Mathf.RoundToInt((first ? 14f : 7f) * rarity);
+                return L(count + " bıçak etrafında döner, değdiği düşmana " + damage + " hasar verir.",
+                         count + " blades orbit you, dealing " + damage + " damage to enemies they touch.");
+            }
+
+            case UpgradeCardData.UpgradeType.Mines:
+            {
+                bool first = stats.mineLevel == 0;
+                int damage = stats.mineDamage + Mathf.RoundToInt((first ? 50f : 25f) * rarity);
+                float interval = first ? stats.mineInterval : Mathf.Max(PlayerStats.MinMineInterval, stats.mineInterval - 0.6f);
+                int max = first ? stats.maxMines : stats.maxMines + 1;
+                return L("Her " + Number(interval) + " saniyede düşmanların yoluna mayın bırakır (en fazla " + max + "): basınca " + damage + " alan hasarı.",
+                         "Every " + Number(interval) + " seconds drops a mine in the enemies' path (up to " + max + "): " + damage + " area damage on contact.");
+            }
+
+            case UpgradeCardData.UpgradeType.Turret:
+            {
+                bool first = stats.turretLevel == 0;
+                int damage = stats.turretDamage + Mathf.RoundToInt((first ? 12f : 6f) * rarity);
+                float interval = first ? stats.turretInterval : Mathf.Max(PlayerStats.MinTurretInterval, stats.turretInterval - 0.12f);
+                return L("Önüne kurulan taret her " + Number(interval) + " saniyede en yakın düşmana " + damage + " hasarlık atış yapar.",
+                         "A turret in front of you fires at the nearest enemy every " + Number(interval) + " seconds for " + damage + " damage.");
             }
 
             case UpgradeCardData.UpgradeType.LongShot:
@@ -1896,6 +1936,18 @@ public class LevelUpCardManager : MonoBehaviour
                 stats.UpgradeGrenade(rarityMultiplier);
                 break;
 
+            case UpgradeCardData.UpgradeType.Blades:
+                stats.UpgradeBlades(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Mines:
+                stats.UpgradeMines(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Turret:
+                stats.UpgradeTurret(rarityMultiplier);
+                break;
+
             case UpgradeCardData.UpgradeType.LongShot:
                 stats.UpgradeLongShot(rarityMultiplier);
                 break;
@@ -1937,6 +1989,10 @@ public class LevelUpCardManager : MonoBehaviour
 
         if (replay)
             return;
+
+        // İki kart birlikte: sinerji açıldı mı?
+        foreach (int index in stats.ApplyNewSynergies())
+            AnnounceSynergy(CardSynergies.All[index]);
 
         RefreshCardSlots();
         HintEvolutionProgress(data.upgradeType);
@@ -2702,9 +2758,13 @@ public class LevelUpCardManager : MonoBehaviour
 
             Outline frame = slot.gameObject.AddComponent<Outline>();
             frame.effectDistance = new Vector2(2f, -2f);
-            frame.effectColor = isEvolution || maxed
-                ? new Color(1f, 0.78f, 0.2f, 1f)
-                : data == null ? new Color(1f, 1f, 1f, 0.12f) : new Color(1f, 1f, 1f, 0.35f);
+            bool synergized = data != null && !isEvolution && CardSynergies.IsInActiveSynergy(data.upgradeType, stats);
+
+            frame.effectColor = synergized
+                ? SynergyColor
+                : isEvolution || maxed
+                    ? new Color(1f, 0.78f, 0.2f, 1f)
+                    : data == null ? new Color(1f, 1f, 1f, 0.12f) : new Color(1f, 1f, 1f, 0.35f);
 
             if (data == null)
                 continue;
@@ -2735,5 +2795,88 @@ public class LevelUpCardManager : MonoBehaviour
                 levelText.outlineColor = new Color32(0, 0, 0, 255);
             }
         }
+    }
+
+    // ==================================
+    // SİNERJİLER
+    // ==================================
+
+    private static readonly Color SynergyColor = new Color(0.4f, 1f, 0.85f);
+
+    void AnnounceSynergy(CardSynergies.Synergy synergy)
+    {
+        GameLog.Log("Sinerji açıldı: " + synergy.titleTr);
+        Haptics.Light();
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayReward();
+
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (RewardPopupManager.Instance != null && player != null)
+        {
+            RewardPopupManager.Instance.ShowReward(
+                Loc.Pick("SİNERJİ: ", "SYNERGY: ") + synergy.Title,
+                player.transform.position + Vector3.up * 1.3f,
+                SynergyColor
+            );
+        }
+
+        GameHints.ShowOnce(
+            "card_synergy",
+            Loc.Pick("SİNERJİ!", "SYNERGY!"),
+            Loc.Pick(
+                "İki kart birlikte ek bonus verir: " + synergy.Title + " — " + synergy.Description + " Kart ekranında SİNERJİ yazan kart yeni bir sinerji açar.",
+                "Two cards together give a bonus: " + synergy.Title + " — " + synergy.Description + " Cards marked SYNERGY unlock a new one."));
+    }
+
+    // ==================================
+    // KALDIĞIN YERDEN DEVAM
+    // ==================================
+
+    // Kayda: alınan kartlar (sırayla), takas sayısı ve bekleyen kart ekranları
+    public void CaptureCards(RunSave.Data data)
+    {
+        data.cardTypes.Clear();
+        data.cardRarities.Clear();
+
+        foreach (CardChoice picked in pickedHistory)
+        {
+            if (picked == null || picked.data == null)
+                continue;
+
+            data.cardTypes.Add((int)picked.data.upgradeType);
+            data.cardRarities.Add((int)picked.rarity);
+        }
+
+        data.swapsDone = swapsDone;
+        data.pendingCards = (isOpen ? 1 : 0) + pendingLevelUps;
+    }
+
+    // Kayıttan: kartlar alındıkları sırayla sessizce uygulanır (duyuru, ipucu yok)
+    public void RestoreCards(List<int> types, List<int> rarities, int swaps)
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null || types == null || rarities == null)
+            return;
+
+        stats.CaptureCardBaseline();
+        swapsDone = Mathf.Max(0, swaps);
+
+        for (int i = 0; i < types.Count && i < rarities.Count; i++)
+        {
+            UpgradeCardData data = allCards.Find(c => c != null && (int)c.upgradeType == types[i]);
+
+            if (data == null)
+                continue;
+
+            CardChoice choice = new CardChoice { data = data, rarity = (UpgradeCardData.Rarity)rarities[i] };
+            pickedHistory.Add(choice);
+            ApplyUpgrade(choice, true);
+        }
+
+        stats.ApplyNewSynergies();
+        RefreshCardSlots();
     }
 }

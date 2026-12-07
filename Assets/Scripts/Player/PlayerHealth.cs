@@ -209,6 +209,16 @@ public class PlayerHealth : MonoBehaviour
         GameLog.Log("Player can yeniledi: " + amount + " | Güncel can: " + currentHealth);
     }
 
+    // Kaldığın yerden devam: kaydedilen can oranı
+    public void SetHealthFraction(float fraction)
+    {
+        if (isDead)
+            return;
+
+        currentHealth = Mathf.Clamp(Mathf.RoundToInt(maxHealth * Mathf.Clamp01(fraction)), 1, maxHealth);
+        UpdateUI();
+    }
+
     // Kart takasında MAKSİMUM CAN elden çıkınca
     public void ReduceMaxHealth(int amount)
     {

@@ -341,6 +341,31 @@ public class PlayerStats : MonoBehaviour
     public int grenadeDamage = 0;
     public float grenadeRadius = 1.4f;
     public float grenadeInterval = 7f;
+
+    // DÖNEN BIÇAKLAR: oyuncunun etrafında dönüp yaklaşan düşmanları keser
+    public const int MaxBlades = 6;
+    public int bladesLevel = 0;
+    public int bladeCount = 0;
+    public int bladeDamage = 0;
+    public float bladeRadius = 1.25f;
+    public float bladeSpeed = 220f;     // derece / sn
+
+    // MAYIN: aralıklarla düşmanların yoluna mayın bırakır
+    public const float MinMineInterval = 2.5f;
+    public const float MaxMineRadius = 2f;
+    public int mineLevel = 0;
+    public int mineDamage = 0;
+    public float mineInterval = 5f;
+    public float mineRadius = 1.3f;
+    public int maxMines = 3;
+    private float mineTimer = 1.5f;
+
+    // TARET: oyuncunun önüne kurulur, en yakın düşmana ateş eder
+    public const float MinTurretInterval = 0.35f;
+    public int turretLevel = 0;
+    public int turretDamage = 0;
+    public float turretInterval = 0.9f;
+    public float turretRange = 9f;
     private float grenadeTimer = 3f;
 
     // Uzak / Yakın Atış: mesafeye göre fazla hasar
@@ -381,6 +406,92 @@ public class PlayerStats : MonoBehaviour
             thunderInterval = Mathf.Max(4f, thunderInterval - 1f);
 
         thunderTimer = Mathf.Min(thunderTimer, thunderInterval);
+    }
+
+    public void UpgradeBlades(float rarity)
+    {
+        bool first = bladesLevel == 0;
+        bladesLevel++;
+        bladeCount = first ? 2 : Mathf.Min(MaxBlades, bladeCount + 1);
+        bladeDamage += Mathf.RoundToInt((first ? 14f : 7f) * rarity);
+
+        if (!first)
+            bladeSpeed += 25f;
+
+        OrbitBlades.Ensure();
+    }
+
+    public void UpgradeMines(float rarity)
+    {
+        bool first = mineLevel == 0;
+        mineLevel++;
+        mineDamage += Mathf.RoundToInt((first ? 50f : 25f) * rarity);
+
+        if (!first)
+        {
+            mineInterval = Mathf.Max(MinMineInterval, mineInterval - 0.6f);
+            mineRadius = Mathf.Min(MaxMineRadius, mineRadius + 0.1f);
+            maxMines++;
+        }
+
+        mineTimer = Mathf.Min(mineTimer, 1f);
+    }
+
+    public void UpgradeTurret(float rarity)
+    {
+        bool first = turretLevel == 0;
+        turretLevel++;
+        turretDamage += Mathf.RoundToInt((first ? 12f : 6f) * rarity);
+
+        if (!first)
+            turretInterval = Mathf.Max(MinTurretInterval, turretInterval - 0.12f);
+
+        Turret.Ensure();
+    }
+
+    void TickMines(float dt)
+    {
+        mineTimer -= dt;
+
+        if (mineTimer > 0f)
+            return;
+
+        mineTimer = mineInterval;
+
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player == null || player.IsDead || Mine.ActiveCount >= maxMines)
+            return;
+
+        Mine.Place(MineSpot(player.transform.position), Mathf.Max(1, Mathf.RoundToInt(mineDamage * damageMultiplier)), mineRadius);
+    }
+
+    // Düşmanların yolu: oyuncu ile en yakın düşman arasında bir yer (düşman yoksa önü)
+    Vector3 MineSpot(Vector3 origin)
+    {
+        EnemyHealth nearest = null;
+        float best = float.MaxValue;
+
+        foreach (EnemyHealth enemy in EnemyHealth.Active)
+        {
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            float distance = (enemy.transform.position - origin).sqrMagnitude;
+
+            if (distance < best && distance > 2f * 2f)
+            {
+                best = distance;
+                nearest = enemy;
+            }
+        }
+
+        Vector3 toward = nearest != null ? nearest.transform.position : origin + new Vector3(6f, 0f, 0f);
+        Vector3 spot = Vector3.Lerp(origin, toward, Random.Range(0.35f, 0.7f));
+        spot.x = Mathf.Max(spot.x, origin.x + 1.8f);
+        spot.y = origin.y + Random.Range(-0.15f, 0.15f);
+        spot.z = 0f;
+        return spot;
     }
 
     public void UpgradeGrenade(float rarity)
@@ -718,6 +829,9 @@ public class PlayerStats : MonoBehaviour
 
         if (grenadeLevel > 0)
             TickGrenade(dt);
+
+        if (mineLevel > 0)
+            TickMines(dt);
     }
 
     void TickChillAura(float dt)
@@ -1412,6 +1526,15 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.Grenade:
                 return grenadeLevel;
 
+            case UpgradeCardData.UpgradeType.Blades:
+                return bladesLevel;
+
+            case UpgradeCardData.UpgradeType.Mines:
+                return mineLevel;
+
+            case UpgradeCardData.UpgradeType.Turret:
+                return turretLevel;
+
             case UpgradeCardData.UpgradeType.LongShot:
                 return longShotLevel;
 
@@ -1449,6 +1572,7 @@ public class PlayerStats : MonoBehaviour
 
         JsonUtility.FromJsonOverwrite(cardBaseline, this);
         evolutions.Clear();
+        appliedSynergies.Clear();
 
         replayingCards = true;
 
@@ -1460,6 +1584,9 @@ public class PlayerStats : MonoBehaviour
         {
             replayingCards = false;
         }
+
+        // Hâlâ geçerli sinerjiler yeniden (sessizce) uygulanır
+        ApplyNewSynergies();
 
         // Anlık durumlar korunur (kalkan yeniden dolmasın)
         barrierReady = barrierLevel > 0 && wasBarrierReady;
@@ -1482,5 +1609,31 @@ public class PlayerStats : MonoBehaviour
         }
 
         return true;
+    }
+
+    // ==================================
+    // KART SİNERJİLERİ
+    // ==================================
+
+    private readonly System.Collections.Generic.HashSet<int> appliedSynergies = new System.Collections.Generic.HashSet<int>();
+
+    public bool HasSynergy(int index) => appliedSynergies.Contains(index);
+
+    // İki kartı da elinde olan ve henüz uygulanmamış sinerjileri uygular; yeni açılanları döndürür
+    public System.Collections.Generic.List<int> ApplyNewSynergies()
+    {
+        System.Collections.Generic.List<int> unlocked = new System.Collections.Generic.List<int>();
+
+        for (int i = 0; i < CardSynergies.All.Length; i++)
+        {
+            if (appliedSynergies.Contains(i) || !CardSynergies.All[i].IsOwned(this))
+                continue;
+
+            appliedSynergies.Add(i);
+            CardSynergies.All[i].Apply(this);
+            unlocked.Add(i);
+        }
+
+        return unlocked;
     }
 }

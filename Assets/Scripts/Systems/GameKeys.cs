@@ -38,6 +38,7 @@ public static class GameKeys
     // Eğitim
     public const string TutorialSeen = "TutorialSeen";
     public const string CardHintSeen = "CardHintSeen";
+    public const string RunSave = "RunSave";
 
     // Ayarlar
     public const string VibrationEnabled = "VibrationEnabled";

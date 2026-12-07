@@ -399,6 +399,31 @@ public static class CardIcons
                       Circle(x, y, 0.75f, 0f, 0.13f) ? Orange : Clear;
 
             // El Bombası: yeşil gövde, çelik kol ve pim halkası
+            case UpgradeCardData.UpgradeType.Blades:
+                // Dört kollu çelik bıçak
+                return (x, y) =>
+                    Circle(x, y, 0f, 0f, 0.16f) ? Outline
+                    : Line(x, y, 0f, 0f, 0f, 0.82f, 0.13f) || Line(x, y, 0f, 0f, 0.82f, 0f, 0.13f) ||
+                      Line(x, y, 0f, 0f, 0f, -0.82f, 0.13f) || Line(x, y, 0f, 0f, -0.82f, 0f, 0.13f)
+                        ? (Line(x, y, 0.05f, 0.05f, 0.05f, 0.75f, 0.05f) || Line(x, y, 0.05f, -0.05f, 0.75f, -0.05f, 0.05f) ? White : Steel)
+                        : Clear;
+
+            case UpgradeCardData.UpgradeType.Mines:
+                // Yassı mayın, üstünde kırmızı ışık
+                return (x, y) =>
+                    Circle(x, y, 0f, 0.15f, 0.14f) ? Red
+                    : Box(x, y, -0.25f, -0.05f, 0.25f, 0.05f) ? Steel
+                    : Box(x, y, -0.8f, -0.45f, 0.8f, -0.05f) || Box(x, y, -0.55f, -0.05f, 0.55f, 0.1f) ? (Box(x, y, -0.7f, -0.3f, 0.7f, -0.2f) ? Steel : Outline)
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.Turret:
+                // Sehpa üstünde namlu ve sarı iz
+                return (x, y) =>
+                    Line(x, y, 0.75f, 0.35f, 0.95f, 0.35f, 0.07f) ? Gold
+                    : Box(x, y, -0.35f, 0.15f, 0.25f, 0.55f) || Box(x, y, 0.2f, 0.28f, 0.7f, 0.42f) ? Steel
+                    : Line(x, y, -0.05f, 0.15f, -0.6f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, 0.5f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, -0.05f, -0.8f, 0.09f) ? Outline
+                    : Clear;
+
             case UpgradeCardData.UpgradeType.Grenade:
                 return (x, y) =>
                     Ring(x, y, 0.42f, 0.62f, 0.2f, 0.07f) || Box(x, y, -0.2f, 0.25f, 0.2f, 0.5f) || Box(x, y, 0.1f, 0.4f, 0.55f, 0.5f) ? Steel

@@ -112,6 +112,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.LongShot: return Loc.Pick("UZAK ATIŞ", "LONG SHOT");
             case UpgradeCardData.UpgradeType.PointBlank: return Loc.Pick("YAKIN ATIŞ", "POINT BLANK");
             case UpgradeCardData.UpgradeType.Grenade: return Loc.Pick("EL BOMBASI", "GRENADE");
+            case UpgradeCardData.UpgradeType.Blades: return Loc.Pick("DÖNEN BIÇAKLAR", "SPINNING BLADES");
+            case UpgradeCardData.UpgradeType.Mines: return Loc.Pick("MAYIN", "MINES");
+            case UpgradeCardData.UpgradeType.Turret: return Loc.Pick("TARET", "TURRET");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
@@ -165,6 +168,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.LongShot: return Loc.Pick("Uzaktaki düşmana fazla hasar.", "Extra damage to distant enemies.");
             case UpgradeCardData.UpgradeType.PointBlank: return Loc.Pick("Yakındaki düşmana fazla hasar.", "Extra damage to close enemies.");
             case UpgradeCardData.UpgradeType.Grenade: return Loc.Pick("Aralıklarla kalabalığa el bombası atar.", "Periodically throws a grenade into crowds.");
+            case UpgradeCardData.UpgradeType.Blades: return Loc.Pick("Etrafında dönen bıçaklar yaklaşan düşmanları keser.", "Blades orbit you and cut enemies that get close.");
+            case UpgradeCardData.UpgradeType.Mines: return Loc.Pick("Düşmanların yoluna basınca patlayan mayınlar bırakır.", "Drops mines in the enemies' path that explode on contact.");
+            case UpgradeCardData.UpgradeType.Turret: return Loc.Pick("Önüne kurulan taret en yakın düşmana ateş eder.", "A turret in front of you shoots the nearest enemy.");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);

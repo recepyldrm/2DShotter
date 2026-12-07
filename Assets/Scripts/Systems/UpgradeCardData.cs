@@ -74,7 +74,10 @@ public class UpgradeCardData : ScriptableObject
         EvoBulletFeast,
 
         // Yetenek kartları
-        Grenade
+        Grenade,
+        Blades,
+        Mines,
+        Turret
     }
 
     public enum Rarity

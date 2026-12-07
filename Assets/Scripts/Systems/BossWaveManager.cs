@@ -149,11 +149,24 @@ public class BossWaveManager : MonoBehaviour
         QueueBoss();
     }
 
+    // Kaldığın yerden devam: bu oyunda şimdiye kadar gelen boss sayısı
+    // (boss türü ve gücü sıraya göre seçilir)
+    private static int restoredBossCount;
+
+    public static void RestoreBossCount(int count)
+    {
+        restoredBossCount = Mathf.Max(0, count);
+
+        if (instance != null)
+            instance.bossCount = Mathf.Max(instance.bossCount, restoredBossCount);
+    }
+
     static void QueueBoss()
     {
         if (instance == null)
         {
             instance = new GameObject("BossWaveManager").AddComponent<BossWaveManager>();
+            instance.bossCount = restoredBossCount;
         }
 
         instance.pendingBosses++;

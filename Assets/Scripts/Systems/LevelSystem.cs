@@ -105,6 +105,15 @@ public class LevelSystem : MonoBehaviour
         }
     }
 
+    // Kaldığın yerden devam (RunSave): seviye ve tecrübe doğrudan kurulur, kart ekranı açılmaz
+    public void Restore(int level, int xp)
+    {
+        currentLevel = Mathf.Max(1, level);
+        xpNeeded = GameBalance.I.XpForLevel(currentLevel);
+        currentXP = Mathf.Clamp(xp, 0, Mathf.Max(0, xpNeeded - 1));
+        UpdateUI();
+    }
+
     void UpdateUI()
     {
         if (xpSlider != null)

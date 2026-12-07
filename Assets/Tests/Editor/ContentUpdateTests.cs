@@ -615,4 +615,125 @@ public class ContentUpdateTests
         Assert.Greater(LevelUpCardManager.SkipGoldFor(20), LevelUpCardManager.SkipGoldFor(5));
         Assert.That(LevelUpCardManager.SkipHealFraction, Is.InRange(0f, 0.5f));
     }
+
+    [Test]
+    public void Synergy_UnlocksOnceWhenBothCardsOwned_AndDropsOnRebuild()
+    {
+        PlayerStats stats = new GameObject("SynergyStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            stats.CaptureCardBaseline();
+            float baseCrit = stats.criticalDamageMultiplier;
+
+            stats.UpgradeDamage(0.1f);
+            Assert.IsNotNull(CardSynergies.WouldUnlock(UpgradeCardData.UpgradeType.CriticalChance, stats), "Hasar elindeyken kritik kartı sinerji açar");
+            Assert.AreEqual(0, stats.ApplyNewSynergies().Count, "Tek kartla sinerji olmaz");
+
+            stats.UpgradeCriticalChance(0.05f);
+            Assert.AreEqual(1, stats.ApplyNewSynergies().Count);
+            Assert.AreEqual(baseCrit + 0.3f, stats.criticalDamageMultiplier, 0.0001f);
+            Assert.AreEqual(0, stats.ApplyNewSynergies().Count, "Aynı sinerji iki kez uygulanmaz");
+            Assert.IsTrue(CardSynergies.IsInActiveSynergy(UpgradeCardData.UpgradeType.Damage, stats));
+
+            // Kritik kartı takasla gitti: yalnızca hasar yeniden uygulanır, sinerji düşer
+            stats.RebuildCards(() => stats.UpgradeDamage(0.1f));
+            Assert.AreEqual(baseCrit, stats.criticalDamageMultiplier, 0.0001f);
+            Assert.IsFalse(CardSynergies.IsInActiveSynergy(UpgradeCardData.UpgradeType.Damage, stats));
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void Synergies_UseDistinctPairs()
+    {
+        var pairs = new System.Collections.Generic.HashSet<string>();
+
+        foreach (CardSynergies.Synergy synergy in CardSynergies.All)
+        {
+            Assert.AreNotEqual(synergy.a, synergy.b);
+            string key = (int)synergy.a < (int)synergy.b ? synergy.a + "+" + synergy.b : synergy.b + "+" + synergy.a;
+            Assert.IsTrue(pairs.Add(key), "Aynı ikili iki kez: " + key);
+
+            foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+            {
+                bool same = (evolution.primary == synergy.a && evolution.secondary == synergy.b) ||
+                            (evolution.primary == synergy.b && evolution.secondary == synergy.a);
+                Assert.IsFalse(same, "Sinerji bir evrim tarifiyle aynı: " + key);
+            }
+        }
+    }
+
+    [Test]
+    public void NewWeaponCards_StackAndRespectCaps()
+    {
+        PlayerStats stats = new GameObject("WeaponStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                stats.UpgradeBlades(3f);
+                stats.UpgradeMines(3f);
+                stats.UpgradeTurret(3f);
+            }
+
+            Assert.LessOrEqual(stats.bladeCount, PlayerStats.MaxBlades);
+            Assert.Greater(stats.bladeDamage, 0);
+            Assert.GreaterOrEqual(stats.mineInterval, PlayerStats.MinMineInterval);
+            Assert.LessOrEqual(stats.mineRadius, PlayerStats.MaxMineRadius + 0.0001f);
+            Assert.GreaterOrEqual(stats.turretInterval, PlayerStats.MinTurretInterval);
+            Assert.AreEqual(12, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.Turret));
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+
+            foreach (OrbitBlades blades in Object.FindObjectsByType<OrbitBlades>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(blades.gameObject);
+
+            foreach (Turret turret in Object.FindObjectsByType<Turret>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(turret.gameObject);
+        }
+    }
+
+    [Test]
+    public void RunSave_RoundTripsAndClears()
+    {
+        PrefsSandbox runSandbox = new PrefsSandbox(new[] { GameKeys.RunSave });
+
+        try
+        {
+            RunSave.Data data = new RunSave.Data { weapon = "rifle", level = 12, xp = 30, gold = 77, score = 4321, health = 0.6f, pendingCards = 1 };
+            data.cardTypes.Add((int)UpgradeCardData.UpgradeType.Damage);
+            data.cardRarities.Add((int)UpgradeCardData.Rarity.Rare);
+
+            RunSave.Save(data);
+            RunSave.Reload();
+
+            RunSave.Data loaded = RunSave.Load();
+            Assert.IsNotNull(loaded);
+            Assert.AreEqual(12, loaded.level);
+            Assert.AreEqual(4321, loaded.score);
+            Assert.AreEqual(0.6f, loaded.health, 0.0001f);
+            Assert.AreEqual((int)UpgradeCardData.UpgradeType.Damage, loaded.cardTypes[0]);
+
+            RunSave.Clear();
+            RunSave.Reload();
+            Assert.IsFalse(RunSave.Has);
+
+            // Bozuk kayıt sessizce yok sayılır
+            PlayerPrefs.SetString(GameKeys.RunSave, "{bozuk");
+            RunSave.Reload();
+            Assert.IsFalse(RunSave.Has);
+        }
+        finally
+        {
+            runSandbox.Restore();
+            RunSave.Reload();
+        }
+    }
 }

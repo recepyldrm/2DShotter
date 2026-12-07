@@ -30,7 +30,29 @@ public class MainMenuLayout : MonoBehaviour
 
         BuildTitle(titleObject, parent);
 
-        RectTransform play = StyleButton("PlayButton", new Vector2(0f, 10f), new Vector2(560f, 140f), true, "OYNA", 72f);
+        // Yarıda kalan oyun varsa: büyük DEVAM ET, altında küçük YENİ OYUN
+        RunSave.Data save = RunSave.Load();
+        RectTransform play;
+
+        if (save != null)
+        {
+            play = CreateContinueButton(parent, save);
+            RectTransform newGame = StyleButton("PlayButton", new Vector2(0f, -56f), new Vector2(560f, 64f), false, "YENİ OYUN", 38f);
+
+            // Yeni oyun kaydı siler: önce sor (sahnedeki OYNA bağlantısı yerine)
+            Button newGameButton = newGame != null ? newGame.GetComponent<Button>() : null;
+
+            if (newGameButton != null)
+            {
+                newGameButton.onClick = new Button.ButtonClickedEvent();
+                newGameButton.onClick.AddListener(() => ConfirmNewGame(save));
+            }
+        }
+        else
+        {
+            play = StyleButton("PlayButton", new Vector2(0f, 10f), new Vector2(560f, 140f), true, "OYNA", 72f);
+        }
+
         StyleButton("SettingsButton", new Vector2(-145f, -150f), new Vector2(270f, 90f), false, "AYARLAR", 40f);
         StyleButton("ExitButton", new Vector2(145f, -150f), new Vector2(270f, 90f), false, "ÇIKIŞ", 40f);
 
@@ -142,6 +164,89 @@ public class MainMenuLayout : MonoBehaviour
             UIMotion.AddPressFeedback(button);
 
         return rect;
+    }
+
+    // Kayıtlı oyunu sürdüren buton: seviye ve kart sayısı altında
+    RectTransform CreateContinueButton(RectTransform parent, RunSave.Data save)
+    {
+        int cards = 0;
+        System.Collections.Generic.HashSet<int> seen = new System.Collections.Generic.HashSet<int>();
+
+        foreach (int type in save.cardTypes)
+        {
+            if (seen.Add(type) && !WeaponEvolutions.IsEvolution((UpgradeCardData.UpgradeType)type))
+                cards++;
+        }
+
+        string label = Loc.Pick("DEVAM ET", "CONTINUE") + "\n<size=45%>" +
+                       Loc.T("SV. ") + save.level + "  ·  " + cards + Loc.Pick(" KART", " CARDS") +
+                       "  ·  " + save.score + Loc.Pick(" SKOR", " SCORE") + "</size>";
+
+        Button button = UIBuilder.CreateButton(theme, parent, "ContinueButton", label, true, out TextMeshProUGUI text);
+        text.fontSizeMax = 58f;
+        text.lineSpacing = -10f;
+
+        RectTransform rect = (RectTransform)button.transform;
+        UIBuilder.Center(rect, new Vector2(0f, 45f), new Vector2(560f, 110f));
+        button.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            RunSave.Continue();
+        });
+
+        return rect;
+    }
+
+    private GameObject confirmRoot;
+
+    // "Kayıtlı oyun silinecek" onayı
+    void ConfirmNewGame(RunSave.Data save)
+    {
+        UIBuilder.PlayClick();
+
+        if (confirmRoot != null)
+            return;
+
+        Transform canvas = UIBuilder.CreateCanvas(transform, "NewGameConfirmCanvas", 500);
+        confirmRoot = canvas.gameObject;
+
+        RectTransform dim = UIBuilder.CreateDim(canvas, "Dim", 0.8f);
+        RectTransform window = UIBuilder.CreateWindow(theme, dim, new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.7f));
+        UIBuilder.CreateWindowTitle(theme, window, Loc.Pick("YENİ OYUN", "NEW GAME"));
+
+        TextMeshProUGUI body = UIBuilder.CreateText(
+            theme,
+            window,
+            Loc.Pick("Yarıda kalan oyunun silinecek", "Your unfinished run will be deleted") +
+            "\n" + UIBuilder.ColorTag(theme.mainRedHover, Loc.T("SV. ") + save.level + "  ·  " + save.score + Loc.Pick(" SKOR", " SCORE")) +
+            "\n" + Loc.Pick("Emin misin?", "Are you sure?"),
+            36f,
+            TextAlignmentOptions.Center,
+            theme.mainWhite
+        );
+        body.rectTransform.anchorMin = new Vector2(0.06f, 0f);
+        body.rectTransform.anchorMax = new Vector2(0.94f, 1f);
+        body.rectTransform.offsetMin = new Vector2(0f, 140f);
+        body.rectTransform.offsetMax = new Vector2(0f, -150f);
+
+        Button cancel = UIBuilder.CreateButton(theme, window, "Cancel", Loc.Pick("VAZGEÇ", "CANCEL"), false, out _);
+        UIBuilder.Place((RectTransform)cancel.transform, new Vector2(0.5f, 0f), new Vector2(-170f, 35f), new Vector2(300f, 85f));
+        cancel.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            Destroy(confirmRoot);
+            confirmRoot = null;
+        });
+
+        Button confirm = UIBuilder.CreateButton(theme, window, "Confirm", Loc.Pick("YENİ OYUN", "NEW GAME"), true, out _);
+        UIBuilder.Place((RectTransform)confirm.transform, new Vector2(0.5f, 0f), new Vector2(170f, 35f), new Vector2(300f, 85f));
+        confirm.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            RunSave.Clear();
+            TimeScaleController.ResetAll();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(GameKeys.FirstLevelScene);
+        });
     }
 
     // OYNA'nın arkasında yavaşça yanıp sönen kırmızı hale

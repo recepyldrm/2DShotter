@@ -184,4 +184,33 @@ public static class RuntimeSprites
         // pixelsPerUnit = size: sprite 1x1 dünya birimi
         return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
+
+    // Satırlarla çizilmiş küçük piksel sprite (üst satır en üstte).
+    // palette: karakter -> renk ('.' ve boşluk saydam).
+    public static Sprite FromRows(string name, string[] rows, System.Func<char, Color32> palette, float pixelsPerUnit, Vector2 pivot)
+    {
+        int width = rows[0].Length;
+        int height = rows.Length;
+        Color32[] pixels = new Color32[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                char c = x < rows[y].Length ? rows[y][x] : '.';
+                pixels[(height - 1 - y) * width + x] = c == '.' || c == ' ' ? new Color32(0, 0, 0, 0) : palette(c);
+            }
+        }
+
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            name = name
+        };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+
+        return Sprite.Create(texture, new Rect(0, 0, width, height), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+    }
 }

@@ -99,6 +99,8 @@ public class GameManager : MonoBehaviour
         highScore = PlayerPrefs.GetInt(GameKeys.HighScore, 0);
         UpdateUI();
 
+        bool resuming = RunSave.ResumePending && RunSave.Eligible;
+
         RunStats.Reset();
         Pickups.ResetRun();
         ScreenFX.Create();
@@ -109,6 +111,12 @@ public class GameManager : MonoBehaviour
         GameAnalytics.RunStarted(
             WeaponCatalog.Selected.id + "|" + Difficulty.Current +
             (GameModes.IsActive ? "|" + GameModes.Current : string.Empty));
+
+        // Kaldığın yerden devam ya da yeni klasik oyun (eski kayıt silinir)
+        if (resuming)
+            StartCoroutine(RunSave.Apply(this));
+        else if (RunSave.Eligible)
+            RunSave.Clear();
 
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
@@ -130,6 +138,10 @@ public class GameManager : MonoBehaviour
 
         // Kalıcı geliştirmeler uygulandı; oyuncuya göster.
         ActiveBonusBanner.ShowIfAny();
+
+        // Kaldığın yerden devam: kartlar zaten kayıtta, başlangıç kartı verilmez
+        if (resuming)
+            return;
 
         // HIZLI BAŞLANGIÇ: oyunun başında ücretsiz kart seçimi
         if (PermanentUpgrades.StartCards > 0)
@@ -319,6 +331,7 @@ public class GameManager : MonoBehaviour
         {
             SaveHighScore();
             CommitRunProgress(false);
+            SaveRunForLater();
         }
     }
 
@@ -329,6 +342,7 @@ public class GameManager : MonoBehaviour
 
         SaveHighScore();
         CommitRunProgress(true);
+        SaveRunForLater();
         SendRunEnded();
     }
 
@@ -343,6 +357,7 @@ public class GameManager : MonoBehaviour
 
         SaveHighScore();
         CommitRunProgress(true);
+        SaveRunForLater();
         SendRunEnded();
     }
 
@@ -484,6 +499,10 @@ public class GameManager : MonoBehaviour
             return;
 
         isGameOver = true;
+
+        // Ölünce devam kaydı silinir
+        if (RunSave.Eligible)
+            RunSave.Clear();
 
         CheckHighScore();
         SaveHighScore();
@@ -658,5 +677,70 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene(
             SceneManager.GetActiveScene().buildIndex
         );
+    }
+
+    // ==================================
+    // KALDIĞIN YERDEN DEVAM
+    // ==================================
+
+    // Klasik oyun yarıda bırakılınca (menü, kapanış, arka plan) kaydedilir
+    void SaveRunForLater()
+    {
+        if (!RunSave.Eligible || isGameOver)
+            return;
+
+        // Sahne kapanırken diğer bileşenler bizden önce yok edilmiş olabilir: Unity'nin
+        // "yok edildi = null" karşılaştırması yerine referansın kendisine bakılır
+        // (C# nesnesi ve alanları yerinde durur).
+        LevelSystem levels = LevelSystem.Instance;
+        bool hasLevels = (object)levels != null;
+        int level = hasLevels ? levels.currentLevel : 1;
+
+        // Hiç oynanmamış oyun kaydedilmez
+        if (killsThisRun == 0 && level <= 1)
+            return;
+
+        PlayerHealth player = PlayerHealth.Current;
+        bool hasPlayer = (object)player != null;
+
+        if (hasPlayer && player.IsDead)
+            return;
+
+        RunSave.Data data = new RunSave.Data
+        {
+            weapon = WeaponCatalog.Selected.id,
+            pilot = Pilots.Selected.id,
+            difficulty = (int)Difficulty.Current,
+            level = level,
+            xp = hasLevels ? levels.currentXP : 0,
+            gold = gold,
+            score = score,
+            kills = killsThisRun,
+            bossKills = bossKillsThisRun,
+            goldEarned = goldEarnedThisRun,
+            reviveUsed = reviveUsed,
+            health = hasPlayer ? player.HealthFraction : 1f
+        };
+
+        if ((object)LevelUpCardManager.Instance != null)
+            LevelUpCardManager.Instance.CaptureCards(data);
+
+        RunSave.Save(data);
+    }
+
+    // RunSave.Apply çağırır: oyun içi değerler. Kayıttaki altın ve öldürmeler
+    // kalıcı hesaba zaten eklendi; tekrar eklenmesin diye "işlendi" sayılır.
+    public void RestoreRun(RunSave.Data data)
+    {
+        gold = data.gold;
+        score = data.score;
+        killsThisRun = killsCommitted = data.kills;
+        bossKillsThisRun = bossKillsCommitted = data.bossKills;
+        goldEarnedThisRun = goldDepositedThisRun = data.goldEarned;
+        reviveUsed = data.reviveUsed;
+        runCounted = true;
+        accountXpGranted = AccountLevel.RunXp(data.kills, data.level, data.bossKills);
+
+        UpdateUI();
     }
 }
