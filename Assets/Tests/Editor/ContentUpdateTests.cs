@@ -1426,4 +1426,42 @@ public class ContentUpdateTests
         Assert.AreEqual(80, PermanentUpgrades.StartGoldAmount);
         Assert.AreEqual(0.3f, PermanentUpgrades.BonusBossDamage, 0.001f);
     }
+
+    // ---------- Boss fazları ve ek mermi ----------
+
+    [Test]
+    public void BossPhases_TriggerAtThresholdsAndSpeedUp()
+    {
+        Assert.AreEqual(0, BossWaveManager.PhaseFor(1f));
+        Assert.AreEqual(0, BossWaveManager.PhaseFor(0.7f));
+        Assert.AreEqual(1, BossWaveManager.PhaseFor(0.66f));
+        Assert.AreEqual(1, BossWaveManager.PhaseFor(0.4f));
+        Assert.AreEqual(2, BossWaveManager.PhaseFor(0.33f));
+        Assert.AreEqual(2, BossWaveManager.PhaseFor(0f));
+
+        Assert.AreEqual(1f, BossWaveManager.PhaseIntervalMultiplier(0));
+        Assert.Less(BossWaveManager.PhaseIntervalMultiplier(1), 1f);
+        Assert.Less(BossWaveManager.PhaseIntervalMultiplier(2), BossWaveManager.PhaseIntervalMultiplier(1));
+        Assert.Greater(BossWaveManager.PhaseIntervalMultiplier(2), 0.4f, "Son öfke saldırıları ikiye katlamamalı");
+    }
+
+    [Test]
+    public void ExtraBullet_AddsThirtyFivePercentPerBullet()
+    {
+        GameObject go = new GameObject("StatsTest");
+        try
+        {
+            PlayerStats stats = go.AddComponent<PlayerStats>();
+            Assert.AreEqual(1f, stats.ShotDamageMultiplier);
+
+            for (int i = 0; i < 5; i++)
+                stats.AddExtraBullet(1);
+
+            Assert.AreEqual(2.75f, stats.ShotDamageMultiplier, 0.001f, "5 ek mermi = 2,75 kat hasar");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
 }

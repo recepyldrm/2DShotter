@@ -34,7 +34,7 @@ public class Bullet : MonoBehaviour
     // ==================================
 
     // WeaponController her atışta ayarlar: 1 + ek mermi sayısı.
-    private int shotMultiplier = 1;
+    private float shotMultiplier = 1f;
 
     // ==================================
     // SİLAH
@@ -62,9 +62,9 @@ public class Bullet : MonoBehaviour
         }
     }
 
-    public void Configure(int multiplier, WeaponCatalog.Weapon weapon, float levelDamageBonus = 1f, Color? tintOverride = null)
+    public void Configure(float multiplier, WeaponCatalog.Weapon weapon, float levelDamageBonus = 1f, Color? tintOverride = null)
     {
-        shotMultiplier = Mathf.Max(1, multiplier);
+        shotMultiplier = Mathf.Max(1f, multiplier);
 
         if (weapon == null)
             return;
@@ -115,7 +115,7 @@ public class Bullet : MonoBehaviour
         remainingRicochets = PlayerStats.Instance != null ? PlayerStats.Instance.ricochets : 0;
 
         // Havuzdan gelen mermide önceki atışın değerleri kalmasın.
-        shotMultiplier = 1;
+        shotMultiplier = 1f;
         weaponDamageMultiplier = 1f;
         weaponSpeedMultiplier = 1f;
         weaponExplosionRadius = 0f;

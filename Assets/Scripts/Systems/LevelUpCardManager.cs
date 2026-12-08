@@ -1485,8 +1485,10 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.ExtraBullet:
                 return L(
-                    "Mermi hasarını %100 artırır (toplam " + (stats.extraBullets + 2) + " kat hasar).",
-                    "Increases bullet damage by 100% (total " + (stats.extraBullets + 2) + "x damage)."
+                    "Mermi hasarını %" + Mathf.RoundToInt(PlayerStats.ExtraBulletDamage * 100f) + " artırır (toplam " +
+                        Number(1f + PlayerStats.ExtraBulletDamage * (stats.extraBullets + 1)) + " kat hasar).",
+                    "Increases bullet damage by " + Mathf.RoundToInt(PlayerStats.ExtraBulletDamage * 100f) + "% (total " +
+                        Number(1f + PlayerStats.ExtraBulletDamage * (stats.extraBullets + 1)) + "x damage)."
                 );
 
             case UpgradeCardData.UpgradeType.ExplosiveBullet:

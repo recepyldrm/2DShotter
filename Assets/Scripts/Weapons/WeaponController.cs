@@ -96,13 +96,8 @@ public class WeaponController : MonoBehaviour
         }
 
         // Multi Shot ekranda ek mermi çıkarmaz; tek merminin hasarını
-        // ek mermi sayısı kadar katlar (her ek mermi = +%100 hasar).
-        int shotMultiplier = 1;
-
-        if (PlayerStats.Instance != null)
-        {
-            shotMultiplier += PlayerStats.Instance.extraBullets;
-        }
+        // ek mermi sayısıyla artırır (her ek mermi = +%35 hasar, PlayerStats.ExtraBulletDamage).
+        float shotMultiplier = PlayerStats.Instance != null ? PlayerStats.Instance.ShotDamageMultiplier : 1f;
 
         // Pompalı gibi silahlar tek atışta yelpaze şeklinde birden çok mermi atar.
         int pellets = Mathf.Max(1, weapon.pellets);
@@ -142,7 +137,7 @@ public class WeaponController : MonoBehaviour
         }
     }
 
-    void SpawnBullet(Vector3 spawnPosition, Quaternion rotation, int shotMultiplier)
+    void SpawnBullet(Vector3 spawnPosition, Quaternion rotation, float shotMultiplier)
     {
         GameObject bullet = null;
 

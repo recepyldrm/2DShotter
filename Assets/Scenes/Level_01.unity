@@ -1533,7 +1533,7 @@ MonoBehaviour:
   explosionRadius: 1.5
   explosionDamageMultiplier: 0.5
   explosionRadiusPerLevel: 0.25
-  explosionDamagePerLevel: 0.1
+  explosionDamagePerLevel: 0.05
   freezeBullets: 0
   freezeLevel: 0
   freezeSlowAmount: 0.2

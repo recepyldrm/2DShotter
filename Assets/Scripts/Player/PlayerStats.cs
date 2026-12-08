@@ -75,7 +75,7 @@ public class PlayerStats : MonoBehaviour
 
     public float explosionRadiusPerLevel = 0.25f;
 
-    public float explosionDamagePerLevel = 0.10f;
+    public float explosionDamagePerLevel = 0.05f;
 
     // ==================================
     // FREEZE BULLET
@@ -1739,6 +1739,10 @@ public class PlayerStats : MonoBehaviour
     // ==================================
     // EXTRA BULLET / MULTI SHOT
     // ==================================
+
+    // Her ek mermi tek merminin hasarına bu kadar ekler (5 seviyede 2,75 kat)
+    public const float ExtraBulletDamage = 0.35f;
+    public float ShotDamageMultiplier => 1f + ExtraBulletDamage * Mathf.Max(0, extraBullets);
 
     public void AddExtraBullet(int amount = 1)
     {

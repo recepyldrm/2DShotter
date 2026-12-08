@@ -12,7 +12,8 @@ using UnityEngine;
 //
 // Üç ölçü:
 //   1. Otomatik yetenekler: en üst seviyedeki DPS (Measure / Report).
-//   2. Silah güçleri: mermi DPS'ini en üst seviyede yüzde kaç artırdığı (MeasureWeapon).
+//   2. Silah güçleri: mermi DPS'ini en üst seviyede yüzde kaç artırdığı (MeasureWeapon;
+//      kalabalık ve tek hedef ortalaması).
 //   3. Evrim ve sinerjiler: ön koşul kartları en üst seviyedeyken toplam DPS'e
 //      eklediği pay (MeasureEvolution / MeasureSynergy). Etkisi modelde olmayanlar
 //      (can, altın, kalkan, boss...) 0 çıkar ve "destek" sayılır.
@@ -262,7 +263,8 @@ public static class CardBalance
     public static float BulletDps(PlayerStats s, bool single)
     {
         float shotsPerSecond = s.fireRateMultiplier / FireInterval * (1f + s.doubleTapChance);
-        float bullets = 1f + s.extraBullets;
+        // Ek mermiler ayrı mermi değil: tek merminin hasarını artırır (yanmayı değil)
+        float bullets = s.ShotDamageMultiplier;
 
         bool alwaysCrit = s.absoluteZero && s.freezeBullets;
         float critChance = alwaysCrit ? 1f : Mathf.Clamp01(s.criticalChance);
@@ -293,8 +295,9 @@ public static class CardBalance
 
         targets += extra;
 
-        float explosion = s.explosiveBullets
-            ? s.explosionDamageMultiplier * (single ? 1f : AreaHits(s.explosionRadius))
+        // Patlama ana hedefe vurmaz (o zaten mermi hasarını aldı), yalnız çevresine
+        float explosion = s.explosiveBullets && !single
+            ? s.explosionDamageMultiplier * (AreaHits(s.explosionRadius) - 1f)
             : 0f;
 
         float bulletDps = shotsPerSecond * bullets * hit * (targets + explosion);
@@ -303,8 +306,8 @@ public static class CardBalance
         float burnDps = 0f;
         if (s.burnBullets)
         {
-            float burning = single ? 1f : Mathf.Min(Crowd, bullets * (1f + PierceHits(s.piercing)) +
-                                                     (s.napalm && s.explosiveBullets ? AreaHits(s.explosionRadius) : 0f));
+            float burning = single ? 1f : Mathf.Min(Crowd, (1f + PierceHits(s.piercing)) +
+                                                     (s.napalm && s.explosiveBullets ? AreaHits(s.explosionRadius) - 1f : 0f));
             burnDps = s.burnDamage / Mathf.Max(0.1f, s.burnTickRate) * burning;
         }
 
@@ -338,16 +341,20 @@ public static class CardBalance
     }
 
     // Silah gücü en üst seviyede mermi DPS'ini ne kadar artırır
+    // Kalabalık ve tek hedef (boss) eşit ağırlıkta: yalnız kalabalığa bakılırsa
+    // alan kartları (patlama, delme, zincir) olduğundan güçlü görünür.
+    public static float MixedBulletDps(PlayerStats s) => 0.5f * (BulletDps(s, false) + BulletDps(s, true));
+
     public static Gain MeasureWeapon(UpgradeCardData.UpgradeType type)
     {
         return WithStats(stats =>
         {
-            float before = BulletDps(stats, false);
+            float before = MixedBulletDps(stats);
 
             for (int i = 0; i < MaxLevel(type); i++)
                 Upgrade(stats, type);
 
-            return new Gain { name = type.ToString(), before = before, after = BulletDps(stats, false) };
+            return new Gain { name = type.ToString(), before = before, after = MixedBulletDps(stats) };
         });
     }
 

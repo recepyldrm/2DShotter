@@ -24,6 +24,27 @@ public class BossWaveManager : MonoBehaviour
 
     // Yetenekler
     private const float AbilityInterval = 8f;
+
+    // Fazlar: canı bu oranların altına inince boss öfkelenir, daha sık saldırır.
+    public static readonly float[] PhaseThresholds = { 0.66f, 0.33f };
+    private static readonly float[] PhaseIntervalMultipliers = { 1f, 0.8f, 0.6f };
+
+    // Can oranına göre faz (0 = başlangıç, 1 = öfkeli, 2 = son öfke)
+    public static int PhaseFor(float healthFraction)
+    {
+        int phase = 0;
+
+        foreach (float threshold in PhaseThresholds)
+        {
+            if (healthFraction <= threshold)
+                phase++;
+        }
+
+        return phase;
+    }
+
+    public static float PhaseIntervalMultiplier(int phase) =>
+        PhaseIntervalMultipliers[Mathf.Clamp(phase, 0, PhaseIntervalMultipliers.Length - 1)];
     private const float ChargeSpeedMultiplier = 2.5f;
     private const float ChargeDuration = 0.6f;
     private const float TelegraphDuration = 0.8f;
@@ -163,6 +184,8 @@ public class BossWaveManager : MonoBehaviour
     private EnemyMovement bossMovement;
     private Vector3 bossBaseScale;
     private int bossCount;
+    private int bossPhase;
+    private readonly List<Image> phaseMarks = new List<Image>();
     private int classicBossCount;   // sırayla gelen türün sırası
     private float bossSpawnTime;
     private int pendingBosses;
@@ -290,6 +313,36 @@ public class BossWaveManager : MonoBehaviour
 
         barFill.anchorMax = new Vector2((float)current / max, 1f);
         barHealth.text = current + " / " + max;
+
+        int phase = PhaseFor((float)current / max);
+
+        if (phase > bossPhase && current > 0)
+            EnterPhase(phase);
+    }
+
+    private static readonly Color PhaseMarkColor = new Color(1f, 1f, 1f, 0.85f);
+    private static readonly Color PhaseMarkPassed = new Color(1f, 1f, 1f, 0.2f);
+
+    // Öfkelenme: yazı, kırmızı parlama, sarsıntı; boss biraz büyür
+    void EnterPhase(int phase)
+    {
+        bossPhase = phase;
+
+        for (int i = 0; i < phaseMarks.Count; i++)
+            phaseMarks[i].color = i < phase ? PhaseMarkPassed : PhaseMarkColor;
+
+        bool last = phase >= PhaseThresholds.Length;
+        ShowBanner(last ? Loc.Pick("SON ÖFKE!", "FINAL RAGE!") : Loc.Pick("ÖFKELENDİ!", "ENRAGED!"), 1.6f);
+
+        Color color = ArchetypeColors[(int)archetype];
+        ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.8f, Color.white, Color.Lerp(color, Color.red, 0.5f));
+        ScreenFX.Flash(new Color(1f, 0.25f, 0.15f), last ? 0.22f : 0.15f);
+        PlaySound(audio => audio.PlayBossWarning());
+        Shake(0.25f, 0.35f);
+        Haptics.Medium();
+
+        bossBaseScale *= 1.06f;
+        boss.transform.localScale = bossBaseScale;
     }
 
     // ==================================
@@ -391,6 +444,9 @@ public class BossWaveManager : MonoBehaviour
 
         boss.OnDied += OnBossDied;
         bossSpawnTime = Time.time;
+        bossPhase = 0;
+        foreach (Image mark in phaseMarks)
+            mark.color = PhaseMarkColor;
 
         // Boss tipi sırayla değişir: hücumcu, topçu, muhafız, yıkıcı...
         // Bölümün ilk boss'u o bölüme özel; Fırtına Kıyısı'nda hep Fırtına Çağıran
@@ -483,6 +539,7 @@ public class BossWaveManager : MonoBehaviour
         {
             // Topçu daha sık ateş eder; diğerleri normal aralıkla.
             float interval = archetype == Archetype.Artillery ? AbilityInterval * 0.6f : AbilityInterval;
+            interval *= PhaseIntervalMultiplier(bossPhase);
             yield return new WaitForSeconds(interval);
 
             if (boss == null)
@@ -1628,6 +1685,22 @@ public class BossWaveManager : MonoBehaviour
         progress.pivot = new Vector2(0.5f, 0f);
         progress.offsetMin = new Vector2(0f, 6f);
         progress.offsetMax = new Vector2(0f, 34f);
+
+        // Faz çizgileri (%66, %33)
+        foreach (float threshold in PhaseThresholds)
+        {
+            RectTransform mark = UIBuilder.CreateRect("PhaseMark", progress);
+            mark.anchorMin = new Vector2(threshold, 0f);
+            mark.anchorMax = new Vector2(threshold, 1f);
+            mark.pivot = new Vector2(0.5f, 0.5f);
+            mark.sizeDelta = new Vector2(5f, 10f);
+            mark.anchoredPosition = Vector2.zero;
+
+            Image image = mark.gameObject.AddComponent<Image>();
+            image.color = PhaseMarkColor;
+            image.raycastTarget = false;
+            phaseMarks.Add(image);
+        }
 
         barHealth = UIBuilder.CreateText(theme, progress, string.Empty, 22f, TextAlignmentOptions.Center, theme.mainWhite);
         UIBuilder.Stretch(barHealth.rectTransform);
