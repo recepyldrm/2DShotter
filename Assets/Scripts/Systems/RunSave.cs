@@ -19,6 +19,7 @@ public static class RunSave
         public string weapon;
         public string pilot;
         public int difficulty;
+        public int ascension;
         public int level;
         public int xp;
         public int gold;
@@ -29,6 +30,7 @@ public static class RunSave
         public bool reviveUsed;
         public float health = 1f;
         public int pendingCards;
+        public int shopBoosts;
         public int swapsDone;
         public float seconds;   // oyunun o ana kadarki süresi (devam edince buradan sürer)
         public List<int> cardTypes = new List<int>();
@@ -123,6 +125,7 @@ public static class RunSave
             Pilots.Select(pilot);
 
         Difficulty.Current = (Difficulty.Level)Mathf.Clamp(data.difficulty, 0, 2);
+        AscensionLevels.Selected = data.ascension;
 
         ResumePending = true;
         TimeScaleController.ResetAll();
@@ -159,6 +162,12 @@ public static class RunSave
             LevelUpCardManager.Instance.RestoreCards(data.cardTypes, data.cardRarities, data.swapsDone);
 
         game.RestoreRun(data);
+
+        if (PlayerStats.Instance != null)
+        {
+            for (int i = 0; i < data.shopBoosts; i++)
+                PlayerStats.Instance.AddShopBoost();
+        }
 
         if (PlayerHealth.Current != null)
             PlayerHealth.Current.SetHealthFraction(data.health);

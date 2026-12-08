@@ -342,6 +342,11 @@ public class GameManager : MonoBehaviour
     public void RegisterBossKill()
     {
         bossKillsThisRun++;
+
+        // Klasik oyunda yeterli boss yenilince sonraki zorluk kademesi açılır
+        int unlocked = AscensionLevels.NotifyBossKilled(bossKillsThisRun);
+        if (unlocked > 0)
+            BossWaveManager.Announce(Loc.Pick("KADEME " + unlocked + " AÇILDI!", "ASCENSION " + unlocked + " UNLOCKED!"), 3f, 2.6f);
     }
 
     void OnApplicationPause(bool paused)
@@ -734,6 +739,7 @@ public class GameManager : MonoBehaviour
             weapon = WeaponCatalog.Selected.id,
             pilot = Pilots.Selected.id,
             difficulty = (int)Difficulty.Current,
+            ascension = AscensionLevels.Selected,
             level = level,
             xp = hasLevels ? levels.currentXP : 0,
             gold = gold,
@@ -748,6 +754,9 @@ public class GameManager : MonoBehaviour
 
         if ((object)LevelUpCardManager.Instance != null)
             LevelUpCardManager.Instance.CaptureCards(data);
+
+        if (PlayerStats.Instance != null)
+            data.shopBoosts = PlayerStats.Instance.shopBoosts;
 
         RunSave.Save(data);
     }

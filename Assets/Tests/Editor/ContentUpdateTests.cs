@@ -1401,6 +1401,10 @@ public class ContentUpdateTests
             Assert.Greater(RunShopUI.CardPrice(order[i], 10, 1f), RunShopUI.CardPrice(order[i - 1], 10, 1f));
 
         Assert.Greater(RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 30, 1f), RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 5, 1f));
+
+        // Bileşik artış: 10. seviyede sıradan kart ~92, 20. seviyede ~181 altın
+        Assert.AreEqual(92, RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 10, 1f), 1);
+        Assert.AreEqual(181, RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 20, 1f), 1);
         Assert.Greater(RunShopUI.RerollPrice(1, 1f), RunShopUI.RerollPrice(0, 1f));
         Assert.Greater(RunShopUI.HealPrice(1, 1f), 0);
         Assert.Greater(RunShopUI.CurseRemovalPrice(1, 1f), 0);
@@ -1458,6 +1462,105 @@ public class ContentUpdateTests
                 stats.AddExtraBullet(1);
 
             Assert.AreEqual(2.75f, stats.ShotDamageMultiplier, 0.001f, "5 ek mermi = 2,75 kat hasar");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void EliteAffixes_CountGrowsWithLevelAndRollsAreDistinct()
+    {
+        Assert.AreEqual(0, EliteAffixes.AffixCountFor(EliteAffixes.FirstAffixLevel - 1));
+        Assert.AreEqual(1, EliteAffixes.AffixCountFor(EliteAffixes.FirstAffixLevel));
+        Assert.AreEqual(2, EliteAffixes.AffixCountFor(EliteAffixes.SecondAffixLevel));
+        Assert.AreEqual(1.6f, EliteAffixes.RewardMultiplier(2), 0.001f, "her ek ödülü %30 artırır");
+
+        for (int attempt = 0; attempt < 50; attempt++)
+        {
+            List<EliteAffixes.Affix> rolled = EliteAffixes.Roll(3);
+            Assert.AreEqual(3, rolled.Count);
+            Assert.AreEqual(3, new HashSet<EliteAffixes.Affix>(rolled).Count, "ekler tekrar etmez");
+        }
+
+        Assert.AreEqual(EliteAffixes.AffixTypeCount, EliteAffixes.Roll(99).Count, "en fazla ek türü kadar");
+
+        for (int i = 0; i < EliteAffixes.AffixTypeCount; i++)
+            Assert.IsFalse(string.IsNullOrEmpty(EliteAffixes.Name((EliteAffixes.Affix)i)));
+    }
+
+    [Test]
+    public void Ascension_UnlocksAfterBossesAndStacksModifiers()
+    {
+        AscensionLevels.Override = null;
+
+        Assert.AreEqual(0, AscensionLevels.Unlocked);
+        Assert.AreEqual(0, AscensionLevels.Current);
+        Assert.AreEqual(1f, AscensionLevels.EnemyHealthMultiplier);
+        Assert.AreEqual(1f, AscensionLevels.GoldMultiplier);
+
+        // Yeterli boss yenilmeden açılmaz
+        Assert.AreEqual(0, AscensionLevels.NotifyBossKilled(AscensionLevels.UnlockBossKills - 1));
+        Assert.AreEqual(1, AscensionLevels.NotifyBossKilled(AscensionLevels.UnlockBossKills));
+        Assert.AreEqual(1, AscensionLevels.Unlocked);
+
+        // Seçili kademe en yüksek açılmış olanın altındaysa yeni kademe açılmaz
+        Assert.AreEqual(0, AscensionLevels.NotifyBossKilled(10));
+
+        AscensionLevels.Selected = 5;
+        Assert.AreEqual(1, AscensionLevels.Selected, "açılmamış kademe seçilemez");
+        Assert.AreEqual(2, AscensionLevels.NotifyBossKilled(AscensionLevels.UnlockBossKills));
+
+        try
+        {
+            AscensionLevels.Override = 3;
+            Assert.AreEqual(1.2f, AscensionLevels.EnemyHealthMultiplier, 0.001f);
+            Assert.AreEqual(1.2f, AscensionLevels.EnemyDamageMultiplier, 0.001f);
+            Assert.AreEqual(1, AscensionLevels.ExtraEliteAffixes);
+            Assert.AreEqual(1f, AscensionLevels.ShopPriceMultiplier, "kademe 4 henüz yok");
+            Assert.AreEqual(1.45f, AscensionLevels.GoldMultiplier, 0.001f);
+
+            AscensionLevels.Override = AscensionLevels.Max;
+            Assert.AreEqual(1.25f, AscensionLevels.ShopPriceMultiplier, 0.001f);
+            Assert.AreEqual(1.3f, AscensionLevels.BossHealthMultiplier, 0.001f);
+            Assert.AreEqual(0.5f, AscensionLevels.HealingMultiplier, 0.001f);
+            Assert.AreEqual(1.2f, AscensionLevels.SpawnRateMultiplier, 0.001f);
+
+            for (int level = 1; level <= AscensionLevels.Max; level++)
+                Assert.AreNotEqual(AscensionLevels.ModifierText(0), AscensionLevels.ModifierText(level));
+        }
+        finally
+        {
+            AscensionLevels.Override = null;
+        }
+    }
+
+    [Test]
+    public void FirstBoss_IsEasierAndNewPlayersGetExtraHelp()
+    {
+        Assert.AreEqual(BossWaveManager.FirstBossEase, BossWaveManager.BossEase(1, true, 0f), 0.001f);
+        Assert.AreEqual(1f, BossWaveManager.BossEase(2, true, 0f), 0.001f, "ikinci boss normal");
+        Assert.AreEqual(1f, BossWaveManager.BossEase(1, false, 0f), 0.001f, "modlarda ilk boss da normal");
+        Assert.Less(BossWaveManager.BossEase(1, true, 1f), BossWaveManager.BossEase(1, true, 0f), "yeni oyuncuya ek destek");
+        Assert.Greater(BossWaveManager.BossEase(1, true, 1f), 0.4f, "boss çok kolaylaşmasın");
+    }
+
+    [Test]
+    public void ShopBoost_AddsDamageAndGetsPricier()
+    {
+        Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));
+        Assert.Greater(RunShopUI.BoostPrice(25, 0, 1f), RunShopUI.BoostPrice(10, 0, 1f));
+
+        GameObject go = new GameObject("BoostStats");
+        try
+        {
+            PlayerStats stats = go.AddComponent<PlayerStats>();
+            float before = stats.damageMultiplier;
+            stats.AddShopBoost();
+            stats.AddShopBoost();
+            Assert.AreEqual(2, stats.shopBoosts);
+            Assert.AreEqual(before + 2f * PlayerStats.ShopBoostDamage, stats.damageMultiplier, 0.001f);
         }
         finally
         {

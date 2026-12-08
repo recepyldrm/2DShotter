@@ -1542,10 +1542,10 @@ MonoBehaviour:
   freezeDurationPerLevel: 0.25
   burnBullets: 0
   burnLevel: 0
-  burnDamage: 5
+  burnDamage: 8
   burnDuration: 3
   burnTickRate: 1
-  burnDamagePerLevel: 3
+  burnDamagePerLevel: 8
   criticalChance: 0
   criticalDamageMultiplier: 2
   bonusMaxHealth: 0

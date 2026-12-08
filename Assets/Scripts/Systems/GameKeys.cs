@@ -53,6 +53,8 @@ public static class GameKeys
     public const string AdaptiveDifficulty = "AdaptiveDifficulty";
     public const string PlayerSkillStart = "PlayerSkillStart";
     public const string Difficulty = "Difficulty";
+    public const string Ascension = "Ascension";
+    public const string AscensionUnlocked = "AscensionUnlocked";
     public const string IntroSeenPrefix = "IntroSeen_";
     public const string WeaponLevelPrefix = "WeaponLevel_";
     public const string WeeklyQuestWeek = "WeeklyQuestWeek";

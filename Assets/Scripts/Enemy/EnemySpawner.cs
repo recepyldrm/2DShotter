@@ -105,8 +105,10 @@ public class EnemySpawner : MonoBehaviour
         return activeElite == null || activeElite.IsDead();
     }
 
-    // Test menüsü için de kullanılır.
-    public void SpawnElite()
+    // Test menüsü için de kullanılır. forcedAffixes >= 0 ise ek sayısı seviyeden bağımsız.
+    public void SpawnElite() => SpawnElite(-1);
+
+    public void SpawnElite(int forcedAffixes)
     {
         EnemySpawnData data = null;
 
@@ -142,8 +144,17 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        activeElite.ConfigureAsElite(Balance.eliteHealthMultiplier, Balance.eliteRewardMultiplier, EliteTint);
+        // İleri seviyelerde elit rastgele ekler kazanır; her ek ödülü artırır
+        int affixCount = forcedAffixes >= 0 ? forcedAffixes : EliteAffixes.AffixCountFor(GetCurrentLevel());
+        affixCount += AscensionLevels.ExtraEliteAffixes;
+        List<EliteAffixes.Affix> affixes = EliteAffixes.Roll(affixCount);
+
+        activeElite.ConfigureAsElite(
+            Balance.eliteHealthMultiplier,
+            Balance.eliteRewardMultiplier * EliteAffixes.RewardMultiplier(affixes.Count),
+            EliteTint);
         EliteAura.Attach(elite, EliteTint);
+        EliteAffixes.Attach(elite, affixes, data.poolKey);
 
         if (AudioManager.Instance != null)
         {
@@ -160,7 +171,20 @@ public class EnemySpawner : MonoBehaviour
             elite.transform
         );
 
-        GameLog.Log("ELİT SPAWN: " + elite.name);
+        if (affixes.Count > 0)
+        {
+            EnemyIntroUI.ShowOnce(
+                EliteAffixes.IntroIds[0],
+                Loc.Pick("ELİT EKLERİ", "ELITE AFFIXES"),
+                Loc.Pick(
+                    "İleri seviyelerde elitler özellik kazanır: HIZLI, KALKANLI, YENİLENEN, PATLAYAN (ölünce parça saçar), BÖLÜNEN. Her özellik ödülü artırır.",
+                    "Later on, elites gain affixes: SWIFT, SHIELDED, REGENERATING, VOLATILE (bursts on death), SPLITTING. Each affix raises the reward."),
+                EliteTint,
+                elite.transform
+            );
+        }
+
+        GameLog.Log("ELİT SPAWN: " + elite.name + " ekler: " + affixes.Count);
     }
 
     // ==================================
@@ -237,6 +261,9 @@ public class EnemySpawner : MonoBehaviour
 
         // Yeni oyuncu desteği: ilk oyunlarda daha seyrek
         finalInterval /= NewPlayerAssist.SpawnRateMultiplier;
+
+        // Zorluk kademesi 8: daha sık düşman
+        finalInterval /= AscensionLevels.SpawnRateMultiplier;
 
         // Boss sahadayken normal düşmanlar daha seyrek gelir.
         if (BossWaveManager.IsBossActive)

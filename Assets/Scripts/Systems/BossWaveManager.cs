@@ -20,6 +20,16 @@ public class BossWaveManager : MonoBehaviour
     private const float RewardGrowthPerBoss = 4f;
     private const float SpeedMultiplier = 0.6f;
     private const float BaseDamageMultiplier = 1.3f;
+
+    // Otomatik oyun simülasyonunda yükseltmesi olmayan oyuncu ilk boss'ta
+    // (seviye 5) çoğunlukla ölüyordu. Klasik oyunda ilk boss daha zayıf; yeni
+    // oyuncu desteği sürerken bütün bosslar ayrıca zayıflar (destek azaldıkça kaybolur).
+    public const float FirstBossEase = 0.75f;
+    public const float NewPlayerBossEase = 0.75f;
+
+    // Boss canı ve hasarı bu katla çarpılır
+    public static float BossEase(int bossNumber, bool classic, float assistStrength) =>
+        (classic && bossNumber == 1 ? FirstBossEase : 1f) * Mathf.Lerp(1f, NewPlayerBossEase, Mathf.Clamp01(assistStrength));
     private const float DamageGrowthPerBoss = 0.25f;
 
     // Yetenekler
@@ -428,8 +438,10 @@ public class BossWaveManager : MonoBehaviour
             return;
         }
 
+        float ease = BossEase(n, RunSave.Eligible, NewPlayerAssist.Strength);
+
         boss.ConfigureAsBoss(
-            BaseHealthMultiplier * (1f + HealthGrowthPerBoss * (n - 1)),
+            BaseHealthMultiplier * (1f + HealthGrowthPerBoss * (n - 1)) * ease,
             BaseRewardMultiplier + RewardGrowthPerBoss * n
         );
 
@@ -437,7 +449,7 @@ public class BossWaveManager : MonoBehaviour
         {
             bossMovement.ConfigureAsBoss(
                 SpeedMultiplier,
-                BaseDamageMultiplier + DamageGrowthPerBoss * (n - 1),
+                (BaseDamageMultiplier + DamageGrowthPerBoss * (n - 1)) * ease,
                 BossScale
             );
         }
@@ -1636,6 +1648,21 @@ public class BossWaveManager : MonoBehaviour
     // ==================================
     // ARAYÜZ
     // ==================================
+
+    // Başka sistemlerin duyurusu (örn. kademe açıldı); boss yenildi yazısından sonra çıksın diye gecikmeli
+    public static void Announce(string text, float duration, float delay = 0f)
+    {
+        if (instance != null)
+            instance.StartCoroutine(instance.AnnounceRoutine(text, duration, delay));
+    }
+
+    IEnumerator AnnounceRoutine(string text, float duration, float delay)
+    {
+        if (delay > 0f)
+            yield return new WaitForSecondsRealtime(delay);
+
+        ShowBanner(text, duration);
+    }
 
     void ShowBanner(string text, float duration)
     {

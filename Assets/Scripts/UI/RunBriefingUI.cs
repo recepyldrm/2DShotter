@@ -320,6 +320,9 @@ public class RunBriefingUI : MonoBehaviour
             .Append(Loc.Pick("Silah: ", "Weapon: ")).Append(Loc.T(WeaponCatalog.Selected.title))
             .Append("   ").Append(Loc.Pick("Zorluk: ", "Difficulty: ")).Append(Difficulty.Label(Difficulty.Current));
 
+        if (AscensionLevels.Current > 0)
+            text.Append("   ").Append(AscensionLevels.Label(AscensionLevels.Current));
+
         if (GameModes.IsActive)
             text.Append("   ").Append(Loc.Pick("Mod: ", "Mode: ")).Append(GameModes.Title(GameModes.Current));
 

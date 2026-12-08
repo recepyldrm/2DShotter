@@ -401,8 +401,9 @@ public class EnemyHealth : MonoBehaviour
                 UpgradeManager.Instance.EnemyHealthMultiplier;
         }
 
-        // Ana menüde seçilen zorluk
+        // Ana menüde seçilen zorluk ve zorluk kademesi
         globalHealthMultiplier *= Difficulty.EnemyHealthMultiplier;
+        globalHealthMultiplier *= AscensionLevels.EnemyHealthMultiplier;
 
         // Bölüm kuralı (örn. Buzul Sınır: dayanıklı düşmanlar)
         globalHealthMultiplier *= StageThemes.HealthMultiplier;
@@ -433,6 +434,7 @@ public class EnemyHealth : MonoBehaviour
                 typeHealthMultiplier *
                 globalHealthMultiplier *
                 bossHealthMultiplier *
+                (IsBoss ? AscensionLevels.BossHealthMultiplier : 1f) *
                 eliteHealthMultiplier *
                 VariantHealthMultiplier
             )
@@ -1348,6 +1350,9 @@ public class EnemyHealth : MonoBehaviour
             multiplier *= PlayerStats.Instance.runGoldMultiplier;
 
         multiplier *= SpecialRewardMultiplier * VariantRewardMultiplier;
+
+        // Zorluk kademesi karşılığı
+        multiplier *= AscensionLevels.GoldMultiplier;
 
         int finalAmount =
             Mathf.Max(

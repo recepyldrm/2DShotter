@@ -1807,14 +1807,14 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.LongShot:
             {
-                float bonus = Mathf.Min(PlayerStats.MaxLongShot, stats.longShotBonus + 0.15f * rarity);
+                float bonus = Mathf.Min(PlayerStats.MaxLongShot, stats.longShotBonus + PlayerStats.LongShotPerLevel * rarity);
                 return L(Number(PlayerStats.LongShotDistance) + " birimden uzaktaki düşmanlara " + Percent(bonus) + " fazla hasar.",
                          Percent(bonus) + " more damage to enemies farther than " + Number(PlayerStats.LongShotDistance) + " units.");
             }
 
             case UpgradeCardData.UpgradeType.PointBlank:
             {
-                float bonus = Mathf.Min(PlayerStats.MaxPointBlank, stats.pointBlankBonus + 0.2f * rarity);
+                float bonus = Mathf.Min(PlayerStats.MaxPointBlank, stats.pointBlankBonus + PlayerStats.PointBlankPerLevel * rarity);
                 return L(Number(PlayerStats.PointBlankDistance) + " birim yakınındaki düşmanlara " + Percent(bonus) + " fazla hasar.",
                          Percent(bonus) + " more damage to enemies within " + Number(PlayerStats.PointBlankDistance) + " units.");
             }

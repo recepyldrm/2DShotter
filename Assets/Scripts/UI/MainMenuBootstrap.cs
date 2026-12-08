@@ -32,6 +32,7 @@ public static class MainMenuBootstrap
         AddIfMissing<TutorialUI>(ref host);
         AddIfMissing<LeaderboardButton>(ref host);
         AddIfMissing<DifficultySelector>(ref host);
+        AddIfMissing<AscensionSelector>(ref host);
         AddIfMissing<DailyChallengeUI>(ref host);
         AddIfMissing<GameModesUI>(ref host);
         AddIfMissing<ProfileUI>(ref host);

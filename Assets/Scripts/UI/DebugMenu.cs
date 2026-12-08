@@ -223,6 +223,14 @@ public class DebugMenu : MonoBehaviour
             spawner.SpawnElite();
     }
 
+    void SpawnAffixedElite()
+    {
+        EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
+
+        if (spawner != null)
+            spawner.SpawnElite(2);
+    }
+
     // Her eşyadan bir tane (sandık dahil) oyuncunun önüne düşürür.
     void DropPickups()
     {
@@ -269,6 +277,7 @@ public class DebugMenu : MonoBehaviour
     {
         EnemyIntroUI.ResetAll(EnemyVariant.IntroIds);
         EnemyIntroUI.ResetAll(BossWaveManager.IntroIds);
+        EnemyIntroUI.ResetAll(EliteAffixes.IntroIds);
         GameHints.ResetAll();
     }
 
@@ -368,6 +377,7 @@ public class DebugMenu : MonoBehaviour
         AddButton(content, "SEVİYE ATLA", LevelUp, true, true);
         AddButton(content, "BOSS ÇAĞIR", SpawnBoss, true, true);
         AddButton(content, "ELİT ÇAĞIR", SpawnElite, false, true);
+        AddButton(content, "EKLİ ELİT ÇAĞIR", SpawnAffixedElite, false, true);
         AddButton(content, "OLAY BAŞLAT", StartRunEvent, false, true);
         AddButton(content, "BÖLÜM BOSS'U ÇAĞIR", SpawnStageBoss, false, true);
         AddButton(content, "DÜKKANI AÇ", OpenShop, false, true);

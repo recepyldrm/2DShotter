@@ -19,7 +19,14 @@ public class RunShopUI : MonoBehaviour
     public const int HealBasePrice = 40;
     public const int CurseRemovalBasePrice = 90;
     public const int RerollBasePrice = 15;
-    public const float PriceGrowthPerLevel = 0.03f;
+
+    // Alınabilecek kart kalmayınca: tekrar alınabilen hasar takviyesi, her alımda %25 pahalanır
+    public const int BoostBasePrice = 80;
+    public const float BoostPriceGrowth = 0.25f;
+    // Fiyatlar her seviyede %7 artar (bileşik). Otomatik oyun simülasyonunda
+    // oyuncunun cebindeki altın seviyeyle katlanarak büyüyor; doğrusal %3 artışla
+    // yeni oyuncu bile her dükkanda kartların hepsini alabiliyordu.
+    public const float PriceGrowthPerLevel = 0.07f;
 
     private static readonly Color GoldColor = new Color(1f, 0.8f, 0.25f);
     private static readonly Color Teal = new Color(0.4f, 1f, 0.85f);
@@ -36,7 +43,7 @@ public class RunShopUI : MonoBehaviour
     // FİYATLAR
     // ==================================
 
-    public static float PriceScale(int playerLevel) => 1f + PriceGrowthPerLevel * Mathf.Max(0, playerLevel - 1);
+    public static float PriceScale(int playerLevel) => Mathf.Pow(1f + PriceGrowthPerLevel, Mathf.Max(0, playerLevel - 1));
 
     public static int CardPrice(UpgradeCardData.Rarity rarity, int playerLevel, float discount)
     {
@@ -49,6 +56,9 @@ public class RunShopUI : MonoBehaviour
 
     public static int CurseRemovalPrice(int playerLevel, float discount) =>
         Mathf.Max(1, Mathf.RoundToInt(CurseRemovalBasePrice * PriceScale(playerLevel) * discount));
+
+    public static int BoostPrice(int playerLevel, int boostsBought, float discount) =>
+        Mathf.Max(1, Mathf.RoundToInt(BoostBasePrice * PriceScale(playerLevel) * (1f + BoostPriceGrowth * Mathf.Max(0, boostsBought)) * discount));
 
     // Her yenilemede pahalanır
     public static int RerollPrice(int rerollsDone, float discount) =>
@@ -136,6 +146,8 @@ public class RunShopUI : MonoBehaviour
     private GameObject root;
     private TextMeshProUGUI goldText;
     private TextMeshProUGUI emptyText;
+    private Button boostButton;
+    private TextMeshProUGUI boostText;
     private Button healButton;
     private TextMeshProUGUI healText;
     private Button curseButton;
@@ -146,7 +158,7 @@ public class RunShopUI : MonoBehaviour
     public int Visits => visits;
 
     static int PlayerLevel => LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 1;
-    static float Discount => PermanentUpgrades.ShopPriceMultiplier;
+    static float Discount => PermanentUpgrades.ShopPriceMultiplier * AscensionLevels.ShopPriceMultiplier;
     static int Gold => GameManager.Instance != null ? GameManager.Instance.gold : 0;
 
     void Awake()
@@ -250,6 +262,18 @@ public class RunShopUI : MonoBehaviour
         Refresh();
     }
 
+    static int BoostsBought => PlayerStats.Instance != null ? PlayerStats.Instance.shopBoosts : 0;
+
+    void BuyBoost()
+    {
+        if (PlayerStats.Instance == null || offers.Count > 0 || !Spend(BoostPrice(PlayerLevel, BoostsBought, Discount)))
+            return;
+
+        PlayerStats.Instance.AddShopBoost();
+        PlayPurchase();
+        Refresh();
+    }
+
     void Reroll()
     {
         if (!Spend(RerollPrice(rerolls, Discount)))
@@ -333,7 +357,20 @@ public class RunShopUI : MonoBehaviour
             }
         }
 
-        emptyText.gameObject.SetActive(offers.Count == 0);
+        // Kart kalmadıysa altın boşa gitmesin: hasar takviyesi
+        bool empty = offers.Count == 0;
+        emptyText.gameObject.SetActive(empty);
+        boostButton.gameObject.SetActive(empty);
+
+        if (empty)
+        {
+            int boostPrice = BoostPrice(PlayerLevel, BoostsBought, Discount);
+            int percent = Mathf.RoundToInt(PlayerStats.ShopBoostDamage * 100f);
+            SetButton(boostButton, boostText, gold >= boostPrice,
+                L("GÜÇ TAKVİYESİ", "POWER BOOST") + " <size=70%>(" + L("hasar +%", "damage +") + percent + L("", "%") + ")</size>\n<size=75%>" +
+                boostPrice + " " + L("ALTIN", "GOLD") +
+                (BoostsBought > 0 ? "  ·  " + L("alınan: ", "bought: ") + BoostsBought : string.Empty) + "</size>");
+        }
 
         // Can
         PlayerHealth health = PlayerHealth.Current;
@@ -400,7 +437,11 @@ public class RunShopUI : MonoBehaviour
         }
 
         emptyText = UIBuilder.CreateText(theme, row, L("Alınabilecek kart kalmadı.", "No cards left to buy."), 34f, TextAlignmentOptions.Center, theme.greyLight);
-        UIBuilder.Stretch(emptyText.rectTransform);
+        UIBuilder.Place(emptyText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(900f, 60f));
+
+        boostButton = UIBuilder.CreateButton(theme, row, "Boost", string.Empty, false, out boostText);
+        UIBuilder.Place((RectTransform)boostButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(560f, 120f));
+        boostButton.onClick.AddListener(BuyBoost);
 
         // Hizmetler
         RectTransform services = UIBuilder.CreateRect("Services", window);

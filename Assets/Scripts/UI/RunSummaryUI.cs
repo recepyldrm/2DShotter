@@ -128,6 +128,11 @@ public class RunSummaryUI : MonoBehaviour
         {
             titleText.text = Loc.Pick("OYUN ÖZETİ", "RUN SUMMARY");
             Line(text, Loc.Pick("Zorluk", "Difficulty"), Difficulty.Label(Difficulty.Current));
+
+            if (AscensionLevels.Current > 0)
+                Line(text, Loc.Pick("Kademe", "Ascension"), AscensionLevels.Current + "  <size=75%>" +
+                     Loc.Pick("altın +%", "gold +") + Mathf.RoundToInt(AscensionLevels.GoldBonusPerLevel * AscensionLevels.Current * 100f) +
+                     Loc.Pick("", "%") + "</size>");
         }
 
         text.Append('\n');

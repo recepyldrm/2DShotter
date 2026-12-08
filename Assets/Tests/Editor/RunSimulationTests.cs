@@ -17,10 +17,17 @@ using UnityEngine.TestTools;
 [Explicit("Uzun sürer: dakikalarca oyun oynar. Elle çalıştır.")]
 public class RunSimulationTests
 {
-    public const float GameSpeed = 6f;
+    // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS
+    public static float GameSpeed => EnvFloat("SIM_SPEED", 6f);
     public const float MaxRunSeconds = 25f * 60f;   // oyun içi süre sınırı
-    public const double MaxRealSeconds = 360;       // gerçek süre sınırı (oyun başına)
-    public const int RunsPerProfile = 2;
+    public static double MaxRealSeconds => EnvFloat("SIM_REAL_SECONDS", 360f);   // gerçek süre sınırı (oyun başına)
+    public static int RunsPerProfile => Mathf.Max(1, Mathf.RoundToInt(EnvFloat("SIM_RUNS", 2f)));
+
+    static float EnvFloat(string name, float fallback)
+    {
+        string value = System.Environment.GetEnvironmentVariable(name);
+        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ? parsed : fallback;
+    }
 
     private const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
 
@@ -71,6 +78,8 @@ public class RunSimulationTests
     private static readonly string[] Profiles = { "Yeni oyuncu", "Tüm yükseltmeler" };
 
     private const string StateKey = "RunSimulationTests.State";
+    private const string StartedKey = "RunSimulationTests.Started";
+    private static int TotalRuns => Profiles.Length * RunsPerProfile;
     private const string Missing = "\u0000__missing__";
 
     static State LoadState() => JsonUtility.FromJson<State>(SessionState.GetString(StateKey, "{}")) ?? new State();
@@ -140,48 +149,63 @@ public class RunSimulationTests
         type.GetMethod(method, Any).Invoke(target, args);
 
     [UnityTest]
+    [Timeout(3600000)]  // 4 oyun x en fazla 6 dk (varsayılan 3 dk yetmez)
     public IEnumerator Simulate_NewAndVeteranPlayers()
     {
         LogAssert.ignoreFailingMessages = true;
 
-        State start = new State { adaptiveWas = AdaptiveDifficulty.Enabled };
-        BackupPrefs(start);
-        SaveState(start);
-
-        // Diziler alan yeniden yüklenince korunmuyor: profil adları statik
-        for (int p = 0; p < Profiles.Length; p++)
+        // Oyun moduna her geçişte alan yeniden yüklenir: döngü sayaçları ve
+        // yerel değişkenler kaybolur. Sıradaki oyun, kaydedilen sonuç sayısından bulunur.
+        if (!SessionState.GetBool(StartedKey, false))
         {
-            for (int r = 0; r < RunsPerProfile; r++)
-            {
-                SetProfile(p == 1);
-
-                // EnterPlayMode testin kendi gövdesinde olmalı (iç içe çağrıda tanınmıyor)
-                EditorSceneManager.OpenScene("Assets/Scenes/" + GameKeys.FirstLevelScene + ".unity");
-                yield return new EnterPlayMode();
-                yield return Wait(1.0);
-
-                PlayerHealth.GodMode = false;
-                TimeScaleController.SetDebugSpeed(GameSpeed);
-
-                RunResult run = new RunResult { profile = Profiles[p] };
-                double realLimit = EditorApplication.timeSinceStartup + MaxRealSeconds;
-                bool shopWasOpen = false;
-
-                while (EditorApplication.timeSinceStartup < realLimit && !Step(run, ref shopWasOpen))
-                    yield return null;
-
-                Collect(run);
-                TimeScaleController.SetDebugSpeed(1f);
-
-                State state = LoadState();
-                state.results.Add(run);
-                SaveState(state);
-                Debug.Log("SIM_RUN " + Describe(run));
-
-                yield return new ExitPlayMode();
-            }
+            State start = new State { adaptiveWas = AdaptiveDifficulty.Enabled };
+            BackupPrefs(start);
+            SaveState(start);
+            SessionState.SetBool(StartedKey, true);
         }
 
+        while (LoadState().results.Count < TotalRuns)
+        {
+            int index = LoadState().results.Count;
+            int p = index / RunsPerProfile;
+            SetProfile(p == 1);
+
+            // EnterPlayMode testin kendi gövdesinde olmalı (iç içe çağrıda tanınmıyor)
+            EditorSceneManager.OpenScene("Assets/Scenes/" + GameKeys.FirstLevelScene + ".unity");
+            yield return new EnterPlayMode();
+            yield return Wait(1.0);
+
+            index = LoadState().results.Count;
+            PlayerHealth.GodMode = false;
+            TimeScaleController.SetDebugSpeed(GameSpeed);
+
+            RunResult run = new RunResult { profile = Profiles[index / RunsPerProfile] };
+            double realLimit = EditorApplication.timeSinceStartup + MaxRealSeconds;
+            bool shopWasOpen = false;
+            float nextTick = 0f;
+
+            while (EditorApplication.timeSinceStartup < realLimit && !Step(run, ref shopWasOpen))
+            {
+                if (GameManager.RunSeconds >= nextTick)
+                {
+                    nextTick += BossWaveManager.IsBossActive ? 2f : 20f;
+                    LogTick(run);
+                }
+                yield return null;
+            }
+
+            Collect(run);
+            TimeScaleController.SetDebugSpeed(1f);
+
+            State state = LoadState();
+            state.results.Add(run);
+            SaveState(state);
+            Debug.Log("SIM_RUN " + Describe(run));
+
+            yield return new ExitPlayMode();
+        }
+
+        SessionState.EraseBool(StartedKey);
         State final = LoadState();
         TimeScaleController.SetDebugSpeed(1f);
         AdaptiveDifficulty.Enabled = final.adaptiveWas;
@@ -194,7 +218,7 @@ public class RunSimulationTests
         System.IO.File.WriteAllText(ReportPath, report);
         Debug.Log("SIM_REPORT " + ReportPath + System.Environment.NewLine + report);
 
-        Assert.AreEqual(RunsPerProfile * 2, final.results.Count);
+        Assert.AreEqual(TotalRuns, final.results.Count);
     }
 
     static void SetProfile(bool maxed)
@@ -240,6 +264,28 @@ public class RunSimulationTests
         return false;
     }
 
+    static void LogTick(RunResult run)
+    {
+        PlayerHealth health = PlayerHealth.Current;
+        Debug.Log("SIM_TICK " + run.profile + " t=" + F(GameManager.RunSeconds) +
+                  " sv=" + (LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0) +
+                  " can=" + (health != null ? F(health.HealthFraction * 100f) : "-") +
+                  " dusman=" + EnemyHealth.ActiveCount +
+                  " hiz=" + F(Time.timeScale) +
+                  " boss=" + BossInfo());
+    }
+
+    static string BossInfo()
+    {
+        object manager = typeof(BossWaveManager).GetField("instance", Any).GetValue(null);
+        if (manager == null || !BossWaveManager.IsBossActive)
+            return "-";
+
+        EnemyHealth boss = (EnemyHealth)typeof(BossWaveManager).GetField("boss", Any).GetValue(manager);
+        object archetype = typeof(BossWaveManager).GetField("archetype", Any).GetValue(manager);
+        return archetype + "/" + (boss != null ? F(100f * boss.GetCurrentHealth() / Mathf.Max(1, boss.GetMaxHealth())) : "?");
+    }
+
     static void Collect(RunResult result)
     {
         if (GameManager.Instance == null)
@@ -260,7 +306,24 @@ public class RunSimulationTests
             typeof(EnemyIntroUI).GetField("waitingForClose", Any).SetValue(intro, false);
     }
 
-    // Kart ekranı: evrim varsa onu, yoksa ilk normal kartı (takas olmayan) seç
+    // Gerçek oyuncu gibi: önce evrim, sonra temel saldırı / can kartları, yoksa ilk kart
+    static readonly UpgradeCardData.UpgradeType[] Priority =
+    {
+        UpgradeCardData.UpgradeType.Damage, UpgradeCardData.UpgradeType.FireRate, UpgradeCardData.UpgradeType.ExtraBullet,
+        UpgradeCardData.UpgradeType.MaxHealth, UpgradeCardData.UpgradeType.CriticalChance, UpgradeCardData.UpgradeType.Piercing,
+        UpgradeCardData.UpgradeType.ExplosiveBullet, UpgradeCardData.UpgradeType.BossHunter,
+    };
+
+    static int CardRank(UpgradeCardData.UpgradeType type)
+    {
+        if (WeaponEvolutions.IsEvolution(type))
+            return -1;
+
+        int index = System.Array.IndexOf(Priority, type);
+        return index >= 0 ? index : 100;
+    }
+
+    // Kart ekranı: en yüksek öncelikli kartı (lanet / takas olmayan) seç
     static void PickCard()
     {
         LevelUpCardManager cards = LevelUpCardManager.Instance;
@@ -270,21 +333,20 @@ public class RunSimulationTests
 
         System.Array choices = (System.Array)typeof(LevelUpCardManager).GetField("choices", Any).GetValue(cards);
         int pick = -1;
+        int bestRank = int.MaxValue;
 
         for (int i = 0; i < choices.Length; i++)
         {
             LevelUpCardManager.CardChoice choice = (LevelUpCardManager.CardChoice)choices.GetValue(i);
-            if (choice == null || choice.data == null || choice.swap)
+            if (choice == null || choice.data == null || choice.swap || LevelUpCardManager.IsCurse(choice.data.upgradeType))
                 continue;
 
-            if (WeaponEvolutions.IsEvolution(choice.data.upgradeType))
+            int rank = CardRank(choice.data.upgradeType);
+            if (rank < bestRank)
             {
+                bestRank = rank;
                 pick = i;
-                break;
             }
-
-            if (pick < 0)
-                pick = i;
         }
 
         if (pick >= 0)
@@ -336,7 +398,7 @@ public class RunSimulationTests
         StringBuilder sb = new StringBuilder();
         sb.AppendLine("# Otomatik oyun simülasyonu");
         sb.AppendLine();
-        sb.AppendLine("Bot: kart ekranında evrim varsa onu, yoksa ilk kartı seçer; dükkanda canı %60 altındaysa can alır, sonra parasının yettiği kartları alır.");
+        sb.AppendLine("Bot: kart ekranında evrim varsa onu, yoksa temel saldırı/can kartlarını öncelikli seçer; dükkanda canı %60 altındaysa can alır, sonra parasının yettiği kartları alır.");
         sb.AppendLine("Hız x" + F(GameSpeed) + ", oyun başına en fazla " + F(MaxRunSeconds / 60f) + " dk. Zorluk: " + Difficulty.Current + ", otomatik zorluk kapalı.");
         sb.AppendLine();
         sb.AppendLine("| Profil | Seviye | Süre (dk) | Öldürme | Boss | Kazanılan altın | Bitiş |");

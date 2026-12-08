@@ -82,6 +82,8 @@ public class PrefsSandbox
             GameKeys.StatBestLevel,
             GameKeys.StatTotalRuns,
             GameKeys.Difficulty,
+            GameKeys.Ascension,
+            GameKeys.AscensionUnlocked,
             GameKeys.QuestDate,
             GameKeys.QuestDate + "_List",
             GameKeys.WeeklyQuestWeek,

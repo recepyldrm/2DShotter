@@ -205,6 +205,10 @@ public class PlayerHealth : MonoBehaviour
         if (PlayerStats.Instance != null && PlayerStats.Instance.healingMultiplier < 1f && amount > 0)
             amount = Mathf.Max(1, Mathf.RoundToInt(amount * PlayerStats.Instance.healingMultiplier));
 
+        // Zorluk kademesi 7: iyileşme yarıya iner
+        if (AscensionLevels.HealingMultiplier < 1f && amount > 0)
+            amount = Mathf.Max(1, Mathf.RoundToInt(amount * AscensionLevels.HealingMultiplier));
+
         currentHealth += amount;
 
         if (currentHealth > maxHealth)

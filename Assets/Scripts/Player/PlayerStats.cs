@@ -11,6 +11,16 @@ public class PlayerStats : MonoBehaviour
     [Header("Damage")]
     public float damageMultiplier = 1f;
 
+    // Dükkanın GÜÇ TAKVİYESİ: alınabilecek kart kalmayınca her alım +%5 hasar
+    public const float ShopBoostDamage = 0.05f;
+    public int shopBoosts;
+
+    public void AddShopBoost()
+    {
+        shopBoosts++;
+        damageMultiplier += ShopBoostDamage;
+    }
+
     // ==================================
     // FIRE RATE
     // ==================================
@@ -104,13 +114,13 @@ public class PlayerStats : MonoBehaviour
 
     public int burnLevel = 0;
 
-    public int burnDamage = 5;
+    public int burnDamage = 8;
 
     public float burnDuration = 3f;
 
     public float burnTickRate = 1f;
 
-    public int burnDamagePerLevel = 3;
+    public int burnDamagePerLevel = 8;
 
     // ==================================
     // YENİ DÜŞMANLARA KARŞI KARTLAR
@@ -484,8 +494,10 @@ public class PlayerStats : MonoBehaviour
     // Uzak / Yakın Atış: mesafeye göre fazla hasar
     public const float LongShotDistance = 6f;
     public const float PointBlankDistance = 3.5f;
-    public const float MaxLongShot = 0.6f;
-    public const float MaxPointBlank = 0.8f;
+    public const float MaxLongShot = 0.8f;
+    public const float LongShotPerLevel = 0.2f;
+    public const float MaxPointBlank = 1.2f;
+    public const float PointBlankPerLevel = 0.3f;
     public int longShotLevel = 0;
     public float longShotBonus = 0f;
     public int pointBlankLevel = 0;
@@ -993,13 +1005,13 @@ public class PlayerStats : MonoBehaviour
     public void UpgradeLongShot(float rarity)
     {
         longShotLevel++;
-        longShotBonus = Mathf.Min(MaxLongShot, longShotBonus + 0.15f * rarity);
+        longShotBonus = Mathf.Min(MaxLongShot, longShotBonus + LongShotPerLevel * rarity);
     }
 
     public void UpgradePointBlank(float rarity)
     {
         pointBlankLevel++;
-        pointBlankBonus = Mathf.Min(MaxPointBlank, pointBlankBonus + 0.2f * rarity);
+        pointBlankBonus = Mathf.Min(MaxPointBlank, pointBlankBonus + PointBlankPerLevel * rarity);
     }
 
     // Mesafe kartlarının çarpanı (oyuncu ile düşman arası)

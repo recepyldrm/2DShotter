@@ -290,6 +290,10 @@ public class EnemyMovement : MonoBehaviour
         globalDamageMultiplier *= Difficulty.EnemyDamageMultiplier;
         globalSpeedMultiplier *= Difficulty.EnemySpeedMultiplier;
 
+        // Zorluk kademesi
+        globalDamageMultiplier *= AscensionLevels.EnemyDamageMultiplier;
+        globalSpeedMultiplier *= AscensionLevels.EnemySpeedMultiplier;
+
         // Bölüm kuralı
         globalDamageMultiplier *= StageThemes.DamageMultiplier;
         globalSpeedMultiplier *= StageThemes.SpeedMultiplier;
