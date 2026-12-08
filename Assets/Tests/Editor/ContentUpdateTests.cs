@@ -973,7 +973,7 @@ public class ContentUpdateTests
 
         try
         {
-            RunSave.Data data = new RunSave.Data { weapon = "rifle", level = 12, xp = 30, gold = 77, score = 4321, health = 0.6f, pendingCards = 1 };
+            RunSave.Data data = new RunSave.Data { weapon = "rifle", level = 12, xp = 30, gold = 77, score = 4321, health = 0.6f, pendingCards = 1, seconds = 754.5f };
             data.cardTypes.Add((int)UpgradeCardData.UpgradeType.Damage);
             data.cardRarities.Add((int)UpgradeCardData.Rarity.Rare);
 
@@ -985,6 +985,7 @@ public class ContentUpdateTests
             Assert.AreEqual(12, loaded.level);
             Assert.AreEqual(4321, loaded.score);
             Assert.AreEqual(0.6f, loaded.health, 0.0001f);
+            Assert.AreEqual(754.5f, loaded.seconds, 0.001f, "Oyun süresi kayıtla birlikte saklanır");
             Assert.AreEqual((int)UpgradeCardData.UpgradeType.Damage, loaded.cardTypes[0]);
 
             RunSave.Clear();
@@ -1095,5 +1096,334 @@ public class ContentUpdateTests
         }
 
         Assert.AreEqual(0, Object.FindObjectsByType<Turret>().Length, "Ölçüm geride nesne bırakmamalı");
+    }
+
+    // ---------- Evrimler (2) ----------
+
+    [Test]
+    public void MoreEvolutions_ApplyOnceAndResetOnRebuild()
+    {
+        PlayerStats stats = new GameObject("Evo2Stats").AddComponent<PlayerStats>();
+
+        try
+        {
+            stats.CaptureCardBaseline();
+            stats.UpgradeTurret(1f);
+            stats.UpgradeBoomerang(1f);
+            stats.UpgradeAirstrike(1f);
+            stats.UpgradePoison(1f);
+
+            float turretInterval = stats.turretInterval;
+            int boomerangs = stats.boomerangCount;
+            int bombs = stats.airstrikeBombs;
+            int poison = stats.poisonDamage;
+
+            UpgradeCardData.UpgradeType[] evolutions =
+            {
+                UpgradeCardData.UpgradeType.EvoGatling, UpgradeCardData.UpgradeType.EvoDeathWheel,
+                UpgradeCardData.UpgradeType.EvoBomberFleet, UpgradeCardData.UpgradeType.EvoPlague,
+            };
+
+            foreach (UpgradeCardData.UpgradeType type in evolutions)
+            {
+                stats.ApplyEvolution(type);
+                stats.ApplyEvolution(type);
+
+                WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+                Assert.IsNotNull(evolution, "Evrim listede yok: " + type);
+                Assert.IsNotNull(CardIcons.For(type), "Evrim simgesi yok: " + type);
+                Assert.AreNotEqual(evolution.primary, evolution.secondary);
+            }
+
+            Assert.IsTrue(stats.gatlingTurret && stats.deathWheel && stats.bomberFleet && stats.plague);
+            Assert.AreEqual(turretInterval * 0.5f, stats.turretInterval, 0.0001f, "Evrim bir kez uygulanır");
+            Assert.AreEqual(boomerangs + 1, stats.boomerangCount);
+            Assert.AreEqual(bombs * 2, stats.airstrikeBombs);
+            Assert.Greater(stats.poisonDamage, poison);
+
+            stats.RebuildCards(() => stats.UpgradeTurret(1f));
+            Assert.IsFalse(stats.gatlingTurret || stats.deathWheel || stats.bomberFleet || stats.plague);
+            Assert.AreEqual(turretInterval, stats.turretInterval, 0.0001f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+
+            foreach (Turret turret in Object.FindObjectsByType<Turret>())
+                Object.DestroyImmediate(turret.gameObject);
+        }
+    }
+
+    // ---------- Yapı kartı ----------
+
+    [Test]
+    public void BuildCard_ListsEvolutionsAndSynergies()
+    {
+        PlayerStats stats = new GameObject("BuildStats").AddComponent<PlayerStats>();
+
+        try
+        {
+            stats.UpgradeRocket(1f);
+            stats.UpgradeBossHunter(1f);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoMissileStorm);
+
+            List<BuildCardUI.CardEntry> cards = new List<BuildCardUI.CardEntry>
+            {
+                new BuildCardUI.CardEntry { type = UpgradeCardData.UpgradeType.Rocket, level = 1, maxLevel = 5 },
+                new BuildCardUI.CardEntry { type = UpgradeCardData.UpgradeType.BossHunter, level = 1, maxLevel = 4 },
+            };
+
+            BuildCardUI.Snapshot snapshot = BuildCardUI.Capture(stats, cards);
+            Assert.AreEqual(2, snapshot.cards.Count);
+            Assert.AreEqual(1, snapshot.evolutions.Count);
+            Assert.AreEqual(UpgradeCardData.UpgradeType.EvoMissileStorm, snapshot.evolutions[0].type);
+
+            bool found = false;
+            foreach (CardSynergies.Synergy synergy in snapshot.synergies)
+                found |= synergy.a == UpgradeCardData.UpgradeType.Rocket && synergy.b == UpgradeCardData.UpgradeType.BossHunter;
+            Assert.IsTrue(found, "Roket + Boss Avcısı sinerjisi listelenmeli");
+
+            Assert.AreEqual(0, BuildCardUI.Capture(null, null).cards.Count);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    // ---------- Kart dengesi (2): silah güçleri, evrimler, sinerjiler ----------
+
+    [Test]
+    public void CardBalance_WeaponCardsAreComparable()
+    {
+        List<float> gains = new List<float>();
+        List<CardBalance.Gain> results = new List<CardBalance.Gain>();
+
+        foreach (UpgradeCardData.UpgradeType type in CardBalance.WeaponCards)
+        {
+            CardBalance.Gain gain = CardBalance.MeasureWeapon(type);
+            results.Add(gain);
+            gains.Add(gain.Percent);
+        }
+
+        float median = CardBalance.Median(gains);
+
+        foreach (CardBalance.Gain gain in results)
+        {
+            float ratio = gain.Percent / median;
+            Assert.Greater(gain.Percent, 0f, gain.name + " mermi hasarını artırmıyor");
+            Assert.LessOrEqual(ratio, 2.5f, gain.name + " çok güçlü: +%" + gain.Percent.ToString("0") + " (ortanca +%" + median.ToString("0") + ")");
+            Assert.GreaterOrEqual(ratio, 0.4f, gain.name + " çok zayıf: +%" + gain.Percent.ToString("0") + " (ortanca +%" + median.ToString("0") + ")");
+        }
+    }
+
+    [Test]
+    public void CardBalance_EvolutionsAreWorthItButNotBroken()
+    {
+        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+        {
+            CardBalance.Gain gain = CardBalance.MeasureEvolution(evolution);
+            Assert.LessOrEqual(gain.Percent, 250f, evolution.type + " toplam gücü fazla artırıyor: +%" + gain.Percent.ToString("0"));
+
+            // Otomatik yetenek evrimleri mutlaka hissedilir bir artış vermeli
+            if (System.Array.IndexOf(CardBalance.Skills, evolution.primary) >= 0)
+                Assert.GreaterOrEqual(gain.Percent, 15f, evolution.type + " evrimi zayıf: +%" + gain.Percent.ToString("0"));
+        }
+    }
+
+    [Test]
+    public void CardBalance_SynergiesAreBonusesNotDoublers()
+    {
+        foreach (CardSynergies.Synergy synergy in CardSynergies.All)
+        {
+            CardBalance.Gain gain = CardBalance.MeasureSynergy(synergy);
+            Assert.GreaterOrEqual(gain.Percent, 0f, synergy.titleTr + " gücü düşürüyor");
+            Assert.LessOrEqual(gain.Percent, 60f, synergy.titleTr + " sinerjisi fazla güçlü: +%" + gain.Percent.ToString("0"));
+        }
+    }
+
+    [Test]
+    public void CardBalance_ModelUsesAssetValues()
+    {
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:UpgradeCardData", new[] { "Assets/UpgradeCards" }))
+        {
+            UpgradeCardData card = UnityEditor.AssetDatabase.LoadAssetAtPath<UpgradeCardData>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            float model = CardBalance.AssetFloatValue(card.upgradeType);
+
+            if (model > 0f)
+                Assert.AreEqual(card.floatValue, model, 0.0001f, card.upgradeType + " denge modelindeki değer kart varlığından farklı");
+
+            if (System.Array.IndexOf(CardBalance.WeaponCards, card.upgradeType) >= 0)
+                Assert.AreEqual(card.maxLevel, CardBalance.MaxLevel(card.upgradeType), card.upgradeType + " en üst seviye farklı");
+        }
+    }
+
+    // ---------- Sinematik ayarı ----------
+
+    [Test]
+    public void CinematicSetting_CyclesAndScales()
+    {
+        PrefsSandbox cineSandbox = new PrefsSandbox(new[] { GameKeys.CinematicMode });
+
+        try
+        {
+            PlayerPrefs.DeleteKey(GameKeys.CinematicMode);
+            Assert.AreEqual(EvolutionCinematic.Mode.Full, EvolutionCinematic.Setting, "Varsayılan: açık");
+
+            EvolutionCinematic.Setting = EvolutionCinematic.NextSetting(EvolutionCinematic.Setting);
+            Assert.AreEqual(EvolutionCinematic.Mode.Short, EvolutionCinematic.Setting);
+            EvolutionCinematic.Setting = EvolutionCinematic.NextSetting(EvolutionCinematic.Setting);
+            Assert.AreEqual(EvolutionCinematic.Mode.Off, EvolutionCinematic.Setting);
+            Assert.AreEqual(EvolutionCinematic.Mode.Full, EvolutionCinematic.NextSetting(EvolutionCinematic.Mode.Off));
+
+            Assert.AreEqual(1f, EvolutionCinematic.DurationScale(EvolutionCinematic.Mode.Full));
+            Assert.Less(EvolutionCinematic.DurationScale(EvolutionCinematic.Mode.Short), 1f);
+            Assert.AreEqual(0f, EvolutionCinematic.DurationScale(EvolutionCinematic.Mode.Off));
+
+            PlayerPrefs.SetInt(GameKeys.CinematicMode, 99);
+            Assert.AreEqual(EvolutionCinematic.Mode.Off, EvolutionCinematic.Setting, "Geçersiz değer sınırlanır");
+        }
+        finally
+        {
+            cineSandbox.Restore();
+        }
+    }
+
+    // ---------- Oyun içi olaylar ----------
+
+    [Test]
+    public void RunEvents_HaveTextAndNeutralDefaults()
+    {
+        Assert.AreEqual(RunEvents.Kind.None, RunEvents.Current, "Oyun dışında olay yok");
+        Assert.AreEqual(1f, RunEvents.GoldMultiplier);
+        Assert.AreEqual(1f, RunEvents.XpMultiplier);
+
+        foreach (RunEvents.Kind kind in new[] { RunEvents.Kind.GoldRain, RunEvents.Kind.EliteRush, RunEvents.Kind.Darkness })
+        {
+            Assert.IsNotEmpty(RunEvents.Title(kind), kind + " başlığı yok");
+            Assert.IsNotEmpty(RunEvents.Description(kind), kind + " açıklaması yok");
+        }
+
+        Assert.Greater(RunEvents.GoldRainMultiplier, 1f);
+        Assert.Greater(RunEvents.DarknessXpMultiplier, 1f);
+        Assert.LessOrEqual(RunEvents.FirstDelay, RunEvents.MaxGap);
+        Assert.Less(RunEvents.MinGap, RunEvents.MaxGap);
+    }
+
+    // ---------- Bölüm boss'ları ----------
+
+    [Test]
+    public void StageBosses_EachThemeHasOwnBossInFirstHalf()
+    {
+        HashSet<BossWaveManager.Archetype> seen = new HashSet<BossWaveManager.Archetype>();
+
+        for (int theme = 1; theme < StageThemes.ThemeCount; theme++)
+        {
+            Assert.IsTrue(BossWaveManager.StageArchetype(theme, out BossWaveManager.Archetype themed), "Bölüm boss'u yok: " + theme);
+            Assert.IsTrue(seen.Add(themed), "İki bölüm aynı boss'u paylaşıyor: " + themed);
+
+            int stageStart = theme * StageThemes.LevelsPerStage + 1;
+            Assert.AreEqual(themed, BossWaveManager.PickArchetype(0, stageStart + 4, theme, false, false), "Bölümün ilk boss'u bölüme özel olmalı");
+            Assert.AreEqual(BossWaveManager.Archetype.Artillery,
+                BossWaveManager.PickArchetype(1, stageStart + 9, theme, false, false), "Bölüm sonu boss'u sıradaki klasik tür");
+        }
+
+        Assert.IsFalse(BossWaveManager.StageArchetype(0, out _), "Çorak Topraklar'da bölüm boss'u yok");
+        Assert.AreEqual(BossWaveManager.Archetype.Charger, BossWaveManager.PickArchetype(0, 5, 0, false, false));
+        Assert.AreEqual(BossWaveManager.Archetype.Stormcaller, BossWaveManager.PickArchetype(2, 40, 3, true, false));
+
+        // Klasik sıra yeni türleri vermez; Boss Rush hepsini dolaşır
+        for (int i = 0; i < 30; i++)
+            Assert.IsFalse(BossWaveManager.IsStageBoss(BossWaveManager.PickArchetype(i, 10, 0, false, false)));
+
+        HashSet<BossWaveManager.Archetype> rush = new HashSet<BossWaveManager.Archetype>();
+        for (int i = 0; i < BossWaveManager.ArchetypeTitles.Length; i++)
+            rush.Add(BossWaveManager.PickArchetype(i, 10, 0, false, true));
+        Assert.AreEqual(BossWaveManager.ArchetypeTitles.Length, rush.Count);
+
+        foreach (string title in BossWaveManager.ArchetypeTitles)
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(title), "İngilizcesi eksik: " + title);
+        foreach (string intro in BossWaveManager.ArchetypeIntros)
+            Assert.IsTrue(LocEnglish.Table.ContainsKey(intro), "İngilizcesi eksik: " + intro);
+
+        Assert.AreEqual(1f, BossWaveManager.PlayerFireRateMultiplier, "Boss yokken silahlar donmaz");
+        Assert.Greater(BossWaveManager.FrozenFireRate, 0.2f, "Donma silahı tamamen durdurmamalı");
+    }
+
+    // ---------- Kart nadirliği ----------
+
+    static Dictionary<UpgradeCardData.Rarity, int> RarityCounts(float luck)
+    {
+        Dictionary<UpgradeCardData.Rarity, int> counts = new Dictionary<UpgradeCardData.Rarity, int>();
+
+        foreach (UpgradeCardData.Rarity rarity in System.Enum.GetValues(typeof(UpgradeCardData.Rarity)))
+            counts[rarity] = 0;
+
+        for (int i = 0; i < 1000; i++)
+            counts[LevelUpCardManager.RollRarity((i + 0.5f) / 10f, luck)]++;
+
+        return counts;
+    }
+
+    [Test]
+    public void Rarity_OddsMatchAndLuckShiftsThem()
+    {
+        Dictionary<UpgradeCardData.Rarity, int> normal = RarityCounts(0f);
+        Assert.AreEqual(600, normal[UpgradeCardData.Rarity.Common]);
+        Assert.AreEqual(250, normal[UpgradeCardData.Rarity.Rare]);
+        Assert.AreEqual(120, normal[UpgradeCardData.Rarity.Epic]);
+        Assert.AreEqual(30, normal[UpgradeCardData.Rarity.Legendary]);
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.CardLuck.id, PermanentUpgrades.CardLuck.maxLevel);
+        Dictionary<UpgradeCardData.Rarity, int> lucky = RarityCounts(PermanentUpgrades.RarityLuck);
+
+        Assert.Less(lucky[UpgradeCardData.Rarity.Common], normal[UpgradeCardData.Rarity.Common]);
+        Assert.Greater(lucky[UpgradeCardData.Rarity.Legendary], normal[UpgradeCardData.Rarity.Legendary]);
+        Assert.Greater(lucky[UpgradeCardData.Rarity.Common], 300, "En yüksek şansta da sıradan kart çoğunlukta kalmalı");
+
+        Assert.IsTrue(RarityCardShine.HasShine(UpgradeCardData.Rarity.Legendary));
+        Assert.IsTrue(RarityCardShine.HasShine(UpgradeCardData.Rarity.Epic));
+        Assert.IsFalse(RarityCardShine.HasShine(UpgradeCardData.Rarity.Rare));
+    }
+
+    // ---------- Dükkan ----------
+
+    [Test]
+    public void Shop_PricesFollowRarityLevelAndDiscount()
+    {
+        UpgradeCardData.Rarity[] order =
+        {
+            UpgradeCardData.Rarity.Common, UpgradeCardData.Rarity.Rare,
+            UpgradeCardData.Rarity.Epic, UpgradeCardData.Rarity.Legendary
+        };
+
+        for (int i = 1; i < order.Length; i++)
+            Assert.Greater(RunShopUI.CardPrice(order[i], 10, 1f), RunShopUI.CardPrice(order[i - 1], 10, 1f));
+
+        Assert.Greater(RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 30, 1f), RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 5, 1f));
+        Assert.Greater(RunShopUI.RerollPrice(1, 1f), RunShopUI.RerollPrice(0, 1f));
+        Assert.Greater(RunShopUI.HealPrice(1, 1f), 0);
+        Assert.Greater(RunShopUI.CurseRemovalPrice(1, 1f), 0);
+
+        Assert.AreEqual(1f, PermanentUpgrades.ShopPriceMultiplier);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.ShopDiscount.id, PermanentUpgrades.ShopDiscount.maxLevel);
+        float discount = PermanentUpgrades.ShopPriceMultiplier;
+        Assert.Less(discount, 1f);
+        Assert.GreaterOrEqual(discount, 0.5f, "İndirim yarıdan fazla olmamalı");
+        Assert.Less(RunShopUI.CardPrice(UpgradeCardData.Rarity.Epic, 10, discount), RunShopUI.CardPrice(UpgradeCardData.Rarity.Epic, 10, 1f));
+    }
+
+    [Test]
+    public void PermanentUpgrades_ShopRarityAndBossBonuses()
+    {
+        Assert.AreEqual(0, PermanentUpgrades.StartGoldAmount);
+        Assert.AreEqual(0f, PermanentUpgrades.RarityLuck);
+        Assert.AreEqual(0f, PermanentUpgrades.BonusBossDamage);
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.StartGold.id, 2);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.BossSlayer.id, PermanentUpgrades.BossSlayer.maxLevel);
+
+        Assert.AreEqual(80, PermanentUpgrades.StartGoldAmount);
+        Assert.AreEqual(0.3f, PermanentUpgrades.BonusBossDamage, 0.001f);
     }
 }

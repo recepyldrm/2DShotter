@@ -168,6 +168,38 @@ public static class WeaponEvolutions
             "ZEHİRLİ ALEV", "TOXIC FLAME",
             "Alev %20 güçlenir ve her püskürtmenin sonunda alevin ucunda zehir bulutu bırakır.",
             "Flames are 20% stronger and leave a poison cloud at their tip after each burst."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoGatling,
+            UpgradeCardData.UpgradeType.Turret,
+            UpgradeCardData.UpgradeType.ExtraBullet,
+            "GATLING KALESİ", "GATLING FORT",
+            "Taret iki kat hızlı ateş eder, %30 fazla hasar verir ve menzili %30 artar.",
+            "The turret fires twice as fast, deals 30% more damage and reaches 30% further."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoDeathWheel,
+            UpgradeCardData.UpgradeType.Boomerang,
+            UpgradeCardData.UpgradeType.Ricochet,
+            "ÖLÜM ÇARKI", "DEATH WHEEL",
+            "+1 bumerang, %30 fazla hasar; bumeranglar büyür ve menzilin ucunda bir süre dönerek kesmeye devam eder.",
+            "+1 boomerang, 30% more damage; boomerangs grow and keep spinning at the end of their path, cutting everything."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoBomberFleet,
+            UpgradeCardData.UpgradeType.Airstrike,
+            UpgradeCardData.UpgradeType.Mines,
+            "BOMBARDIMAN FİLOSU", "BOMBER FLEET",
+            "Bomba sayısı iki katına çıkar, patlamalar %40 büyür ve hava desteği %30 sık gelir.",
+            "Twice as many bombs, 40% larger blasts and airstrikes arrive 30% more often."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoPlague,
+            UpgradeCardData.UpgradeType.Poison,
+            UpgradeCardData.UpgradeType.CorpseExplosion,
+            "VEBA", "PLAGUE",
+            "Zehir %30 güçlenir; zehir bulutunda ölen düşman yerinde küçük bir zehir bulutu bırakır.",
+            "Poison is 30% stronger; enemies that die in a poison cloud leave a small cloud of their own."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)
@@ -183,6 +215,7 @@ public static class WeaponEvolutions
             case UpgradeCardData.UpgradeType.Thunder: return 4;
             case UpgradeCardData.UpgradeType.Bloodlust: return 4;
             case UpgradeCardData.UpgradeType.Vortex: return 4;
+            case UpgradeCardData.UpgradeType.Turret: return 4;
             default: return 5;
         }
     }

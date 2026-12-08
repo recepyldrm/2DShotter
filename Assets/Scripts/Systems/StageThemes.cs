@@ -347,6 +347,15 @@ public class StageThemes : MonoBehaviour
 
         while (elapsed < fade * 2f + hold)
         {
+            // Kart ekranı / duraklatma açılırsa yazı gizlenip bekler, kapanınca sürer
+            // (devam edilen oyunda bekleyen kart ekranı yazının üstüne binmesin)
+            if (TimeScaleController.IsPaused)
+            {
+                bannerGroup.alpha = 0f;
+                yield return null;
+                continue;
+            }
+
             elapsed += Time.unscaledDeltaTime;
 
             float alpha = elapsed < fade

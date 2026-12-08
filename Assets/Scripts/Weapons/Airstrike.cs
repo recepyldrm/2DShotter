@@ -7,7 +7,7 @@ using UnityEngine;
 public class Airstrike : MonoBehaviour
 {
     private const float CrossTime = 1.8f;
-    private const float BombRadius = 1.1f;
+    public const float BombRadius = 1.1f;
     private const float FallTime = 0.45f;
     private const int SortingOrder = 56;
 
@@ -24,11 +24,12 @@ public class Airstrike : MonoBehaviour
     private float startX;
     private float endX;
     private float height;
+    private float blastRadius = BombRadius;
 
     // Son hava desteğinin öldürdüğü düşman sayısı (başarım)
     public static int StrikeKills { get; private set; }
 
-    public static void Call(int bombs, int damage)
+    public static void Call(int bombs, int damage, float blastScale = 1f)
     {
         if (instance != null)
             return;
@@ -46,6 +47,7 @@ public class Airstrike : MonoBehaviour
         Airstrike strike = new GameObject("Airstrike").AddComponent<Airstrike>();
         instance = strike;
         strike.damage = damage;
+        strike.blastRadius = BombRadius * Mathf.Max(0.1f, blastScale);
         strike.startX = cameraPosition.x - halfWidth - 1.5f;
         strike.endX = cameraPosition.x + halfWidth + 1.5f;
         strike.height = cameraPosition.y + cam.orthographicSize - 1.4f;
@@ -119,7 +121,7 @@ public class Airstrike : MonoBehaviour
         // Uçak hedefin biraz gerisindeyken bombayı bırakır (bomba ileri doğru düşer)
         while (drops.Count > 0 && x >= drops[0].x - 1.2f)
         {
-            Bomb.Drop(transform.position + new Vector3(0f, -0.25f, 0f), drops[0], damage);
+            Bomb.Drop(transform.position + new Vector3(0f, -0.25f, 0f), drops[0], damage, blastRadius);
             drops.RemoveAt(0);
         }
 
@@ -134,15 +136,17 @@ public class Airstrike : MonoBehaviour
         private Vector3 from;
         private Vector3 to;
         private int damage;
+        private float radius = BombRadius;
         private float t;
 
-        public static void Drop(Vector3 from, Vector3 to, int damage)
+        public static void Drop(Vector3 from, Vector3 to, int damage, float radius)
         {
             Bomb bomb = new GameObject("AirBomb").AddComponent<Bomb>();
             to.z = 0f;
             bomb.from = from;
             bomb.to = to;
             bomb.damage = damage;
+            bomb.radius = radius;
             bomb.transform.position = from;
 
             if (AudioManager.Instance != null)
@@ -183,8 +187,8 @@ public class Airstrike : MonoBehaviour
 
         void Explode()
         {
-            ExplosionBlast.Play(to, BombRadius, new Color(1f, 0.92f, 0.6f, 1f), new Color(1f, 0.45f, 0.1f, 1f));
-            PixelExplosion.Play(to, BombRadius, false);
+            ExplosionBlast.Play(to, radius, new Color(1f, 0.92f, 0.6f, 1f), new Color(1f, 0.45f, 0.1f, 1f));
+            PixelExplosion.Play(to, radius, false);
 
             if (CameraShake.Instance != null)
                 CameraShake.Instance.Shake(0.06f, 0.1f);
@@ -200,7 +204,7 @@ public class Airstrike : MonoBehaviour
                     continue;
 
                 Vector2 offset = enemy.transform.position - to;
-                if (offset.sqrMagnitude <= BombRadius * BombRadius)
+                if (offset.sqrMagnitude <= radius * radius)
                     hits.Add(enemy);
             }
 

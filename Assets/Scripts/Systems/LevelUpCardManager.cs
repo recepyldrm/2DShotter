@@ -521,6 +521,8 @@ public class LevelUpCardManager : MonoBehaviour
 
         GameAnalytics.CardsOffered(CurrentPlayerLevel, GetOfferedCardIds());
 
+        AnnounceLegendary();
+
         UpdateAllRerollButtons();
 
         if (upgradePanel != null)
@@ -1208,24 +1210,51 @@ public class LevelUpCardManager : MonoBehaviour
     // RARITY
     // ==================================
 
-    UpgradeCardData.Rarity RollRarity()
+    // Temel olasılıklar: SIRADAN %60, NADİR %25, EPİK %12, EFSANEVİ %3.
+    // ŞANSLI YILDIZ (kalıcı) nadir ve üstünün olasılığını oranla artırır.
+    public const float RareChance = 25f;
+    public const float EpicChance = 12f;
+    public const float LegendaryChance = 3f;
+
+    UpgradeCardData.Rarity RollRarity() =>
+        RollRarity(Random.Range(0f, 100f), PermanentUpgrades.RarityLuck);
+
+    // roll: 0-100 arası zar; luck: 0.3 = +%30
+    public static UpgradeCardData.Rarity RollRarity(float roll, float luck)
     {
-        float roll = Random.Range(0f, 100f);
+        float scale = 1f + Mathf.Max(0f, luck);
+        float legendary = LegendaryChance * scale;
+        float epic = legendary + EpicChance * scale;
+        float rare = epic + RareChance * scale;
 
-        // COMMON %60
-        if (roll < 60f)
-            return UpgradeCardData.Rarity.Common;
+        if (roll < legendary)
+            return UpgradeCardData.Rarity.Legendary;
 
-        // RARE %25
-        if (roll < 85f)
-            return UpgradeCardData.Rarity.Rare;
-
-        // EPIC %12
-        if (roll < 97f)
+        if (roll < epic)
             return UpgradeCardData.Rarity.Epic;
 
-        // LEGENDARY %3
-        return UpgradeCardData.Rarity.Legendary;
+        if (roll < rare)
+            return UpgradeCardData.Rarity.Rare;
+
+        return UpgradeCardData.Rarity.Common;
+    }
+
+    // Efsanevi kart çıkınca kısa parıltı sesi ve altın ışık
+    void AnnounceLegendary()
+    {
+        foreach (CardChoice choice in choices)
+        {
+            if (choice == null || choice.data == null || choice.swap ||
+                choice.rarity != UpgradeCardData.Rarity.Legendary ||
+                WeaponEvolutions.IsEvolution(choice.data.upgradeType))
+                continue;
+
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlaySkill(SynthSounds.Sound.RewardChime, 0.9f, 1.25f);
+
+            ScreenFX.Flash(new Color(1f, 0.75f, 0.2f), 0.12f);
+            return;
+        }
     }
 
     float GetRarityMultiplier(UpgradeCardData.Rarity rarity)
@@ -1264,7 +1293,7 @@ public class LevelUpCardManager : MonoBehaviour
         }
     }
 
-    Color GetRarityColor(UpgradeCardData.Rarity rarity)
+    static Color GetRarityColor(UpgradeCardData.Rarity rarity)
     {
         switch (rarity)
         {
@@ -1372,6 +1401,10 @@ public class LevelUpCardManager : MonoBehaviour
 
         // Evrim kartı parlayan çerçeveyle öne çıksın
         EvolutionCardGlow.Set(cardUI.button, cardUI.outline, WeaponEvolutions.IsEvolution(data.upgradeType));
+
+        // Epik / efsanevi kartın üstünden ışık geçer
+        RarityCardShine.Set(cardUI.button, cardUI.outline, choice.rarity, rarityColor,
+            WeaponEvolutions.IsEvolution(data.upgradeType) || choice.swap);
 
         if (cardUI.descriptionText != null)
         {
@@ -2531,7 +2564,99 @@ public class LevelUpCardManager : MonoBehaviour
         return rebuilt;
     }
 
+    // ==================================
+    // DÜKKAN (RunShopUI)
+    // ==================================
+
+    public static Color RarityColor(UpgradeCardData.Rarity rarity) => GetRarityColor(rarity);
+    public static string RarityName(UpgradeCardData.Rarity rarity) => GetRarityName(rarity);
+
+    // Dükkanda satılacak kartlar: kart ekranının kurallarıyla (kart sınırı,
+    // en üst seviye, açılma seviyesi) ama evrim, lanet ve takas olmadan.
+    public List<CardChoice> RollShopOffers(int count)
+    {
+        List<CardChoice> offers = new List<CardChoice>();
+
+        if (PlayerStats.Instance == null)
+            return offers;
+
+        List<UpgradeCardData> available = GetAvailableCards();
+        available.RemoveAll(card => WeaponEvolutions.IsEvolution(card.upgradeType) || IsCurse(card.upgradeType));
+        WeightedShuffle(available);
+
+        for (int i = 0; i < available.Count && offers.Count < count; i++)
+            offers.Add(CreateChoice(available[i]));
+
+        return offers;
+    }
+
+    public string DescribeChoice(CardChoice choice) =>
+        choice != null && choice.data != null ? GetCardDescription(choice) : string.Empty;
+
+    // Dükkandan alınan başka bir kart sınırı doldurmuş ya da kart en üst
+    // seviyeye gelmiş olabilir; satın almadan önce yeniden bakılır.
+    public bool CanBuyShopCard(CardChoice choice)
+    {
+        if (choice == null || choice.data == null || PlayerStats.Instance == null)
+            return false;
+
+        int level = PlayerStats.Instance.GetUpgradeLevel(choice.data.upgradeType);
+        return IsOfferable(level, choice.data.maxLevel, OwnedDistinctCards());
+    }
+
+    public bool BuyShopCard(CardChoice choice)
+    {
+        if (!CanBuyShopCard(choice))
+            return false;
+
+        ApplyUpgrade(choice);
+        CardCatalog.RecordPicked(choice.data.upgradeType);
+
+        GameAnalytics.CardChosen(
+            CurrentPlayerLevel,
+            choice.data.upgradeType.ToString(),
+            choice.rarity.ToString(),
+            PlayerStats.Instance.GetUpgradeLevel(choice.data.upgradeType)
+        );
+
+        return true;
+    }
+
+    // Elindeki lanetli kartlar (en son alınan sonda)
+    public List<UpgradeCardData.UpgradeType> HeldCurses()
+    {
+        List<UpgradeCardData.UpgradeType> curses = new List<UpgradeCardData.UpgradeType>();
+
+        foreach (CardChoice picked in pickedHistory)
+        {
+            if (picked != null && picked.data != null && IsCurse(picked.data.upgradeType) &&
+                !curses.Contains(picked.data.upgradeType))
+                curses.Add(picked.data.upgradeType);
+        }
+
+        return curses;
+    }
+
     // Elindeki kartlar (alınma sırasıyla)
+    // Yapı kartı için: elindeki kartlar, seviyeleri ve en üst seviyeleri (alınış sırasıyla)
+    public List<BuildCardUI.CardEntry> HeldCards()
+    {
+        List<BuildCardUI.CardEntry> cards = new List<BuildCardUI.CardEntry>();
+        PlayerStats stats = PlayerStats.Instance;
+
+        foreach (UpgradeCardData data in OwnedCards())
+        {
+            cards.Add(new BuildCardUI.CardEntry
+            {
+                type = data.upgradeType,
+                level = stats != null ? stats.GetUpgradeLevel(data.upgradeType) : 0,
+                maxLevel = data.maxLevel,
+            });
+        }
+
+        return cards;
+    }
+
     List<UpgradeCardData> OwnedCards()
     {
         List<UpgradeCardData> owned = new List<UpgradeCardData>();
@@ -3037,6 +3162,9 @@ public class LevelUpCardManager : MonoBehaviour
     {
         GameLog.Log("Sinerji açıldı: " + synergy.titleTr);
         Haptics.Light();
+
+        // Ekranı kaplayan kısa SİNERJİ! gösterisi + ağır çekim
+        EvolutionCinematic.PlaySynergy(synergy);
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayReward();

@@ -67,7 +67,7 @@ public class LevelSystem : MonoBehaviour
             AudioManager.Instance.PlayLevelUp();
         }
 
-        GameAnalytics.LevelReached(currentLevel, Time.timeSinceLevelLoad);
+        GameAnalytics.LevelReached(currentLevel, GameManager.RunSeconds);
 
         // Oyuncunun etrafında ışık patlaması
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");

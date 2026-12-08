@@ -275,7 +275,7 @@ public class PauseManager : MonoBehaviour
         int level = LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0;
         int score = GameManager.Instance != null ? GameManager.Instance.score : 0;
         int kills = GameManager.Instance != null ? GameManager.Instance.KillsThisRun : 0;
-        int seconds = Mathf.FloorToInt(Time.timeSinceLevelLoad);
+        int seconds = Mathf.FloorToInt(GameManager.RunSeconds);
 
         System.Text.StringBuilder text = new System.Text.StringBuilder();
         text.Append("<color=#").Append(accent).Append(">").Append(mode).Append("</color>")

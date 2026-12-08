@@ -65,6 +65,9 @@ public class WeaponController : MonoBehaviour
             // Buzul Sınır tipisi: soğukta ateş yavaşlar
             finalFireRate /= StageHazards.FireRateMultiplier;
 
+            // BUZ DEVİ boss'unun nefesi: silahlar donar
+            finalFireRate /= BossWaveManager.PlayerFireRateMultiplier;
+
             // KAN COŞKUSU kartı (öldürdükçe birikir)
             if (PlayerStats.Instance != null)
             {

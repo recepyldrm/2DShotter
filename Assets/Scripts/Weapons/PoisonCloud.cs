@@ -11,9 +11,14 @@ public class PoisonCloud : MonoBehaviour
     private const int PuffCount = 9;
     private const int SortingOrder = 24;
 
+    // VEBA: ölen düşmandan çıkan küçük bulutlar (zincir olmaz, sayı sınırlı)
+    public const int MaxClouds = 14;
+    public const float PlagueScale = 0.6f;
+
     public static int ActiveCount { get; private set; }
 
     private static readonly List<EnemyHealth> hits = new List<EnemyHealth>();
+    private static readonly List<Vector3> spawnAt = new List<Vector3>();
 
     private readonly List<SpriteRenderer> puffs = new List<SpriteRenderer>();
     private readonly List<Vector3> offsets = new List<Vector3>();
@@ -22,15 +27,20 @@ public class PoisonCloud : MonoBehaviour
     private float duration;
     private float age;
     private float tick;
+    private bool plague;
 
-    public static void Spawn(Vector3 position, float radius, int damage, float duration)
+    public static void Spawn(Vector3 position, float radius, int damage, float duration, bool plague = false)
     {
+        if (ActiveCount >= MaxClouds)
+            return;
+
         position.z = 0f;
         PoisonCloud cloud = new GameObject("PoisonCloud").AddComponent<PoisonCloud>();
         cloud.transform.position = position + new Vector3(0f, 0.25f, 0f);
         cloud.radius = radius;
         cloud.damage = damage;
         cloud.duration = duration;
+        cloud.plague = plague;
         cloud.Build();
 
         if (AudioManager.Instance != null)
@@ -107,11 +117,22 @@ public class PoisonCloud : MonoBehaviour
 
         foreach (EnemyHealth enemy in hits)
         {
-            if (enemy != null && !enemy.IsDead())
-                enemy.TakeDamage(damage, DamageNumbers.Style.Poison, RunStats.DamageSource.Poison);
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            enemy.TakeDamage(damage, DamageNumbers.Style.Poison, RunStats.DamageSource.Poison);
+
+            if (plague && enemy.IsDead())
+                spawnAt.Add(enemy.transform.position);
         }
 
         hits.Clear();
+
+        // Ölenlerin yerinde küçük (vebasız) bulutlar
+        foreach (Vector3 position in spawnAt)
+            Spawn(position, radius * PlagueScale, damage, duration * PlagueScale);
+
+        spawnAt.Clear();
     }
 
     void Animate()

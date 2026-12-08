@@ -55,10 +55,20 @@ public class BossWaveManager : MonoBehaviour
         Broodmother,
         Regenerator,
         Teleporter,
-        Stormcaller
+        Stormcaller,
+
+        // Bölüm boss'ları: bölümün ilk boss'u o bölüme özel (StageArchetype)
+        Sandstorm,
+        Plaguebringer,
+        FrostGiant,
+        ShadowStalker,
+        AshLord
     }
 
-    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN", "FIRTINA ÇAĞIRAN" };
+    // Sırayla gelen klasik boss türleri (Hücumcu ... Fırtına Çağıran)
+    public const int ClassicArchetypeCount = 8;
+
+    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN", "FIRTINA ÇAĞIRAN", "KUM FIRTINASI", "ZEHİR KUSAN", "BUZ DEVİ", "GÖLGE AVCISI", "KÜL LORDU" };
 
     public static readonly string[] ArchetypeIntros =
     {
@@ -69,7 +79,12 @@ public class BossWaveManager : MonoBehaviour
         "Durmadan bölünen düşmanlar doğurur. Çocuklarına boğulmadan önce onu indir; patlayıcı mermiler çok işe yarar.",
         "Sürekli kendini iyileştirir. Yanarken iyileşemez: yakıcı mermi ya da yakıcı drone kullan!",
         "Kaybolup yanında belirir; kırmızı halka yanıp sönerken ona yeterince hasar verirsen sersemler, veremezsen şok dalgası sana ulaşır!",
-        "Durup gökten üstüne yıldırım çağırır. Halka yanıp sönerken ona yeterince hasar verirsen sersemler; veremezsen yıldırım sana düşer!"
+        "Durup gökten üstüne yıldırım çağırır. Halka yanıp sönerken ona yeterince hasar verirsen sersemler; veremezsen yıldırım sana düşer!",
+        "Durup dört kollu, dönen bir kum mermisi sarmalı savurur ve nişancı çağırır. Sarmal uzadıkça daha çok mermi sana döner: çabuk indir!",
+        "Şişip üstüne zehir kusar. Şişerken ona yeterince hasar verirsen boğulup sersemler; veremezsen bir süre zehirlenirsin. Bölünenler de doğurur.",
+        "Derin nefes alıp silahlarını dondurur (ateş hızın bir süre yarıya iner). Nefes alırken ona yeterince hasar verirsen sersemler. Etrafa buz kıymıkları da saçar.",
+        "Karanlıktan hızla atılan gölge koşucuları çağırır, kaybolup yanında belirir. Kalabalığa karşı alan hasarı çok işe yarar.",
+        "Gökten göktaşı yağdırır; kırmızı halkalar düşecekleri yeri gösterir, sonuncusu sana düşer. Ara ara hızla üstüne atılır."
     };
 
     private static readonly Color[] ArchetypeColors =
@@ -81,14 +96,55 @@ public class BossWaveManager : MonoBehaviour
         new Color(0.55f, 0.95f, 0.45f, 1f),
         new Color(0.4f, 1f, 0.75f, 1f),
         new Color(0.45f, 0.55f, 1f, 1f),
-        new Color(1f, 0.92f, 0.35f, 1f)
+        new Color(1f, 0.92f, 0.35f, 1f),
+        new Color(1f, 0.78f, 0.42f, 1f),
+        new Color(0.6f, 1f, 0.3f, 1f),
+        new Color(0.6f, 0.92f, 1f, 1f),
+        new Color(0.68f, 0.45f, 1f, 1f),
+        new Color(1f, 0.42f, 0.15f, 1f)
     };
 
     private Archetype archetype;
     private EnemyVariant bossVariant;
     private int healthAtSlamStart;
 
-    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter", "boss_stormcaller" };
+    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter", "boss_stormcaller", "boss_sandstorm", "boss_plague", "boss_frost", "boss_shadow", "boss_ashlord" };
+
+    // Bölüm teması -> o bölümün özel boss'u (Çorak Topraklar'da yok)
+    public static bool StageArchetype(int themeIndex, out Archetype archetype)
+    {
+        switch (themeIndex)
+        {
+            case 1: archetype = Archetype.Sandstorm; return true;
+            case 2: archetype = Archetype.Plaguebringer; return true;
+            case StageThemes.StormThemeIndex: archetype = Archetype.Stormcaller; return true;
+            case 4: archetype = Archetype.FrostGiant; return true;
+            case 5: archetype = Archetype.ShadowStalker; return true;
+            case 6: archetype = Archetype.AshLord; return true;
+            default: archetype = Archetype.Charger; return false;
+        }
+    }
+
+    // Bölümün ilk yarısında gelen boss (örn. 15, 25. seviye) bölüme özel olur;
+    // diğerleri klasik türler arasında sırayla döner. Fırtına Kıyısı'nda hep
+    // Fırtına Çağıran. Boss Rush'ta yeni türler de sıraya girer.
+    public static Archetype PickArchetype(int classicIndex, int level, int themeIndex, bool storm, bool bossRush)
+    {
+        if (bossRush)
+            return (Archetype)(Mathf.Max(0, classicIndex) % ArchetypeTitles.Length);
+
+        if (storm)
+            return Archetype.Stormcaller;
+
+        bool firstHalf = (Mathf.Max(1, level) - 1) % StageThemes.LevelsPerStage < StageThemes.LevelsPerStage / 2;
+
+        if (firstHalf && StageArchetype(themeIndex, out Archetype themed))
+            return themed;
+
+        return (Archetype)(Mathf.Max(0, classicIndex) % ClassicArchetypeCount);
+    }
+
+    public static bool IsStageBoss(Archetype archetype) => (int)archetype >= ClassicArchetypeCount;
 
     private static readonly string[] BossNames =
     {
@@ -107,6 +163,7 @@ public class BossWaveManager : MonoBehaviour
     private EnemyMovement bossMovement;
     private Vector3 bossBaseScale;
     private int bossCount;
+    private int classicBossCount;   // sırayla gelen türün sırası
     private float bossSpawnTime;
     private int pendingBosses;
     private bool spawning;
@@ -149,6 +206,15 @@ public class BossWaveManager : MonoBehaviour
         QueueBoss();
     }
 
+    // Test menüsü: belirli bir türü çağırır (bölüm boss'larını denemek için)
+    private static int forcedArchetype = -1;
+
+    public static void ForceBoss(Archetype type)
+    {
+        forcedArchetype = (int)type;
+        QueueBoss();
+    }
+
     // Kaldığın yerden devam: bu oyunda şimdiye kadar gelen boss sayısı
     // (boss türü ve gücü sıraya göre seçilir)
     private static int restoredBossCount;
@@ -167,6 +233,7 @@ public class BossWaveManager : MonoBehaviour
         {
             instance = new GameObject("BossWaveManager").AddComponent<BossWaveManager>();
             instance.bossCount = restoredBossCount;
+            instance.classicBossCount = restoredBossCount;
         }
 
         instance.pendingBosses++;
@@ -210,6 +277,11 @@ public class BossWaveManager : MonoBehaviour
 
             return;
         }
+
+        // Oyun bitti ekranının üstünde can barı kalmasın
+        bool gameOver = GameManager.Instance != null && GameManager.Instance.IsGameOver;
+        if (barRoot.activeSelf == gameOver)
+            barRoot.SetActive(!gameOver);
 
         TickRegeneration();
 
@@ -321,10 +393,21 @@ public class BossWaveManager : MonoBehaviour
         bossSpawnTime = Time.time;
 
         // Boss tipi sırayla değişir: hücumcu, topçu, muhafız, yıkıcı...
-        // Fırtına Kıyısı'nda boss her zaman Fırtına Çağıran
-        archetype = StormWeather.IsActive
-            ? Archetype.Stormcaller
-            : (Archetype)((n - 1) % ArchetypeTitles.Length);
+        // Bölümün ilk boss'u o bölüme özel; Fırtına Kıyısı'nda hep Fırtına Çağıran
+        bool bossRush = GameModes.Is(GameModes.Mode.BossRush);
+        archetype = PickArchetype(bossRush ? n - 1 : classicBossCount, spawner.CurrentLevel,
+            StageThemes.CurrentThemeIndex, StormWeather.IsActive, bossRush);
+
+        // Sıradaki klasik tür geldiyse sıra ilerler (bölüm boss'u sırayı bozmaz)
+        if (!bossRush && !StormWeather.IsActive && archetype == (Archetype)(classicBossCount % ClassicArchetypeCount))
+            classicBossCount++;
+
+        if (forcedArchetype >= 0)
+        {
+            archetype = (Archetype)forcedArchetype;
+            forcedArchetype = -1;
+        }
+
         int archetypeIndex = (int)archetype;
 
         bossVariant = bossObject.GetComponent<EnemyVariant>();
@@ -441,6 +524,26 @@ public class BossWaveManager : MonoBehaviour
 
                 case Archetype.Stormcaller:
                     yield return primary ? CallLightning() : SummonMinions(spawner);
+                    break;
+
+                case Archetype.Sandstorm:
+                    yield return primary ? SandSpiral() : SummonGunners(spawner);
+                    break;
+
+                case Archetype.Plaguebringer:
+                    yield return primary ? ToxicSpit() : SpawnBrood(spawner);
+                    break;
+
+                case Archetype.FrostGiant:
+                    yield return primary ? FrostBreath() : IceNova();
+                    break;
+
+                case Archetype.ShadowStalker:
+                    yield return primary ? ShadowPack(spawner) : Teleport();
+                    break;
+
+                case Archetype.AshLord:
+                    yield return primary ? MeteorRain() : Charge();
                     break;
             }
 
@@ -1023,6 +1126,392 @@ public class BossWaveManager : MonoBehaviour
     }
 
     // ==================================
+    // BÖLÜM BOSS'LARI
+    // ==================================
+
+    // KUM FIRTINASI: dönen sarmal
+    public const int SpiralArms = 4;
+    private const float SpiralDuration = 2.4f;
+    private const float SpiralShotInterval = 0.1f;
+    private const float SpiralTurnPerShot = 9f;
+    private const float SpiralDamageMultiplier = 0.3f;
+
+    // ZEHİR KUSAN: zehirlenme
+    private const float SpitWindup = 1.5f;
+    private const float SpitInterruptRatio = 0.05f;
+    public const int PoisonTicks = 8;
+    private const float PoisonTickInterval = 0.5f;
+    private const float PoisonTickDamageMultiplier = 0.2f;
+
+    // BUZ DEVİ: silahları dondurur
+    private const float BreathWindup = 1.5f;
+    private const float BreathInterruptRatio = 0.05f;
+    public const float FrozenFireRate = 0.5f;
+    public const float FrozenSeconds = 4f;
+    public const int NovaShards = 16;
+    private const float NovaDamageMultiplier = 0.35f;
+
+    // KÜL LORDU: göktaşı yağmuru
+    public const int Meteors = 6;
+    private const float MeteorWarning = 1.1f;
+    private const float MeteorGap = 0.18f;
+    private const float MeteorRadius = 0.9f;
+    private const float MeteorDamageMultiplier = 1.4f;
+
+    private float weaponsFrozenUntil;
+    private bool windupInterrupted;
+
+    // Buz Devi'nin nefesi: oyuncunun ateş hızı çarpanı (WeaponController)
+    public static float PlayerFireRateMultiplier =>
+        instance != null && Time.time < instance.weaponsFrozenUntil ? FrozenFireRate : 1f;
+
+    Color ColorOf(Archetype type) => ArchetypeColors[(int)type];
+
+    // Sarmal: durur, dört kol halinde dönen kum mermileri savurur
+    IEnumerator SandSpiral()
+    {
+        Color color = ColorOf(Archetype.Sandstorm);
+        yield return Telegraph(0.6f, color);
+
+        Transform player = FindPlayer();
+
+        if (boss == null || player == null)
+            yield break;
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(0f);
+
+        Vector3 toPlayer = player.position - GetBossCenter();
+        // Kollar oyuncuya biraz uzaktan başlar, dönerek üstünden geçer
+        float angle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg - 50f;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * SpiralDamageMultiplier));
+        float elapsed = 0f;
+        int shots = 0;
+
+        while (elapsed < SpiralDuration)
+        {
+            if (boss == null || player == null)
+                yield break;
+
+            Vector3 origin = GetBossCenter();
+
+            for (int arm = 0; arm < SpiralArms; arm++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 0f, angle + arm * 360f / SpiralArms) * Vector3.right;
+                EnemyProjectile.FireDirection(origin, direction, player, damage, color, 0.75f);
+            }
+
+            if (shots % 3 == 0)
+                PlaySound(audio => audio.PlayEnemyShot());
+
+            angle += SpiralTurnPerShot;
+            shots++;
+            elapsed += SpiralShotInterval;
+            yield return new WaitForSeconds(SpiralShotInterval);
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
+    }
+
+    // Hazırlık: boss durur ve şişer; bu sırada canının ratio kadarı hasar alırsa sersemler.
+    // Sonuç windupInterrupted'da.
+    IEnumerator InterruptibleWindup(float duration, float ratio, Color color, bool warnPlayer)
+    {
+        windupInterrupted = false;
+        Transform player = FindPlayer();
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(0f);
+
+        int healthAtStart = boss.GetCurrentHealth();
+        int needed = Mathf.Max(1, Mathf.RoundToInt(boss.GetMaxHealth() * ratio));
+
+        ShowBanner(Loc.T("DURDUR ONU!"), duration);
+        PlaySound(audio => audio.PlayEliteWarning());
+
+        float elapsed = 0f;
+        float nextPulse = 0f;
+
+        while (elapsed < duration)
+        {
+            if (boss == null)
+                yield break;
+
+            if (elapsed >= nextPulse)
+            {
+                ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.45f, Color.white, color);
+
+                if (warnPlayer && player != null)
+                    ExplosionBlast.Play(player.position, 1.2f, Color.white, color);
+
+                nextPulse += 0.4f;
+            }
+
+            boss.transform.localScale = bossBaseScale * (1f + 0.12f * (elapsed / duration) + 0.03f * Mathf.Sin(elapsed * 30f));
+
+            if (healthAtStart - boss.GetCurrentHealth() >= needed)
+            {
+                windupInterrupted = true;
+                break;
+            }
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (boss == null)
+            yield break;
+
+        boss.transform.localScale = bossBaseScale;
+
+        if (windupInterrupted)
+        {
+            ShowBanner(Loc.T("SERSEMLEDİ!"), 1.5f);
+            RunStats.RegisterBossStun();
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.5f, Color.white, color);
+            PlaySound(audio => audio.PlayShieldBreak());
+            Haptics.Medium();
+
+            yield return new WaitForSeconds(StunDuration);
+        }
+    }
+
+    // ZEHİR KUSAN: şişer, durdurulamazsa oyuncuya zehir kusar (bir süre can kaybı)
+    IEnumerator ToxicSpit()
+    {
+        Color color = ColorOf(Archetype.Plaguebringer);
+        yield return InterruptibleWindup(SpitWindup, SpitInterruptRatio, color, true);
+
+        Transform player = FindPlayer();
+
+        if (boss != null && !windupInterrupted && player != null)
+        {
+            PlaySound(audio => audio.PlaySkill(SynthSounds.Sound.Poison, 1f, 0.8f));
+            yield return Fly(GetBossCenter(), player.position, 0.45f, color, 0.7f, 2.5f);
+
+            if (player != null)
+            {
+                ExplosionBlast.Play(player.position, 1.3f, Color.white, color);
+                ShowBanner(Loc.Pick("ZEHİRLENDİN!", "POISONED!"), 1.5f);
+                StartCoroutine(PoisonPlayer(player, color));
+            }
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
+    }
+
+    IEnumerator PoisonPlayer(Transform player, Color color)
+    {
+        int damage = Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * PoisonTickDamageMultiplier));
+        PlayerHealth health = player != null ? player.GetComponent<PlayerHealth>() : null;
+
+        for (int i = 0; i < PoisonTicks; i++)
+        {
+            yield return new WaitForSeconds(PoisonTickInterval);
+
+            if (health == null || player == null)
+                yield break;
+
+            health.TakeDamage(damage);
+            ExplosionBlast.Play(player.position + Vector3.up * 0.4f, 0.5f, Color.white, color);
+        }
+    }
+
+    // BUZ DEVİ: nefes alır, durdurulamazsa silahlar donar (ateş hızı yarıya iner)
+    IEnumerator FrostBreath()
+    {
+        Color color = ColorOf(Archetype.FrostGiant);
+        yield return InterruptibleWindup(BreathWindup, BreathInterruptRatio, color, true);
+
+        Transform player = FindPlayer();
+
+        if (boss != null && !windupInterrupted && player != null)
+        {
+            PlaySound(audio => audio.PlaySkill(SynthSounds.Sound.Vortex, 1f, 1.3f));
+            yield return Fly(GetBossCenter(), player.position, 0.35f, color, 1.1f, 3f);
+
+            weaponsFrozenUntil = Time.time + FrozenSeconds;
+            ExplosionBlast.Play(player.position, 1.6f, Color.white, color);
+            ScreenFX.Flash(color, 0.25f);
+            ShowBanner(Loc.Pick("SİLAHLARIN DONDU!", "WEAPONS FROZEN!"), 1.8f);
+            Haptics.Medium();
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
+    }
+
+    // BUZ DEVİ: iki halka buz kıymığı
+    IEnumerator IceNova()
+    {
+        Color color = ColorOf(Archetype.FrostGiant);
+        yield return Telegraph(0.6f, color);
+
+        Transform player = FindPlayer();
+        int damage = Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * NovaDamageMultiplier));
+
+        for (int ring = 0; ring < 2; ring++)
+        {
+            if (boss == null || player == null)
+                yield break;
+
+            Vector3 origin = GetBossCenter();
+            float offset = ring * 180f / NovaShards;
+
+            for (int i = 0; i < NovaShards; i++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 0f, offset + i * 360f / NovaShards) * Vector3.right;
+                EnemyProjectile.FireDirection(origin, direction, player, damage, color, 0.9f);
+            }
+
+            ExplosionBlast.Play(origin, GetBossSize() * 0.6f, Color.white, color);
+            PlaySound(audio => audio.PlayEnemyShot());
+            yield return new WaitForSeconds(0.4f);
+        }
+    }
+
+    // GÖLGE AVCISI: hızla atılan gölge koşucuları
+    IEnumerator ShadowPack(EnemySpawner spawner)
+    {
+        Color color = ColorOf(Archetype.ShadowStalker);
+        yield return Telegraph(0.5f, color);
+
+        int count = Mathf.Min(4, 2 + (bossCount - 1) / 4);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (boss == null || spawner == null)
+                yield break;
+
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.5f, Color.black, color);
+            spawner.SpawnMinion(EnemyVariant.Kind.Dasher);
+            yield return new WaitForSeconds(0.3f);
+        }
+    }
+
+    // KÜL LORDU: halkalarla işaretlenen göktaşları; sonuncusu oyuncuya
+    IEnumerator MeteorRain()
+    {
+        Color color = ColorOf(Archetype.AshLord);
+        yield return Telegraph(0.6f, color);
+
+        Transform player = FindPlayer();
+
+        if (boss == null || player == null)
+            yield break;
+
+        ShowBanner(Loc.Pick("GÖKTAŞI YAĞMURU!", "METEOR SHOWER!"), 1.5f);
+        PlaySound(audio => audio.PlaySkill(SynthSounds.Sound.BombWhistle));
+
+        Vector3 from = GetBossCenter();
+        Vector3 to = player.position;
+
+        for (int i = 0; i < Meteors; i++)
+        {
+            bool last = i == Meteors - 1;
+            float t = (i + 1f) / Meteors;
+            Vector3 target = last
+                ? to
+                : Vector3.Lerp(from, to, t * 0.85f) + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-1f, 1f), 0f);
+            target.z = 0f;
+
+            StartCoroutine(MeteorStrike(target, last ? player : null, color));
+            yield return new WaitForSeconds(MeteorGap);
+        }
+
+        yield return new WaitForSeconds(MeteorWarning);
+    }
+
+    IEnumerator MeteorStrike(Vector3 target, Transform player, Color color)
+    {
+        GameObject marker = CreateMarker(target, MeteorRadius, color);
+        SpriteRenderer markerRenderer = marker.GetComponent<SpriteRenderer>();
+        float elapsed = 0f;
+
+        while (elapsed < MeteorWarning)
+        {
+            elapsed += Time.deltaTime;
+
+            if (player != null)
+                target = player.position;
+
+            marker.transform.position = target;
+            Color c = color;
+            c.a = 0.45f + 0.45f * Mathf.Abs(Mathf.Sin(elapsed * 9f));
+            markerRenderer.color = c;
+            marker.transform.localScale = Vector3.one * MeteorRadius * 2f * (1.15f - 0.15f * elapsed / MeteorWarning);
+            yield return null;
+        }
+
+        Destroy(marker);
+
+        // Göktaşı yukarıdan düşer
+        yield return Fly(target + new Vector3(1.8f, 7f, 0f), target, 0.25f, color, 0.8f, 2.2f);
+
+        PixelExplosion.Play(target, MeteorRadius);
+        PlaySound(audio => audio.PlayExplosion());
+        Shake(0.15f, 0.2f);
+
+        if (player != null)
+        {
+            Haptics.Heavy();
+            PlayerHealth health = player.GetComponent<PlayerHealth>();
+
+            if (health != null)
+                health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * MeteorDamageMultiplier)));
+        }
+    }
+
+    static GameObject CreateMarker(Vector3 position, float radius, Color color)
+    {
+        GameObject marker = new GameObject("BossMarker");
+        marker.transform.position = position;
+        marker.transform.localScale = Vector3.one * radius * 2f;
+
+        SpriteRenderer renderer = marker.AddComponent<SpriteRenderer>();
+        renderer.sprite = RuntimeSprites.Ring;
+        renderer.color = color;
+        renderer.sortingOrder = 57;
+        return marker;
+    }
+
+    // Boss'tan çıkan / gökten düşen parlak top (görsel)
+    static IEnumerator Fly(Vector3 from, Vector3 to, float duration, Color color, float size, float arc)
+    {
+        GameObject orb = new GameObject("BossOrb");
+        orb.transform.localScale = Vector3.one * size;
+
+        SpriteRenderer glow = orb.AddComponent<SpriteRenderer>();
+        glow.sprite = RuntimeSprites.SoftCircle;
+        glow.color = color;
+        glow.sortingOrder = 60;
+
+        GameObject core = new GameObject("Core");
+        core.transform.SetParent(orb.transform, false);
+        core.transform.localScale = Vector3.one * 0.4f;
+        SpriteRenderer coreRenderer = core.AddComponent<SpriteRenderer>();
+        coreRenderer.sprite = RuntimeSprites.SolidCircle;
+        coreRenderer.color = Color.Lerp(color, Color.white, 0.6f);
+        coreRenderer.sortingOrder = 61;
+
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            Vector3 position = Vector3.Lerp(from, to, t);
+            position.y += Mathf.Sin(t * Mathf.PI) * arc * 0.3f;
+            orb.transform.position = position;
+            yield return null;
+        }
+
+        Destroy(orb);
+    }
+
+    // ==================================
     // BOSS YENİLDİ
     // ==================================
 
@@ -1047,6 +1536,9 @@ public class BossWaveManager : MonoBehaviour
         {
             QueueBoss();
         }
+
+        // Klasik oyun: boss sonrası dükkan
+        RunShopUI.OfferAfterBoss();
     }
 
     void EndBossFight()
@@ -1063,6 +1555,7 @@ public class BossWaveManager : MonoBehaviour
         }
 
         bossMovement = null;
+        weaponsFrozenUntil = 0f;
         barRoot.SetActive(false);
         PlaySound(audio => audio.SetBossMusic(false));
     }

@@ -48,6 +48,7 @@ public class RunSummaryUI : MonoBehaviour
             instance.root.SetActive(false);
 
         DamageReportUI.Hide();
+        BuildCardUI.Hide();
     }
 
     public static void SetDoubleGoldBonus(int bonus)
@@ -261,13 +262,24 @@ public class RunSummaryUI : MonoBehaviour
 
         // HASAR TABLOSU: hangi kart ne kadar hasar verdi
         Button report = UIBuilder.CreateButton(theme, panel, "DamageReportButton", Loc.Pick("HASAR TABLOSU", "DAMAGE REPORT"), false, out TextMeshProUGUI reportLabel);
-        UIBuilder.Place((RectTransform)report.transform, new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(330f, 64f));
+        UIBuilder.Place((RectTransform)report.transform, new Vector2(0.5f, 0f), new Vector2(-95f, 118f), new Vector2(190f, 64f));
         reportLabel.fontSize = 28f;
         UIBuilder.Fit(reportLabel);
         report.onClick.AddListener(() =>
         {
             UIBuilder.PlayClick();
             DamageReportUI.Show();
+        });
+
+        // YAPI KARTI: kartlar, evrimler, sinerjiler (ekran görüntüsü için)
+        Button build = UIBuilder.CreateButton(theme, panel, "BuildCardButton", Loc.Pick("YAPI KARTI", "BUILD CARD"), false, out TextMeshProUGUI buildLabel);
+        UIBuilder.Place((RectTransform)build.transform, new Vector2(0.5f, 0f), new Vector2(95f, 118f), new Vector2(190f, 64f));
+        buildLabel.fontSize = 28f;
+        UIBuilder.Fit(buildLabel);
+        build.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            BuildCardUI.Show(level, kills, score, seconds);
         });
 
         root = canvas.gameObject;

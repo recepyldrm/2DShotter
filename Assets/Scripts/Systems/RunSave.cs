@@ -30,6 +30,7 @@ public static class RunSave
         public float health = 1f;
         public int pendingCards;
         public int swapsDone;
+        public float seconds;   // oyunun o ana kadarki süresi (devam edince buradan sürer)
         public List<int> cardTypes = new List<int>();
         public List<int> cardRarities = new List<int>();
         public long savedAt;

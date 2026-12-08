@@ -137,6 +137,23 @@ public class DebugMenu : MonoBehaviour
         BossWaveManager.ForceBoss();
     }
 
+    // Her basışta sıradaki bölüm boss'u (Kum Fırtınası, Zehir Kusan, Buz Devi, Gölge Avcısı, Kül Lordu)
+    private int stageBossIndex;
+
+    void SpawnStageBoss()
+    {
+        Close();
+        int count = BossWaveManager.ArchetypeTitles.Length - BossWaveManager.ClassicArchetypeCount;
+        BossWaveManager.ForceBoss((BossWaveManager.Archetype)(BossWaveManager.ClassicArchetypeCount + stageBossIndex % count));
+        stageBossIndex++;
+    }
+
+    void OpenShop()
+    {
+        Close();
+        RunShopUI.OpenNow();
+    }
+
     void OpenCards()
     {
         if (LevelUpCardManager.Instance != null)
@@ -187,6 +204,15 @@ public class DebugMenu : MonoBehaviour
         {
             PlayerProgress.UnlockWeapon(weapon.id);
         }
+    }
+
+    // Sıradaki olay: altın yağmuru -> elit akını -> karanlık
+    private int nextEvent = 1;
+
+    void StartRunEvent()
+    {
+        RunEvents.StartEvent((RunEvents.Kind)nextEvent);
+        nextEvent = nextEvent % 3 + 1;
     }
 
     void SpawnElite()
@@ -342,6 +368,9 @@ public class DebugMenu : MonoBehaviour
         AddButton(content, "SEVİYE ATLA", LevelUp, true, true);
         AddButton(content, "BOSS ÇAĞIR", SpawnBoss, true, true);
         AddButton(content, "ELİT ÇAĞIR", SpawnElite, false, true);
+        AddButton(content, "OLAY BAŞLAT", StartRunEvent, false, true);
+        AddButton(content, "BÖLÜM BOSS'U ÇAĞIR", SpawnStageBoss, false, true);
+        AddButton(content, "DÜKKANI AÇ", OpenShop, false, true);
         AddButton(content, "EŞYA DÜŞÜR", DropPickups, false, true);
         AddButton(content, "KART EKRANINI AÇ", OpenCards, false, true);
         AddButton(content, "TÜM DÜŞMANLARI ÖLDÜR", KillAllEnemies, false, true);

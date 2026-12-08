@@ -12,8 +12,17 @@ public class Turret : MonoBehaviour
     private static Turret instance;
     private static Sprite baseSprite;
     private static Sprite barrelSprite;
+    private static Sprite gatlingBaseSprite;
+    private static Sprite gatlingBarrelSprite;
+
+    private static readonly Color32 GatlingGold = new Color32(214, 160, 40, 255);
+    private static readonly Color32 GatlingDark = new Color32(120, 82, 16, 255);
+
+    private SpriteRenderer glow;
+    private bool gatlingLook;
 
     private SpriteRenderer body;
+    private SpriteRenderer barrelRenderer;
     private Transform barrel;
     private SpriteRenderer flash;
     private LineRenderer tracer;
@@ -35,7 +44,7 @@ public class Turret : MonoBehaviour
         barrel = new GameObject("Barrel").transform;
         barrel.SetParent(transform, false);
         barrel.localPosition = new Vector3(0f, 0.36f, 0f);
-        SpriteRenderer barrelRenderer = barrel.gameObject.AddComponent<SpriteRenderer>();
+        barrelRenderer = barrel.gameObject.AddComponent<SpriteRenderer>();
         barrelRenderer.sprite = BarrelSprite;
         barrelRenderer.sortingOrder = SortingOrder + 1;
 
@@ -46,6 +55,14 @@ public class Turret : MonoBehaviour
         flash.sprite = RuntimeSprites.SoftCircle;
         flash.color = new Color(1f, 0.85f, 0.4f, 0f);
         flash.sortingOrder = SortingOrder + 2;
+
+        glow = new GameObject("Glow").AddComponent<SpriteRenderer>();
+        glow.transform.SetParent(transform, false);
+        glow.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+        glow.transform.localScale = Vector3.one * 1.6f;
+        glow.sprite = RuntimeSprites.SoftCircle;
+        glow.sortingOrder = SortingOrder - 1;
+        glow.enabled = false;
 
         tracer = gameObject.AddComponent<LineRenderer>();
         tracer.positionCount = 2;
@@ -77,6 +94,7 @@ public class Turret : MonoBehaviour
 
         body.enabled = visible;
         barrel.gameObject.SetActive(visible);
+        glow.enabled = visible && gatlingLook;
 
         if (!visible)
         {
@@ -85,6 +103,12 @@ public class Turret : MonoBehaviour
         }
 
         transform.position = player.transform.position + new Vector3(ForwardOffset, 0f, 0f);
+
+        // GATLING KALESİ: altın taret ve arkasında titreşen parıltı
+        SetGatlingLook(stats.gatlingTurret);
+
+        if (gatlingLook)
+            glow.color = new Color(1f, 0.75f, 0.2f, 0.32f + 0.12f * Mathf.Sin(Time.time * 6f));
 
         float dt = Time.deltaTime;
 
@@ -151,6 +175,49 @@ public class Turret : MonoBehaviour
 
         return best;
     }
+
+    void SetGatlingLook(bool gatling)
+    {
+        if (gatlingLook == gatling)
+            return;
+
+        gatlingLook = gatling;
+        body.sprite = gatling ? GatlingBaseSprite : BaseSprite;
+        barrelRenderer.sprite = gatling ? GatlingBarrelSprite : BarrelSprite;
+        tracer.startWidth = gatling ? 0.08f : 0.05f;
+    }
+
+    static readonly string[] BaseRows =
+    {
+        "...#####...",
+        "...#####...",
+        "....###....",
+        "....###....",
+        "...#.#.#...",
+        "..#..#..#..",
+        ".#...#...#.",
+        "#....#....#",
+    };
+
+    // Gatling: üç namlulu, kalın gövde
+    static readonly string[] GatlingBarrelRows =
+    {
+        "####.......",
+        "###########",
+        "####.......",
+        "###########",
+        "####.......",
+        "###########",
+        "####.......",
+    };
+
+    static Sprite GatlingBaseSprite =>
+        gatlingBaseSprite != null ? gatlingBaseSprite : gatlingBaseSprite =
+            RuntimeSprites.FromRows("TurretBaseGatling", BaseRows, c => GatlingDark, 22f, new Vector2(0.5f, 0f));
+
+    static Sprite GatlingBarrelSprite =>
+        gatlingBarrelSprite != null ? gatlingBarrelSprite : gatlingBarrelSprite =
+            RuntimeSprites.FromRows("TurretBarrelGatling", GatlingBarrelRows, c => GatlingGold, 22f, new Vector2(0.1f, 0.5f));
 
     // Üç ayaklı sehpa ve gövde (oyuncu gibi koyu siluet)
     static Sprite BaseSprite

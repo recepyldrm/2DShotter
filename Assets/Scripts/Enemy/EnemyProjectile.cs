@@ -22,6 +22,7 @@ public class EnemyProjectile : MonoBehaviour
     private Vector3 velocity;
     private int damage;
     private float age;
+    private SpriteRenderer glowRenderer;
 
     public static void Fire(Vector3 origin, Transform target, int damage)
     {
@@ -40,13 +41,18 @@ public class EnemyProjectile : MonoBehaviour
         EnemyProjectile projectile = Get();
         projectile.transform.position = new Vector3(origin.x, origin.y, 0f);
         projectile.velocity = direction.normalized * Speed;
+        projectile.SetColor(GlowColor);
         projectile.damage = damage;
         projectile.age = 0f;
         projectile.gameObject.SetActive(true);
     }
 
     // Belirli bir yöne atış (boss yaylımı). target: hasar alacak oyuncu.
-    public static void FireDirection(Vector3 origin, Vector3 direction, Transform target, int damage)
+    public static void FireDirection(Vector3 origin, Vector3 direction, Transform target, int damage) =>
+        FireDirection(origin, direction, target, damage, GlowColor, 0.8f);
+
+    // Renkli / farklı hızda atış (bölüm boss'ları: kum, buz...)
+    public static void FireDirection(Vector3 origin, Vector3 direction, Transform target, int damage, Color glow, float speedScale)
     {
         if (target == null)
             return;
@@ -60,7 +66,8 @@ public class EnemyProjectile : MonoBehaviour
 
         EnemyProjectile projectile = Get();
         projectile.transform.position = new Vector3(origin.x, origin.y, 0f);
-        projectile.velocity = direction.normalized * Speed * 0.8f;
+        projectile.velocity = direction.normalized * Speed * speedScale;
+        projectile.SetColor(glow);
         projectile.damage = damage;
         projectile.age = 0f;
         projectile.gameObject.SetActive(true);
@@ -129,8 +136,15 @@ public class EnemyProjectile : MonoBehaviour
         if (material != null) coreRenderer.sharedMaterial = material;
 
         EnemyProjectile projectile = go.AddComponent<EnemyProjectile>();
+        projectile.glowRenderer = glow;
         go.SetActive(false);
         return projectile;
+    }
+
+    void SetColor(Color color)
+    {
+        if (glowRenderer != null)
+            glowRenderer.color = color;
     }
 
     void Update()

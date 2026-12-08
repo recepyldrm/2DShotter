@@ -417,11 +417,12 @@ public static class CardIcons
                     : Clear;
 
             case UpgradeCardData.UpgradeType.Turret:
-                // Sehpa üstünde namlu ve sarı iz
+                // Sehpa üstünde namlu ve ağız ateşi (koyu zeminde de seçilsin diye açık renkler)
                 return (x, y) =>
-                    Line(x, y, 0.75f, 0.35f, 0.95f, 0.35f, 0.07f) ? Gold
-                    : Box(x, y, -0.35f, 0.15f, 0.25f, 0.55f) || Box(x, y, 0.2f, 0.28f, 0.7f, 0.42f) ? Steel
-                    : Line(x, y, -0.05f, 0.15f, -0.6f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, 0.5f, -0.8f, 0.09f) || Line(x, y, -0.05f, 0.15f, -0.05f, -0.8f, 0.09f) ? Outline
+                    Circle(x, y, 0.88f, 0.35f, 0.13f) ? (Circle(x, y, 0.88f, 0.35f, 0.06f) ? White : Orange)
+                    : Box(x, y, -0.3f, 0.2f, 0.2f, 0.5f) || Box(x, y, 0.2f, 0.3f, 0.72f, 0.4f) ? Steel
+                    : Box(x, y, -0.38f, 0.12f, 0.28f, 0.58f) || Box(x, y, 0.15f, 0.22f, 0.78f, 0.48f) ? Outline
+                    : Line(x, y, -0.05f, 0.12f, -0.6f, -0.8f, 0.08f) || Line(x, y, -0.05f, 0.12f, 0.5f, -0.8f, 0.08f) || Line(x, y, -0.05f, 0.12f, -0.05f, -0.8f, 0.08f) ? DarkGold
                     : Clear;
 
             case UpgradeCardData.UpgradeType.CurseGlassCannon:

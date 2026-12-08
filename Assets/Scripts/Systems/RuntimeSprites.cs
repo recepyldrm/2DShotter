@@ -16,6 +16,15 @@ public static class RuntimeSprites
             return a * a;
         });
 
+    // KARANLIK olayı: ortası delik (görüş alanı), dışı koyu
+    private static Sprite darknessHole;
+    public static Sprite DarknessHole =>
+        darknessHole != null ? darknessHole : darknessHole = Create(256, (x, y) =>
+        {
+            float d = Mathf.Sqrt(x * x + y * y);
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.2f, d));
+        });
+
     // Kenarı hafif yumuşatılmış dolu daire (mermi)
     public static Sprite SolidCircle =>
         solidCircle != null ? solidCircle : solidCircle = Create(32, (x, y) =>

@@ -1226,6 +1226,9 @@ public class EnemyHealth : MonoBehaviour
         // Boss / elit: altın ödülünden (10x+) ayrı, ölçülü tecrübe
         multiplier *= SpecialXpMultiplier * VariantRewardMultiplier;
 
+        // KARANLIK olayı
+        multiplier *= RunEvents.XpMultiplier;
+
         int finalXP =
             Mathf.Max(
                 1,

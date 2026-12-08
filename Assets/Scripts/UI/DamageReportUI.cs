@@ -128,7 +128,7 @@ public class DamageReportUI : MonoBehaviour
         UIBuilder.Fit(amount, 0.6f);
     }
 
-    static Sprite IconFor(RunStats.DamageSource source)
+    public static Sprite IconFor(RunStats.DamageSource source)
     {
         UpgradeCardData.UpgradeType? card = RunStats.SourceCard(source);
 

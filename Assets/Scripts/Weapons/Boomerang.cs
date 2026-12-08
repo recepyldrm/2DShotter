@@ -11,6 +11,11 @@ public class Boomerang : MonoBehaviour
     private const float CatchDistance = 0.4f;
     private const float MaxLifetime = 5f;
 
+    // ÖLÜM ÇARKI evrimi
+    public const float WheelScale = 1.6f;
+    public const float WheelHover = 0.8f;
+    private const float WheelRehit = 0.3f;
+
     public static int ActiveCount { get; private set; }
 
     private static Sprite sprite;
@@ -25,8 +30,11 @@ public class Boomerang : MonoBehaviour
     private float age;
     private bool returning;
     private float returnSpeed;
+    private bool wheel;
+    private float hover;
+    private float rehit;
 
-    public static void Throw(Vector3 origin, Vector2 direction, float range, int damage)
+    public static void Throw(Vector3 origin, Vector2 direction, float range, int damage, bool wheel = false)
     {
         if (direction.sqrMagnitude < 0.0001f)
             direction = Vector2.right;
@@ -38,6 +46,13 @@ public class Boomerang : MonoBehaviour
         boomerang.damage = damage;
         boomerang.outTime = Mathf.Max(0.4f, range / OutSpeed);
         boomerang.transform.position = origin;
+        boomerang.wheel = wheel;
+
+        if (wheel)
+        {
+            boomerang.transform.localScale = Vector3.one * WheelScale;
+            boomerang.GetComponent<SpriteRenderer>().color = new Color(1f, 0.6f, 0.55f, 1f);
+        }
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlaySkill(SynthSounds.Sound.Boomerang, 0.7f);
@@ -75,8 +90,24 @@ public class Boomerang : MonoBehaviour
 
             if (t >= 1f)
             {
-                returning = true;
-                struck.Clear(); // dönüşte yeniden vurabilir
+                // ÖLÜM ÇARKI: uçta bir süre dönerek keser (vurduklarına tekrar vurur)
+                if (wheel && hover < WheelHover)
+                {
+                    hover += dt;
+                    rehit -= dt;
+                    transform.Rotate(0f, 0f, SpinSpeed * dt);
+
+                    if (rehit <= 0f)
+                    {
+                        rehit = WheelRehit;
+                        struck.Clear();
+                    }
+                }
+                else
+                {
+                    returning = true;
+                    struck.Clear(); // dönüşte yeniden vurabilir
+                }
             }
         }
         else
@@ -114,7 +145,9 @@ public class Boomerang : MonoBehaviour
 
             Vector2 offset = enemy.transform.position + new Vector3(0f, 0.3f, 0f) - position;
 
-            if (offset.sqrMagnitude <= HitRadius * HitRadius)
+            float reach = wheel ? HitRadius * WheelScale : HitRadius;
+
+            if (offset.sqrMagnitude <= reach * reach)
                 toHit.Add(enemy);
         }
 

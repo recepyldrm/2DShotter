@@ -69,7 +69,7 @@ public static class RunStats
     public static void RegisterPickup() => PickupsCollected++;
 
     static int PlayerLevel => LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0;
-    static float RunSeconds => Time.timeSinceLevelLoad;
+    static float RunSeconds => GameManager.RunSeconds;
 
     // Analitikle birlikte kaydeden kısa yollar
     public static void EvolutionMade(UpgradeCardData.UpgradeType type)

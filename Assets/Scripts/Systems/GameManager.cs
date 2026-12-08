@@ -87,6 +87,7 @@ public class GameManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            runSecondsOffset = 0f; // yeni sahne = yeni oyun (devam edilirse RestoreRun ayarlar)
         }
         else
         {
@@ -122,6 +123,9 @@ public class GameManager : MonoBehaviour
         if (!resuming && RunBriefingUI.ShouldShow)
             RunBriefingUI.Show();
 
+        // Ara sıra kısa olaylar (klasik oyun)
+        RunEvents.Ensure();
+
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
         {
@@ -146,6 +150,13 @@ public class GameManager : MonoBehaviour
         // Kaldığın yerden devam: kartlar zaten kayıtta, başlangıç kartı verilmez
         if (resuming)
             return;
+
+        // CEP HARÇLIĞI: oyun içi başlangıç altını (kazanılmış sayılmaz)
+        if (PermanentUpgrades.StartGoldAmount > 0)
+        {
+            gold += PermanentUpgrades.StartGoldAmount;
+            UpdateUI();
+        }
 
         // HIZLI BAŞLANGIÇ: oyunun başında ücretsiz kart seçimi
         if (PermanentUpgrades.StartCards > 0)
@@ -257,6 +268,10 @@ public class GameManager : MonoBehaviour
     // ==================================
 
     private float secondsCommitted = 0f;
+
+    // Oyunun süresi: sahne yüklendiğinden beri geçen süre + devam edilen kayıttaki süre
+    private static float runSecondsOffset;
+    public static float RunSeconds => runSecondsOffset + Time.timeSinceLevelLoad;
     private int accountXpGranted = 0;
 
     // Codex sayıları, oynama süresi, mod rekorları ve hesap tecrübesi.
@@ -269,7 +284,7 @@ public class GameManager : MonoBehaviour
 
         Codex.CommitKills();
 
-        float seconds = Time.timeSinceLevelLoad;
+        float seconds = RunSeconds;
         int newSeconds = Mathf.FloorToInt(seconds - secondsCommitted);
 
         if (newSeconds > 0)
@@ -386,7 +401,7 @@ public class GameManager : MonoBehaviour
             CurrentLevel,
             score,
             killsThisRun,
-            Time.timeSinceLevelLoad,
+            RunSeconds,
             isGameOver,
             WeaponCatalog.Selected.id
         );
@@ -399,7 +414,7 @@ public class GameManager : MonoBehaviour
             CurrentLevel,
             score,
             killsThisRun,
-            Time.timeSinceLevelLoad,
+            RunSeconds,
             RunStats.Evolutions,
             isGameOver && !timeUp
         );
@@ -421,6 +436,10 @@ public class GameManager : MonoBehaviour
 
     public void AddGold(int amount)
     {
+        // ALTIN YAĞMURU olayı
+        if (amount > 0)
+            amount = Mathf.RoundToInt(amount * RunEvents.GoldMultiplier);
+
         gold += amount;
 
         if (amount > 0)
@@ -513,7 +532,7 @@ public class GameManager : MonoBehaviour
         CommitRunProgress(true);
         UpdateEarnedGoldText();
 
-        GameAnalytics.PlayerDied(CurrentLevel, score, killsThisRun, Time.timeSinceLevelLoad, reviveUsed);
+        GameAnalytics.PlayerDied(CurrentLevel, score, killsThisRun, RunSeconds, reviveUsed);
         if (DailyChallenge.IsActive)
         {
             DailyChallenge.SubmitScore(score);
@@ -556,7 +575,7 @@ public class GameManager : MonoBehaviour
         offers.Show();
 
         // Sağ tarafta bu oyunun özeti
-        RunSummaryUI.Show(score, CurrentLevel, killsThisRun, goldEarnedThisRun, Time.timeSinceLevelLoad);
+        RunSummaryUI.Show(score, CurrentLevel, killsThisRun, goldEarnedThisRun, RunSeconds);
 
         // Canlanmadan önce 2x altın alındıysa özet onu da göstersin.
         if (doubleGoldUsed)
@@ -723,7 +742,8 @@ public class GameManager : MonoBehaviour
             bossKills = bossKillsThisRun,
             goldEarned = goldEarnedThisRun,
             reviveUsed = reviveUsed,
-            health = hasPlayer ? player.HealthFraction : 1f
+            health = hasPlayer ? player.HealthFraction : 1f,
+            seconds = RunSeconds
         };
 
         if ((object)LevelUpCardManager.Instance != null)
@@ -743,6 +763,10 @@ public class GameManager : MonoBehaviour
         goldEarnedThisRun = goldDepositedThisRun = data.goldEarned;
         reviveUsed = data.reviveUsed;
         runCounted = true;
+
+        // Süre kayıttan sürer; önceki kısım kariyere zaten yazıldı
+        runSecondsOffset = Mathf.Max(0f, data.seconds) - Time.timeSinceLevelLoad;
+        secondsCommitted = Mathf.Max(0f, data.seconds);
         accountXpGranted = AccountLevel.RunXp(data.kills, data.level, data.bossKills);
 
         UpdateUI();

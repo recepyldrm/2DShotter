@@ -34,6 +34,7 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI languageText;
     private TextMeshProUGUI hintsText;
     private TextMeshProUGUI briefingText;
+    private TextMeshProUGUI cinematicText;
     private bool hintsReset;
 
     public System.Action OnClosed;
@@ -97,6 +98,9 @@ public class SettingsUI : MonoBehaviour
 
         if (briefingText != null)
             briefingText.text = RunBriefingUI.Hidden ? Loc.Pick("KAPALI", "OFF") : Loc.Pick("AÇIK", "ON");
+
+        if (cinematicText != null)
+            cinematicText.text = EvolutionCinematic.SettingLabel(EvolutionCinematic.Setting);
     }
 
     static string OnOff(bool on) => Loc.T(on ? "AÇIK" : "KAPALI");
@@ -284,6 +288,15 @@ public class SettingsUI : MonoBehaviour
         CreateHint(content, Loc.Pick(
             "Her yeni oyundan önce amaç ve kart rehberi gösterilir.",
             "Shows the goal and card guide before each new run."));
+
+        cinematicText = CreateToggleButton(CreateRow(content, Loc.Pick("EVRİM / SİNERJİ ANI", "EVOLUTION / SYNERGY SCENES")), () =>
+        {
+            EvolutionCinematic.Setting = EvolutionCinematic.NextSetting(EvolutionCinematic.Setting);
+        });
+
+        CreateHint(content, Loc.Pick(
+            "Evrim ve sinerji açılınca ekranı kaplayan gösteri: AÇIK, KISA ya da KAPALI.",
+            "The full-screen scene when an evolution or synergy unlocks: ON, SHORT or OFF."));
     }
 
     // Solda başlık, sağda kontrol alanı olan satır. Kontrol alanını döner.

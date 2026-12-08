@@ -194,6 +194,7 @@ public class PlayerStats : MonoBehaviour
         fireRateMultiplier += PermanentUpgrades.BonusFireRate;
         criticalChance = Mathf.Clamp01(criticalChance + PermanentUpgrades.BonusCritChance);
         criticalDamageMultiplier += PermanentUpgrades.BonusCritDamage;
+        bossDamageMultiplier += PermanentUpgrades.BonusBossDamage;
 
         // Seçili pilot
         Pilots.Pilot pilot = Pilots.Selected;
@@ -785,7 +786,7 @@ public class PlayerStats : MonoBehaviour
 
         poisonTimer = poisonInterval;
         int damage = Mathf.Max(1, Mathf.RoundToInt(poisonDamage * damageMultiplier));
-        PoisonCloud.Spawn(target.transform.position, poisonRadius, damage, poisonDuration);
+        PoisonCloud.Spawn(target.transform.position, poisonRadius, damage, poisonDuration, plague);
     }
 
     void TickFlame(float dt)
@@ -845,7 +846,7 @@ public class PlayerStats : MonoBehaviour
         }
 
         airstrikeTimer = airstrikeInterval;
-        Airstrike.Call(airstrikeBombs, Mathf.Max(1, Mathf.RoundToInt(airstrikeDamage * damageMultiplier)));
+        Airstrike.Call(airstrikeBombs, Mathf.Max(1, Mathf.RoundToInt(airstrikeDamage * damageMultiplier)), bomberFleet ? BomberBlastScale : 1f);
     }
 
     void TickRockets(float dt)
@@ -925,7 +926,7 @@ public class PlayerStats : MonoBehaviour
         for (int i = 0; i < boomerangCount; i++)
         {
             float spread = (i - (boomerangCount - 1) * 0.5f) * 14f;
-            Boomerang.Throw(origin, Quaternion.Euler(0f, 0f, spread) * direction, boomerangRange, damage);
+            Boomerang.Throw(origin, Quaternion.Euler(0f, 0f, spread) * direction, boomerangRange, damage, deathWheel);
         }
     }
 
@@ -1546,6 +1547,11 @@ public class PlayerStats : MonoBehaviour
 
     // Yeni evrimlerin bayrakları (JSON taban anına dahil olsun diye public)
     public bool prismLaser = false;
+    public bool gatlingTurret = false;
+    public bool deathWheel = false;
+    public bool bomberFleet = false;
+    public bool plague = false;
+    public const float BomberBlastScale = 1.4f;
     public bool blackHole = false;
     public bool toxicFlame = false;
 
@@ -1636,6 +1642,30 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.EvoBlackHole:
                 blackHole = true;
                 vortexRadius += 0.8f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoGatling:
+                gatlingTurret = true;
+                turretInterval *= 0.5f;
+                turretDamage = Mathf.RoundToInt(turretDamage * 1.3f);
+                turretRange *= 1.3f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoDeathWheel:
+                deathWheel = true;
+                boomerangCount += 1;
+                boomerangDamage = Mathf.RoundToInt(boomerangDamage * 1.3f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoBomberFleet:
+                bomberFleet = true;
+                airstrikeBombs *= 2;
+                airstrikeInterval *= 0.7f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoPlague:
+                plague = true;
+                poisonDamage = Mathf.RoundToInt(poisonDamage * 1.3f);
                 break;
 
             case UpgradeCardData.UpgradeType.EvoToxicFlame:

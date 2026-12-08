@@ -100,7 +100,13 @@ public class UpgradeCardData : ScriptableObject
         // Lanetli kartlar: güçlü ama bedelli (tek seviye)
         CurseGlassCannon,
         CurseFrenzy,
-        CurseGreed
+        CurseGreed,
+
+        // Yeni evrimler (2)
+        EvoGatling,
+        EvoDeathWheel,
+        EvoBomberFleet,
+        EvoPlague
     }
 
     public enum Rarity

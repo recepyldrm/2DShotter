@@ -73,6 +73,19 @@ public static class PermanentUpgrades
     public static readonly Upgrade SecondChance =
         new Upgrade("second_chance", "İKİNCİ ŞANS", "Oyun başına {0} kez ölümden dön", 1, 3000, 1f, 1f);
 
+    // Dükkan, kart nadirliği ve bölüm boss'larıyla gelen yükseltmeler
+    public static readonly Upgrade StartGold =
+        new Upgrade("start_gold", "CEP HARÇLIĞI", "Oyuna +{0} altınla başla", 5, 250, 1.5f, 40f);
+
+    public static readonly Upgrade ShopDiscount =
+        new Upgrade("shop_discount", "PAZARLIKÇI", "Dükkanda -%{0} fiyat", 5, 300, 1.6f, 6f);
+
+    public static readonly Upgrade CardLuck =
+        new Upgrade("card_luck", "ŞANSLI YILDIZ", "+%{0} nadir kart şansı", 5, 350, 1.6f, 10f);
+
+    public static readonly Upgrade BossSlayer =
+        new Upgrade("boss_slayer", "DEV KIRAN", "+%{0} boss'lara hasar", 5, 300, 1.55f, 6f);
+
     public static readonly Upgrade[] All =
     {
         StartHealth,
@@ -88,7 +101,11 @@ public static class PermanentUpgrades
         PickupLuck,
         PickupDuration,
         HeadStart,
-        SecondChance
+        SecondChance,
+        StartGold,
+        ShopDiscount,
+        CardLuck,
+        BossSlayer
     };
 
     public static Upgrade Find(string id)
@@ -167,6 +184,18 @@ public static class PermanentUpgrades
 
     // Oyun başına kaç kez ölümden dönülür (Hardcore'da kapalı: tek can kuralı)
     public static int SecondChances => GameModes.OneHitDeath ? 0 : Mathf.RoundToInt(GetValue(SecondChance));
+
+    // Oyun başındaki oyun içi altın
+    public static int StartGoldAmount => Mathf.RoundToInt(GetValue(StartGold));
+
+    // Dükkan fiyat çarpanı (0.7 = %30 indirim)
+    public static float ShopPriceMultiplier => Mathf.Clamp(1f - GetValue(ShopDiscount) / 100f, 0.5f, 1f);
+
+    // Nadir / epik / efsanevi kart olasılıklarına eklenen oran (0.3 = +%30)
+    public static float RarityLuck => GetValue(CardLuck) / 100f;
+
+    // Boss'lara hasar çarpanına eklenen oran
+    public static float BonusBossDamage => GetValue(BossSlayer) / 100f;
 
     // Oyun başında gösterilecek aktif bonuslar (örn. "+20 maksimum can")
     public static System.Collections.Generic.List<string> GetActiveBonusTexts()
