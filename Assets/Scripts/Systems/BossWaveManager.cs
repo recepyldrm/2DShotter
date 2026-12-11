@@ -22,10 +22,10 @@ public class BossWaveManager : MonoBehaviour
     private const float BaseDamageMultiplier = 1.3f;
 
     // Otomatik oyun simülasyonunda yükseltmesi olmayan oyuncu ilk boss'ta
-    // (seviye 5) çoğunlukla ölüyordu. Klasik oyunda ilk boss daha zayıf; yeni
+    // (seviye 5) çoğunlukla ölüyordu; %75 desteğe rağmen 6 oyunun 2si yine ilk boss'ta bitti. Klasik oyunda ilk boss daha zayıf; yeni
     // oyuncu desteği sürerken bütün bosslar ayrıca zayıflar (destek azaldıkça kaybolur).
     public const float FirstBossEase = 0.75f;
-    public const float NewPlayerBossEase = 0.75f;
+    public const float NewPlayerBossEase = 0.65f;
 
     // Boss canı ve hasarı bu katla çarpılır
     public static float BossEase(int bossNumber, bool classic, float assistStrength) =>
@@ -1704,10 +1704,15 @@ public class BossWaveManager : MonoBehaviour
 
         Codex.RecordKill(IntroIds[(int)archetype]);
 
+        // Ölüm sinematiği (ağır çekim, art arda patlamalar, altın yağmuru)
+        Vector3 center = GetBossCenter();
+        float size = GetBossSize();
+
         boss = null;
         EndBossFight();
 
-        ShowBanner(Loc.T("BOSS YENİLDİ!"), 2.5f);
+        BossDeathCinematic.Play(center, size, ArchetypeColors[(int)archetype]);
+        ShowBanner(Loc.T(ArchetypeTitles[(int)archetype]) + Loc.Pick(" YENİLDİ!", " DEFEATED!"), 2.5f);
         PlaySound(audio => audio.PlayExplosion());
         Shake(0.25f, 0.5f);
 

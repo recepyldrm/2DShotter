@@ -1545,7 +1545,7 @@ MonoBehaviour:
   burnDamage: 8
   burnDuration: 3
   burnTickRate: 1
-  burnDamagePerLevel: 8
+  burnDamagePerLevel: 10
   criticalChance: 0
   criticalDamageMultiplier: 2
   bonusMaxHealth: 0

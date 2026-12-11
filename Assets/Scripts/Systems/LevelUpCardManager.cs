@@ -127,6 +127,11 @@ public class LevelUpCardManager : MonoBehaviour
     // seçim yapılınca sırayla gösterilsin.
     private int pendingLevelUps = 0;
 
+    // Boss ölüm sineması oynarken gelen level-up'lar sinema bitince açılır;
+    // yoksa kart ekranı patlamaların üstünü kapatıyordu.
+    private int deferredLevelUps = 0;
+    public bool HasDeferredCards => deferredLevelUps > 0;
+
     // ==================================
     // AWAKE
     // ==================================
@@ -438,6 +443,18 @@ public class LevelUpCardManager : MonoBehaviour
         }
     }
 
+    System.Collections.IEnumerator ShowAfterCinematic()
+    {
+        while (BossDeathCinematic.IsPlaying)
+            yield return null;
+
+        int count = deferredLevelUps;
+        deferredLevelUps = 0;
+
+        for (int i = 0; i < count; i++)
+            ShowCards();
+    }
+
     // ==================================
     // KARTLARI GÖSTER
     // ==================================
@@ -447,6 +464,13 @@ public class LevelUpCardManager : MonoBehaviour
         if (isOpen)
         {
             pendingLevelUps++;
+            return;
+        }
+
+        if (BossDeathCinematic.IsPlaying)
+        {
+            if (deferredLevelUps++ == 0)
+                StartCoroutine(ShowAfterCinematic());
             return;
         }
 
@@ -1639,7 +1663,7 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.DoubleTap:
             {
-                float chance = Mathf.Min(PlayerStats.MaxDoubleTap, stats.doubleTapChance + 0.08f * rarity);
+                float chance = Mathf.Min(PlayerStats.MaxDoubleTap, stats.doubleTapChance + PlayerStats.DoubleTapPerLevel * rarity);
                 return L("Her atışın " + Percent(chance) + " olasılıkla hemen ardından ikinci bir atış yapar.",
                          "Each shot has a " + Percent(chance) + " chance to fire a second shot right after.");
             }
@@ -3210,7 +3234,7 @@ public class LevelUpCardManager : MonoBehaviour
         }
 
         data.swapsDone = swapsDone;
-        data.pendingCards = (isOpen ? 1 : 0) + pendingLevelUps;
+        data.pendingCards = (isOpen ? 1 : 0) + pendingLevelUps + deferredLevelUps;
     }
 
     // Kayıttan: kartlar alındıkları sırayla sessizce uygulanır (duyuru, ipucu yok)

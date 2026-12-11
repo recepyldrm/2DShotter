@@ -120,7 +120,7 @@ public class PlayerStats : MonoBehaviour
 
     public float burnTickRate = 1f;
 
-    public int burnDamagePerLevel = 8;
+    public int burnDamagePerLevel = 10;
 
     // ==================================
     // YENİ DÜŞMANLARA KARŞI KARTLAR
@@ -323,7 +323,8 @@ public class PlayerStats : MonoBehaviour
     public float bulletSizeMultiplier = 1f;
 
     // Çift Atış: her atışın ikinci atış yapma şansı
-    public const float MaxDoubleTap = 0.4f;
+    public const float MaxDoubleTap = 0.5f;
+    public const float DoubleTapPerLevel = 0.1f;
     public int doubleTapLevel = 0;
     public float doubleTapChance = 0f;
 
@@ -506,7 +507,7 @@ public class PlayerStats : MonoBehaviour
     public void UpgradeDoubleTap(float rarity)
     {
         doubleTapLevel++;
-        doubleTapChance = Mathf.Min(MaxDoubleTap, doubleTapChance + 0.08f * rarity);
+        doubleTapChance = Mathf.Min(MaxDoubleTap, doubleTapChance + DoubleTapPerLevel * rarity);
     }
 
     public void UpgradeWisdom(float rarity)

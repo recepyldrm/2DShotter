@@ -1619,4 +1619,17 @@ public class ContentUpdateTests
         Assert.IsNotNull(ascension4);
         Assert.GreaterOrEqual(AchievementCatalog.GetProgress(ascension4), ascension4.target);
     }
+
+    [Test]
+    public void BossDeathCinematic_FollowsCinematicSetting()
+    {
+        float full = BossDeathCinematic.DurationFor(EvolutionCinematic.Mode.Full);
+        float shortened = BossDeathCinematic.DurationFor(EvolutionCinematic.Mode.Short);
+
+        Assert.Greater(full, 1f, "tam sinematik hissedilir olmalı");
+        Assert.Less(full, 3f, "oyunu uzun süre durdurmasın");
+        Assert.AreEqual(full * 0.5f, shortened, 0.001f, "KISA yarı süre");
+        Assert.AreEqual(0f, BossDeathCinematic.DurationFor(EvolutionCinematic.Mode.Off), "KAPALI hiç oynamaz");
+        Assert.IsFalse(BossDeathCinematic.IsPlaying);
+    }
 }

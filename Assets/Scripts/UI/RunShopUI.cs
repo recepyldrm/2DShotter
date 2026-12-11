@@ -98,7 +98,8 @@ public class RunShopUI : MonoBehaviour
             yield return new WaitForSeconds(delay);
 
         // Kart ekranı, sinematik ya da duraklatma kapansın; yeni boss gelmişse beklesin
-        while (TimeScaleController.IsPaused || BossWaveManager.IsBossActive || IsOpen)
+        while (TimeScaleController.IsPaused || BossWaveManager.IsBossActive || IsOpen || BossDeathCinematic.IsPlaying
+               || (LevelUpCardManager.Instance != null && LevelUpCardManager.Instance.HasDeferredCards))
         {
             if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
                 yield break;
