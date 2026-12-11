@@ -61,8 +61,9 @@ public class RunShopUI : MonoBehaviour
         Mathf.Max(1, Mathf.RoundToInt(BoostBasePrice * PriceScale(playerLevel) * (1f + BoostPriceGrowth * Mathf.Max(0, boostsBought)) * discount));
 
     // Her yenilemede pahalanır
-    public static int RerollPrice(int rerollsDone, float discount) =>
-        Mathf.Max(1, Mathf.RoundToInt(RerollBasePrice * (1 + rerollsDone) * discount));
+    // Diğer fiyatlar gibi seviyeyle de artar (yoksa ileri seviyede bedava sayılır)
+    public static int RerollPrice(int rerollsDone, int playerLevel, float discount) =>
+        Mathf.Max(1, Mathf.RoundToInt(RerollBasePrice * PriceScale(playerLevel) * (1 + rerollsDone) * discount));
 
     // ==================================
     // AÇILMA
@@ -276,7 +277,7 @@ public class RunShopUI : MonoBehaviour
 
     void Reroll()
     {
-        if (!Spend(RerollPrice(rerolls, Discount)))
+        if (!Spend(RerollPrice(rerolls, PlayerLevel, Discount)))
             return;
 
         rerolls++;
@@ -388,7 +389,7 @@ public class RunShopUI : MonoBehaviour
             (curseRemoved ? L("KALDIRILDI", "LIFTED") : curses == 0 ? L("LANETİN YOK", "NO CURSE") : cursePrice + " " + L("ALTIN", "GOLD")) + "</size>");
 
         // Yenile
-        int rerollPrice = RerollPrice(rerolls, Discount);
+        int rerollPrice = RerollPrice(rerolls, PlayerLevel, Discount);
         SetButton(rerollButton, rerollText, gold >= rerollPrice && offers.Count > 0,
             L("KARTLARI YENİLE", "REROLL CARDS") + "\n<size=75%>" + rerollPrice + " " + L("ALTIN", "GOLD") + "</size>");
     }

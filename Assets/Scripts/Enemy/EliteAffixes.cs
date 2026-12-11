@@ -52,6 +52,12 @@ public class EliteAffixes : MonoBehaviour
 
     public static float RewardMultiplier(int affixCount) => 1f + RewardBonusPerAffix * Mathf.Max(0, affixCount);
 
+    // Simülasyonda (tüm yükseltmeler) ekli elitler ortalama 2 sn'de ölüyordu:
+    // ekler hiç devreye girmeden. Her ek elitin canını da artırır.
+    public const float HealthBonusPerAffix = 0.25f;
+
+    public static float HealthMultiplier(int affixCount) => 1f + HealthBonusPerAffix * Mathf.Max(0, affixCount);
+
     // Birbirinden farklı count tane ek
     public static List<Affix> Roll(int count)
     {

@@ -50,6 +50,32 @@ public static class CardBalance
         UpgradeCardData.UpgradeType.DoubleTap, UpgradeCardData.UpgradeType.LongShot, UpgradeCardData.UpgradeType.PointBlank,
     };
 
+    // Silah kartları sabit bir referansa göre ölçülür: temel HASAR ARTIŞI kartı.
+    // (Ortancaya göre ölçünce bir kartı ayarlamak ortancayı kaydırıyor, başka bir
+    // kart sınırın dışına düşüyordu.) Durumsal kartlar (uzak / yakın atış) doğal
+    // olarak daha az, alan kartları daha çok kazandırır; bant buna göre geniş.
+    public const UpgradeCardData.UpgradeType ReferenceWeaponCard = UpgradeCardData.UpgradeType.Damage;
+    public const float WeaponMinRatio = 0.3f;
+    public const float WeaponMaxRatio = 2.5f;
+
+    // Her silah kartının en üst seviyedeki kazancının referans karta oranı
+    public static List<Gain> WeaponGains()
+    {
+        List<Gain> gains = new List<Gain>();
+        foreach (UpgradeCardData.UpgradeType type in WeaponCards)
+            gains.Add(MeasureWeapon(type));
+        return gains;
+    }
+
+    public static string WeaponTable(List<Gain> gains, float reference)
+    {
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (Gain gain in gains)
+            sb.Append(gain.name).Append(" +%").Append(gain.Percent.ToString("0"))
+              .Append(" (x").Append((reference > 0f ? gain.Percent / reference : 0f).ToString("0.00")).Append(")  ");
+        return sb.ToString();
+    }
+
     public static readonly UpgradeCardData.UpgradeType[] Skills =
     {
         UpgradeCardData.UpgradeType.Rocket, UpgradeCardData.UpgradeType.Laser, UpgradeCardData.UpgradeType.Boomerang,

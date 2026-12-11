@@ -37,6 +37,53 @@ public class BossWaveManager : MonoBehaviour
 
     // Fazlar: canı bu oranların altına inince boss öfkelenir, daha sık saldırır.
     public static readonly float[] PhaseThresholds = { 0.66f, 0.33f };
+
+    // ==================================
+    // SON ÖFKE SALDIRISI
+    // ==================================
+
+    // Son evrede her boss başka bir boss'un imza saldırısını kendi renginde
+    // ve kendi adıyla kazanır: evreye girer girmez bir kez, sonra her üç yetenekte bir.
+    public const int RageEvery = 3;
+
+    public static readonly Archetype[] RageSource =
+    {
+        Archetype.Smasher,        // Hücumcu: yer sarsıntısı
+        Archetype.Sandstorm,      // Topçu: mermi girdabı
+        Archetype.FrostGiant,     // Muhafız: kalkan patlaması
+        Archetype.AshLord,        // Yıkıcı: kaya yağmuru
+        Archetype.Plaguebringer,  // Sürü Anası: asit tükürüğü
+        Archetype.Guardian,       // Yenilenen: can kalkanı
+        Archetype.ShadowStalker,  // Işınlanan: yankı sürüsü
+        Archetype.Sandstorm,      // Fırtına Çağıran: fırtına girdabı
+        Archetype.AshLord,        // Kum Fırtınası: kum yağmuru
+        Archetype.FrostGiant,     // Zehir Kusan: zehir halkası
+        Archetype.Smasher,        // Buz Devi: buzul kıran
+        Archetype.Stormcaller,    // Gölge Avcısı: kara şimşek
+        Archetype.Sandstorm,      // Kül Lordu: alev girdabı
+    };
+
+    public static readonly string[] RageNamesTr =
+    {
+        "YER SARSINTISI", "MERMİ GİRDABI", "KALKAN PATLAMASI", "KAYA YAĞMURU", "ASİT TÜKÜRÜĞÜ", "CAN KALKANI", "YANKI SÜRÜSÜ",
+        "FIRTINA GİRDABI", "KUM YAĞMURU", "ZEHİR HALKASI", "BUZUL KIRAN", "KARA ŞİMŞEK", "ALEV GİRDABI",
+    };
+
+    public static readonly string[] RageNamesEn =
+    {
+        "QUAKE", "BULLET VORTEX", "SHIELD BURST", "ROCKFALL", "ACID SPIT", "LIFE SHIELD", "ECHO PACK",
+        "STORM VORTEX", "SAND RAIN", "TOXIC RING", "GLACIER BREAKER", "DARK LIGHTNING", "FLAME VORTEX",
+    };
+
+    public static string RageName(Archetype type) => Loc.Pick(RageNamesTr[(int)type], RageNamesEn[(int)type]);
+
+    // Son evre: evreye girişte ve sonra her RageEvery yetenekte bir öfke saldırısı
+    public static bool IsRageTurn(int phase, bool queued, int stepInPhase) =>
+        phase >= PhaseThresholds.Length && (queued || stepInPhase % RageEvery == RageEvery - 1);
+
+    private bool rageActive;
+    private bool rageQueued;
+    private int rageStep;
     private static readonly float[] PhaseIntervalMultipliers = { 1f, 0.8f, 0.6f };
 
     // Can oranına göre faz (0 = başlangıç, 1 = öfkeli, 2 = son öfke)
@@ -353,6 +400,53 @@ public class BossWaveManager : MonoBehaviour
 
         bossBaseScale *= 1.06f;
         boss.transform.localScale = bossBaseScale;
+
+        if (last)
+        {
+            rageQueued = true;
+            rageStep = 0;
+        }
+    }
+
+    IEnumerator RageAttack(EnemySpawner spawner)
+    {
+        ShowBanner(RageName(archetype) + "!", 1.4f);
+        PlaySound(audio => audio.PlayBossWarning());
+        yield return new WaitForSeconds(0.6f);
+
+        if (boss == null)
+            yield break;
+
+        rageActive = true;
+        try
+        {
+            yield return SignatureAbility(RageSource[(int)archetype], spawner);
+        }
+        finally
+        {
+            rageActive = false;
+        }
+    }
+
+    // Bir boss türünün imza saldırısı (öfke saldırısı için)
+    IEnumerator SignatureAbility(Archetype source, EnemySpawner spawner)
+    {
+        switch (source)
+        {
+            case Archetype.Charger: return Charge();
+            case Archetype.Artillery: return Barrage();
+            case Archetype.Guardian: return RaiseShield();
+            case Archetype.Smasher: return GroundSlam();
+            case Archetype.Broodmother: return SpawnBrood(spawner);
+            case Archetype.Regenerator: return SummonGunners(spawner);
+            case Archetype.Teleporter: return Teleport();
+            case Archetype.Stormcaller: return CallLightning();
+            case Archetype.Sandstorm: return SandSpiral();
+            case Archetype.Plaguebringer: return ToxicSpit();
+            case Archetype.FrostGiant: return IceNova();
+            case Archetype.ShadowStalker: return ShadowPack(spawner);
+            default: return MeteorRain();
+        }
     }
 
     // ==================================
@@ -457,6 +551,9 @@ public class BossWaveManager : MonoBehaviour
         boss.OnDied += OnBossDied;
         bossSpawnTime = Time.time;
         bossPhase = 0;
+        rageQueued = false;
+        rageActive = false;
+        rageStep = 0;
         foreach (Image mark in phaseMarks)
             mark.color = PhaseMarkColor;
 
@@ -559,6 +656,18 @@ public class BossWaveManager : MonoBehaviour
 
             bool primary = step % 2 == 0;
 
+            if (IsRageTurn(bossPhase, rageQueued, rageStep))
+            {
+                rageQueued = false;
+                rageStep++;
+                yield return RageAttack(spawner);
+                step++;
+                continue;
+            }
+
+            if (bossPhase >= PhaseThresholds.Length)
+                rageStep++;
+
             switch (archetype)
             {
                 case Archetype.Charger:
@@ -638,7 +747,7 @@ public class BossWaveManager : MonoBehaviour
         if (player == null)
             yield break;
 
-        Color color = ArchetypeColors[(int)Archetype.Stormcaller];
+        Color color = ColorOf(Archetype.Stormcaller);
 
         if (bossMovement != null)
             bossMovement.SetChargeMultiplier(0f);
@@ -721,7 +830,7 @@ public class BossWaveManager : MonoBehaviour
 
     IEnumerator Teleport()
     {
-        Color color = ArchetypeColors[(int)Archetype.Teleporter];
+        Color color = ColorOf(Archetype.Teleporter);
         SpriteRenderer[] renderers = boss.GetComponentsInChildren<SpriteRenderer>();
         Color[] originals = new Color[renderers.Length];
 
@@ -885,7 +994,7 @@ public class BossWaveManager : MonoBehaviour
 
     IEnumerator SpawnBrood(EnemySpawner spawner)
     {
-        yield return Telegraph(0.6f, ArchetypeColors[(int)Archetype.Broodmother]);
+        yield return Telegraph(0.6f, ColorOf(Archetype.Broodmother));
 
         int count = Mathf.Min(4, 2 + (bossCount - 1) / 3);
 
@@ -925,7 +1034,7 @@ public class BossWaveManager : MonoBehaviour
 
         if (boss.HealFraction(RegenFraction) > 0)
         {
-            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.55f, Color.white, ArchetypeColors[(int)Archetype.Regenerator]);
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.55f, Color.white, ColorOf(Archetype.Regenerator));
         }
     }
 
@@ -949,7 +1058,7 @@ public class BossWaveManager : MonoBehaviour
 
     IEnumerator Barrage()
     {
-        yield return Telegraph(0.6f, ArchetypeColors[(int)Archetype.Artillery]);
+        yield return Telegraph(0.6f, ColorOf(Archetype.Artillery));
 
         Transform player = FindPlayer();
 
@@ -990,7 +1099,7 @@ public class BossWaveManager : MonoBehaviour
         if (bossVariant == null || bossVariant.HasShield)
             yield break;
 
-        yield return Telegraph(0.5f, ArchetypeColors[(int)Archetype.Guardian]);
+        yield return Telegraph(0.5f, ColorOf(Archetype.Guardian));
 
         if (boss == null)
             yield break;
@@ -998,7 +1107,7 @@ public class BossWaveManager : MonoBehaviour
         int amount = Mathf.RoundToInt(boss.GetMaxHealth() * ShieldRatio);
         bossVariant.GrantTemporaryShield(amount, ShieldDuration);
 
-        ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.7f, Color.white, ArchetypeColors[(int)Archetype.Guardian]);
+        ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.7f, Color.white, ColorOf(Archetype.Guardian));
         PlaySound(audio => audio.PlayShieldHit());
     }
 
@@ -1020,7 +1129,7 @@ public class BossWaveManager : MonoBehaviour
         }
 
         ShowBanner(Loc.T("DURDUR ONU!"), SlamWindup);
-        Color color = ArchetypeColors[(int)Archetype.Smasher];
+        Color color = ColorOf(Archetype.Smasher);
 
         float elapsed = 0f;
         bool interrupted = false;
@@ -1234,7 +1343,8 @@ public class BossWaveManager : MonoBehaviour
     public static float PlayerFireRateMultiplier =>
         instance != null && Time.time < instance.weaponsFrozenUntil ? FrozenFireRate : 1f;
 
-    Color ColorOf(Archetype type) => ArchetypeColors[(int)type];
+    // Öfke saldırısı sırasında ödünç alınan yetenek boss'un kendi renginde görünür
+    Color ColorOf(Archetype type) => rageActive ? ArchetypeColors[(int)archetype] : ArchetypeColors[(int)type];
 
     // Sarmal: durur, dört kol halinde dönen kum mermileri savurur
     IEnumerator SandSpiral()
@@ -1471,7 +1581,8 @@ public class BossWaveManager : MonoBehaviour
         if (boss == null || player == null)
             yield break;
 
-        ShowBanner(Loc.Pick("GÖKTAŞI YAĞMURU!", "METEOR SHOWER!"), 1.5f);
+        if (!rageActive)
+            ShowBanner(Loc.Pick("GÖKTAŞI YAĞMURU!", "METEOR SHOWER!"), 1.5f);
         PlaySound(audio => audio.PlaySkill(SynthSounds.Sound.BombWhistle));
 
         Vector3 from = GetBossCenter();

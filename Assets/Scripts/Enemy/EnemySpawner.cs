@@ -150,7 +150,7 @@ public class EnemySpawner : MonoBehaviour
         List<EliteAffixes.Affix> affixes = EliteAffixes.Roll(affixCount);
 
         activeElite.ConfigureAsElite(
-            Balance.eliteHealthMultiplier,
+            Balance.eliteHealthMultiplier * EliteAffixes.HealthMultiplier(affixes.Count),
             Balance.eliteRewardMultiplier * EliteAffixes.RewardMultiplier(affixes.Count),
             EliteTint);
         EliteAura.Attach(elite, EliteTint);

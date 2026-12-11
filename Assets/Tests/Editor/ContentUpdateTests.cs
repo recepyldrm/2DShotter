@@ -1196,24 +1196,19 @@ public class ContentUpdateTests
     [Test]
     public void CardBalance_WeaponCardsAreComparable()
     {
-        List<float> gains = new List<float>();
-        List<CardBalance.Gain> results = new List<CardBalance.Gain>();
+        List<CardBalance.Gain> results = CardBalance.WeaponGains();
+        float reference = results.Find(g => g.name == CardBalance.ReferenceWeaponCard.ToString()).Percent;
+        Assert.Greater(reference, 0f, "referans kart (HASAR) ölçülemedi");
 
-        foreach (UpgradeCardData.UpgradeType type in CardBalance.WeaponCards)
-        {
-            CardBalance.Gain gain = CardBalance.MeasureWeapon(type);
-            results.Add(gain);
-            gains.Add(gain.Percent);
-        }
-
-        float median = CardBalance.Median(gains);
+        string table = CardBalance.WeaponTable(results, reference);
+        TestContext.WriteLine(table);
 
         foreach (CardBalance.Gain gain in results)
         {
-            float ratio = gain.Percent / median;
-            Assert.Greater(gain.Percent, 0f, gain.name + " mermi hasarını artırmıyor");
-            Assert.LessOrEqual(ratio, 2.5f, gain.name + " çok güçlü: +%" + gain.Percent.ToString("0") + " (ortanca +%" + median.ToString("0") + ")");
-            Assert.GreaterOrEqual(ratio, 0.4f, gain.name + " çok zayıf: +%" + gain.Percent.ToString("0") + " (ortanca +%" + median.ToString("0") + ")");
+            float ratio = gain.Percent / reference;
+            Assert.Greater(gain.Percent, 0f, gain.name + " mermi hasarını artırmıyor\n" + table);
+            Assert.LessOrEqual(ratio, CardBalance.WeaponMaxRatio, gain.name + " çok güçlü\n" + table);
+            Assert.GreaterOrEqual(ratio, CardBalance.WeaponMinRatio, gain.name + " çok zayıf\n" + table);
         }
     }
 
@@ -1405,7 +1400,9 @@ public class ContentUpdateTests
         // Bileşik artış: 10. seviyede sıradan kart ~92, 20. seviyede ~181 altın
         Assert.AreEqual(92, RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 10, 1f), 1);
         Assert.AreEqual(181, RunShopUI.CardPrice(UpgradeCardData.Rarity.Common, 20, 1f), 1);
-        Assert.Greater(RunShopUI.RerollPrice(1, 1f), RunShopUI.RerollPrice(0, 1f));
+        Assert.Greater(RunShopUI.RerollPrice(1, 10, 1f), RunShopUI.RerollPrice(0, 10, 1f));
+        Assert.Greater(RunShopUI.RerollPrice(0, 20, 1f), RunShopUI.RerollPrice(0, 1, 1f), "yenileme seviyeyle pahalanır");
+        Assert.AreEqual(RunShopUI.RerollBasePrice, RunShopUI.RerollPrice(0, 1, 1f));
         Assert.Greater(RunShopUI.HealPrice(1, 1f), 0);
         Assert.Greater(RunShopUI.CurseRemovalPrice(1, 1f), 0);
 
@@ -1476,6 +1473,8 @@ public class ContentUpdateTests
         Assert.AreEqual(1, EliteAffixes.AffixCountFor(EliteAffixes.FirstAffixLevel));
         Assert.AreEqual(2, EliteAffixes.AffixCountFor(EliteAffixes.SecondAffixLevel));
         Assert.AreEqual(1.6f, EliteAffixes.RewardMultiplier(2), 0.001f, "her ek ödülü %30 artırır");
+        Assert.AreEqual(1f, EliteAffixes.HealthMultiplier(0), 0.001f);
+        Assert.AreEqual(1.5f, EliteAffixes.HealthMultiplier(2), 0.001f, "her ek canı %25 artırır");
 
         for (int attempt = 0; attempt < 50; attempt++)
         {
@@ -1524,8 +1523,8 @@ public class ContentUpdateTests
             AscensionLevels.Override = AscensionLevels.Max;
             Assert.AreEqual(1.25f, AscensionLevels.ShopPriceMultiplier, 0.001f);
             Assert.AreEqual(1.3f, AscensionLevels.BossHealthMultiplier, 0.001f);
-            Assert.AreEqual(0.5f, AscensionLevels.HealingMultiplier, 0.001f);
-            Assert.AreEqual(1.2f, AscensionLevels.SpawnRateMultiplier, 0.001f);
+            Assert.AreEqual(0.7f, AscensionLevels.HealingMultiplier, 0.001f);
+            Assert.AreEqual(1.15f, AscensionLevels.SpawnRateMultiplier, 0.001f);
 
             for (int level = 1; level <= AscensionLevels.Max; level++)
                 Assert.AreNotEqual(AscensionLevels.ModifierText(0), AscensionLevels.ModifierText(level));
@@ -1566,5 +1565,27 @@ public class ContentUpdateTests
         {
             Object.DestroyImmediate(go);
         }
+    }
+
+    [Test]
+    public void BossRage_EveryBossBorrowsAnotherSignatureInFinalPhase()
+    {
+        int count = System.Enum.GetValues(typeof(BossWaveManager.Archetype)).Length;
+        Assert.AreEqual(count, BossWaveManager.RageSource.Length);
+        Assert.AreEqual(count, BossWaveManager.RageNamesTr.Length);
+        Assert.AreEqual(count, BossWaveManager.RageNamesEn.Length);
+
+        HashSet<string> names = new HashSet<string>();
+        for (int i = 0; i < count; i++)
+        {
+            Assert.AreNotEqual((BossWaveManager.Archetype)i, BossWaveManager.RageSource[i], "boss kendi saldırısını ödünç almasın");
+            Assert.IsTrue(names.Add(BossWaveManager.RageNamesTr[i]), "öfke adları farklı olmalı");
+        }
+
+        int last = BossWaveManager.PhaseThresholds.Length;
+        Assert.IsFalse(BossWaveManager.IsRageTurn(last - 1, true, 0), "son evreden önce öfke yok");
+        Assert.IsTrue(BossWaveManager.IsRageTurn(last, true, 0), "son evreye girer girmez");
+        Assert.IsFalse(BossWaveManager.IsRageTurn(last, false, 0));
+        Assert.IsTrue(BossWaveManager.IsRageTurn(last, false, BossWaveManager.RageEvery - 1), "sonra her üç yetenekte bir");
     }
 }

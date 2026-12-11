@@ -41,6 +41,14 @@ public class RunSimulationTests
     }
 
     [System.Serializable]
+    private class EliteRecord
+    {
+        public string affixes;   // "Swift+Volatile" ya da "-" (eksiz)
+        public float lifetime;   // doğuştan ölüme (oyun saniyesi)
+        public bool killed;
+    }
+
+    [System.Serializable]
     private class RunResult
     {
         public string profile;
@@ -51,7 +59,55 @@ public class RunSimulationTests
         public int goldEarned;
         public int goldLeft;
         public bool died;
+        public int ascension;
+        public string deathContext = "-";   // ölürken sahadaki boss / elit
         public List<ShopVisit> shops = new List<ShopVisit>();
+        public List<EliteRecord> elites = new List<EliteRecord>();
+    }
+
+    // Sahadaki elitler: doğuş zamanı ve ekleri (oyun başında sıfırlanır)
+    private class TrackedElite
+    {
+        public EnemyHealth health;
+        public float spawnTime;
+        public string affixes;
+    }
+
+    private static readonly List<TrackedElite> trackedElites = new List<TrackedElite>();
+
+    static void TrackElites(RunResult run)
+    {
+        foreach (EnemyHealth enemy in EnemyHealth.Active)
+        {
+            if (enemy == null || !enemy.IsElite || enemy.IsDead() || trackedElites.Exists(t => t.health == enemy))
+                continue;
+
+            EliteAffixes affixes = enemy.GetComponent<EliteAffixes>();
+            trackedElites.Add(new TrackedElite
+            {
+                health = enemy,
+                spawnTime = GameManager.RunSeconds,
+                affixes = affixes != null && affixes.Affixes.Count > 0 ? string.Join("+", affixes.Affixes) : "-",
+            });
+        }
+
+        for (int i = trackedElites.Count - 1; i >= 0; i--)
+        {
+            TrackedElite tracked = trackedElites[i];
+            if (tracked.health != null && !tracked.health.IsDead())
+                continue;
+
+            run.elites.Add(new EliteRecord { affixes = tracked.affixes, lifetime = GameManager.RunSeconds - tracked.spawnTime, killed = true });
+            trackedElites.RemoveAt(i);
+        }
+    }
+
+    // Oyun bitince hâlâ yaşayan elitler "öldürülemedi" sayılır
+    static void FinishElites(RunResult run)
+    {
+        foreach (TrackedElite tracked in trackedElites)
+            run.elites.Add(new EliteRecord { affixes = tracked.affixes, lifetime = GameManager.RunSeconds - tracked.spawnTime, killed = false });
+        trackedElites.Clear();
     }
 
     [System.Serializable]
@@ -75,11 +131,30 @@ public class RunSimulationTests
         public bool adaptiveWas;
     }
 
-    private static readonly string[] Profiles = { "Yeni oyuncu", "Tüm yükseltmeler" };
+    // Profiller: ad, kalıcı yükseltmeler dolu mu, zorluk kademesi.
+    // SIM_PROFILES ile seçilir (örn. "1,2,3"); varsayılan ilk ikisi.
+    private static readonly string[] ProfileNames = { "Yeni oyuncu", "Tüm yükseltmeler", "Kademe 4", "Kademe 8", "Kademe 5", "Kademe 6", "Kademe 7" };
+    private static readonly bool[] ProfileMaxed = { false, true, true, true, true, true, true };
+    private static readonly int[] ProfileAscension = { 0, 0, 4, 8, 5, 6, 7 };
+
+    static List<int> ActiveProfiles
+    {
+        get
+        {
+            List<int> list = new List<int>();
+            string env = System.Environment.GetEnvironmentVariable("SIM_PROFILES");
+            foreach (string part in (string.IsNullOrEmpty(env) ? "0,1" : env).Split(','))
+            {
+                if (int.TryParse(part.Trim(), out int value) && value >= 0 && value < ProfileNames.Length)
+                    list.Add(value);
+            }
+            return list;
+        }
+    }
 
     private const string StateKey = "RunSimulationTests.State";
     private const string StartedKey = "RunSimulationTests.Started";
-    private static int TotalRuns => Profiles.Length * RunsPerProfile;
+    private static int TotalRuns => ActiveProfiles.Count * RunsPerProfile;
     private const string Missing = "\u0000__missing__";
 
     static State LoadState() => JsonUtility.FromJson<State>(SessionState.GetString(StateKey, "{}")) ?? new State();
@@ -167,8 +242,7 @@ public class RunSimulationTests
         while (LoadState().results.Count < TotalRuns)
         {
             int index = LoadState().results.Count;
-            int p = index / RunsPerProfile;
-            SetProfile(p == 1);
+            SetProfile(ActiveProfiles[index / RunsPerProfile]);
 
             // EnterPlayMode testin kendi gövdesinde olmalı (iç içe çağrıda tanınmıyor)
             EditorSceneManager.OpenScene("Assets/Scenes/" + GameKeys.FirstLevelScene + ".unity");
@@ -179,13 +253,16 @@ public class RunSimulationTests
             PlayerHealth.GodMode = false;
             TimeScaleController.SetDebugSpeed(GameSpeed);
 
-            RunResult run = new RunResult { profile = Profiles[index / RunsPerProfile] };
+            int profile = ActiveProfiles[index / RunsPerProfile];
+            RunResult run = new RunResult { profile = ProfileNames[profile], ascension = AscensionLevels.Current };
             double realLimit = EditorApplication.timeSinceStartup + MaxRealSeconds;
             bool shopWasOpen = false;
             float nextTick = 0f;
+            trackedElites.Clear();
 
             while (EditorApplication.timeSinceStartup < realLimit && !Step(run, ref shopWasOpen))
             {
+                TrackElites(run);
                 if (GameManager.RunSeconds >= nextTick)
                 {
                     nextTick += BossWaveManager.IsBossActive ? 2f : 20f;
@@ -195,6 +272,7 @@ public class RunSimulationTests
             }
 
             Collect(run);
+            FinishElites(run);
             TimeScaleController.SetDebugSpeed(1f);
 
             State state = LoadState();
@@ -221,10 +299,14 @@ public class RunSimulationTests
         Assert.AreEqual(TotalRuns, final.results.Count);
     }
 
-    static void SetProfile(bool maxed)
+    static void SetProfile(int profile)
     {
         foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
-            PlayerProgress.SetPermanentUpgradeLevel(upgrade.id, maxed ? upgrade.maxLevel : 0);
+            PlayerProgress.SetPermanentUpgradeLevel(upgrade.id, ProfileMaxed[profile] ? upgrade.maxLevel : 0);
+
+        AscensionLevels.Override = null;
+        AscensionLevels.Unlocked = ProfileAscension[profile];
+        AscensionLevels.Selected = ProfileAscension[profile];
 
         RunBriefingUI.Hidden = true;
         AdaptiveDifficulty.Enabled = false;
@@ -245,6 +327,9 @@ public class RunSimulationTests
             result.died = true;
             return true;
         }
+
+        // Ölüm anında ne vardı: son karenin durumu saklanır
+        result.deathContext = Context();
 
         if (GameManager.RunSeconds >= MaxRunSeconds)
             return true;
@@ -273,6 +358,24 @@ public class RunSimulationTests
                   " dusman=" + EnemyHealth.ActiveCount +
                   " hiz=" + F(Time.timeScale) +
                   " boss=" + BossInfo());
+    }
+
+    static string Context()
+    {
+        string context = BossWaveManager.IsBossActive ? "boss " + BossInfo() : "boss yok";
+
+        if (RunEvents.Current != RunEvents.Kind.None)
+            context += ", olay " + RunEvents.Current;
+
+        foreach (EliteAffixes elite in Object.FindObjectsByType<EliteAffixes>())
+        {
+            EnemyHealth health = elite.GetComponent<EnemyHealth>();
+            if (health != null && !health.IsDead())
+                context += ", elit " + string.Join("+", elite.Affixes);
+        }
+
+        PlayerHealth player = PlayerHealth.Current;
+        return context + ", düşman " + EnemyHealth.ActiveCount + (player != null ? ", can %" + F(player.HealthFraction * 100f) : string.Empty);
     }
 
     static string BossInfo()
@@ -360,7 +463,7 @@ public class RunSimulationTests
     {
         RunShopUI shop = (RunShopUI)typeof(RunShopUI).GetField("instance", Any).GetValue(null);
         int level = LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 1;
-        float discount = PermanentUpgrades.ShopPriceMultiplier;
+        float discount = PermanentUpgrades.ShopPriceMultiplier * AscensionLevels.ShopPriceMultiplier;
 
         ShopVisit visit = new ShopVisit { level = level, gold = game.gold, cheapestCard = int.MaxValue };
 
@@ -391,7 +494,56 @@ public class RunSimulationTests
 
     static string Describe(RunResult r) =>
         r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses +
-        " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu" : " sure");
+        " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu [" + r.deathContext + "]" : " sure");
+
+    // Elit özelliklerine göre: kaç elit, ortalama öldürme süresi, öldürülemeyen.
+    // Birden çok özelliği olan elit her özelliğinin satırında sayılır.
+    static void AppendEliteReport(StringBuilder sb, List<RunResult> results)
+    {
+        Dictionary<string, List<EliteRecord>> groups = new Dictionary<string, List<EliteRecord>>();
+
+        foreach (RunResult r in results)
+        {
+            foreach (EliteRecord e in r.elites)
+            {
+                foreach (string key in e.affixes.Split('+'))
+                {
+                    if (!groups.TryGetValue(key, out List<EliteRecord> list))
+                        groups[key] = list = new List<EliteRecord>();
+                    list.Add(e);
+                }
+            }
+        }
+
+        sb.AppendLine("## Elitler");
+        sb.AppendLine();
+        sb.AppendLine("| Özellik | Elit | Ort. öldürme (sn) | En uzun (sn) | Öldürülemedi |");
+        sb.AppendLine("|---|---|---|---|---|");
+
+        List<string> keys = new List<string>(groups.Keys);
+        keys.Sort();
+
+        foreach (string key in keys)
+        {
+            List<EliteRecord> list = groups[key];
+            float total = 0f, longest = 0f;
+            int killed = 0;
+
+            foreach (EliteRecord e in list)
+            {
+                if (!e.killed)
+                    continue;
+                killed++;
+                total += e.lifetime;
+                longest = Mathf.Max(longest, e.lifetime);
+            }
+
+            sb.AppendLine("| " + (key == "-" ? "eksiz" : key) + " | " + list.Count + " | " + (killed > 0 ? F(total / killed) : "-") +
+                          " | " + F(longest) + " | " + (list.Count - killed) + " |");
+        }
+
+        sb.AppendLine();
+    }
 
     static string BuildReport(List<RunResult> results)
     {
@@ -401,16 +553,18 @@ public class RunSimulationTests
         sb.AppendLine("Bot: kart ekranında evrim varsa onu, yoksa temel saldırı/can kartlarını öncelikli seçer; dükkanda canı %60 altındaysa can alır, sonra parasının yettiği kartları alır.");
         sb.AppendLine("Hız x" + F(GameSpeed) + ", oyun başına en fazla " + F(MaxRunSeconds / 60f) + " dk. Zorluk: " + Difficulty.Current + ", otomatik zorluk kapalı.");
         sb.AppendLine();
-        sb.AppendLine("| Profil | Seviye | Süre (dk) | Öldürme | Boss | Kazanılan altın | Bitiş |");
-        sb.AppendLine("|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Profil | Kademe | Seviye | Süre (dk) | Öldürme | Boss | Kazanılan altın | Bitiş | Ölürken |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
 
         foreach (RunResult r in results)
         {
-            sb.AppendLine("| " + r.profile + " | " + r.level + " | " + F(r.seconds / 60f) + " | " + r.kills + " | " + r.bosses +
-                          " | " + r.goldEarned + " | " + (r.died ? "öldü" : "süre doldu") + " |");
+            sb.AppendLine("| " + r.profile + " | " + r.ascension + " | " + r.level + " | " + F(r.seconds / 60f) + " | " + r.kills + " | " + r.bosses +
+                          " | " + r.goldEarned + " | " + (r.died ? "öldü" : "süre doldu") + " | " + (r.died ? r.deathContext : "-") + " |");
         }
 
         sb.AppendLine();
+        AppendEliteReport(sb, results);
+
         sb.AppendLine("## Dükkan ziyaretleri");
         sb.AppendLine();
         sb.AppendLine("| Profil | Seviye | Cepteki altın | En ucuz kart | Alınan kart |");

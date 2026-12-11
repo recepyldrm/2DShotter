@@ -17,8 +17,8 @@ public static class AscensionLevels
     public const float ShopPriceBonus = 0.25f;      // 4
     public const float EnemySpeedBonus = 0.1f;      // 5
     public const float BossHealthBonus = 0.3f;      // 6
-    public const float HealingPenalty = 0.5f;       // 7: iyileşme yarıya iner
-    public const float SpawnRateBonus = 0.2f;       // 8
+    public const float HealingPenalty = 0.7f;       // 7: iyileşme %30 azalır
+    public const float SpawnRateBonus = 0.15f;      // 8
 
     // Test için: değer verilirse seçili kademe yerine o kullanılır
     public static int? Override;
@@ -71,8 +71,8 @@ public static class AscensionLevels
             case 4: return Loc.Pick("Dükkan fiyatları +%25", "Shop prices +25%");
             case 5: return Loc.Pick("Düşmanlar %10 hızlı", "Enemies 10% faster");
             case 6: return Loc.Pick("Boss canı +%30", "Boss health +30%");
-            case 7: return Loc.Pick("İyileşme yarıya iner", "Healing halved");
-            case 8: return Loc.Pick("Düşmanlar %20 sık gelir", "Enemies spawn 20% faster");
+            case 7: return Loc.Pick("İyileşme %30 azalır", "Healing -30%");
+            case 8: return Loc.Pick("Düşmanlar %15 sık gelir", "Enemies spawn 15% faster");
             default: return Loc.Pick("Kapalı", "Off");
         }
     }
