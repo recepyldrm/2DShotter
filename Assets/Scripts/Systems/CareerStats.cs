@@ -24,6 +24,7 @@ public static class CareerStats
     public const string BestRunEvolutions = "best_run_evolutions";
     public const string BestRunCurses = "best_run_curses";
     public const string CursedBossKills = "cursed_boss_kills";
+    public const string AscensionCleared = "ascension_cleared";   // 3 boss yenilen en yüksek kademe
     public const string AirstrikeBestKills = "airstrike_best_kills";
     public const string VortexBestKills = "vortex_best_kills";
 

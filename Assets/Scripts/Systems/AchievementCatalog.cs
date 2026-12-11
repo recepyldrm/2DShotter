@@ -100,6 +100,11 @@ public static class AchievementCatalog
         new Achievement("airstrike_10", "GÖKTEN ÖLÜM", "Tek hava desteğiyle 10 düşman öldür", CareerStats.AirstrikeBestKills, 10, 700),
         new Achievement("vortex_8", "OLAY UFKU", "Tek girdapla 8 düşman öldür", CareerStats.VortexBestKills, 8, 700),
 
+        // Zorluk kademeleri (bir kademede 3 boss yenince tamamlanır)
+        new Achievement("ascension_1", "İLK BASAMAK", "Kademe 1'de 3 boss yen", CareerStats.AscensionCleared, 1, 600),
+        new Achievement("ascension_4", "SARP YOKUŞ", "Kademe 4'te 3 boss yen", CareerStats.AscensionCleared, 4, 1500),
+        new Achievement("ascension_8", "ZİRVENİN EFENDİSİ", "Kademe 8'de 3 boss yen", CareerStats.AscensionCleared, 8, 4000),
+
         // Hesap ve Codex
         new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
         new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),

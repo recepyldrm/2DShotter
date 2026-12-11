@@ -9,7 +9,8 @@ public enum LeaderboardKind
     Horde,
     BossRush,
     Hardcore,
-    WeeklyTournament
+    WeeklyTournament,
+    Ascension          // kademe * 1000 + ulaşılan seviye
 }
 
 // Liderlik tablosunu sağlayan servis (Google Play Games, Game Center...).

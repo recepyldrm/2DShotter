@@ -35,6 +35,9 @@ public static class GooglePlayGamesConfig
     // Haftalık turnuva tablosu (Play Console'da "haftalık" görünümüyle bakılabilir)
     public const string LeaderboardIdWeeklyTournament = "";
 
+    // Zorluk kademesi tablosu (skor = kademe x 1000 + ulaşılan seviye)
+    public const string LeaderboardIdAscension = "";
+
     public static string LeaderboardIdFor(LeaderboardKind kind)
     {
         switch (kind)
@@ -47,6 +50,7 @@ public static class GooglePlayGamesConfig
             case LeaderboardKind.BossRush: return LeaderboardIdBossRush;
             case LeaderboardKind.Hardcore: return LeaderboardIdHardcore;
             case LeaderboardKind.WeeklyTournament: return LeaderboardIdWeeklyTournament;
+            case LeaderboardKind.Ascension: return LeaderboardIdAscension;
             default: return LeaderboardIdNormal;
         }
     }
@@ -60,7 +64,8 @@ public static class GooglePlayGamesConfig
         !string.IsNullOrEmpty(LeaderboardIdHorde) ||
         !string.IsNullOrEmpty(LeaderboardIdBossRush) ||
         !string.IsNullOrEmpty(LeaderboardIdHardcore) ||
-        !string.IsNullOrEmpty(LeaderboardIdWeeklyTournament);
+        !string.IsNullOrEmpty(LeaderboardIdWeeklyTournament) ||
+        !string.IsNullOrEmpty(LeaderboardIdAscension);
 
     // Bulut kayıt dosyasının adı (değiştirme; oyuncuların kayıtları bu adla saklanır).
     public const string SaveFileName = "progress";

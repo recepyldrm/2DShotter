@@ -1588,4 +1588,35 @@ public class ContentUpdateTests
         Assert.IsFalse(BossWaveManager.IsRageTurn(last, false, 0));
         Assert.IsTrue(BossWaveManager.IsRageTurn(last, false, BossWaveManager.RageEvery - 1), "sonra her üç yetenekte bir");
     }
+
+    [Test]
+    public void Ascension_EarlyGameHalfStrengthAndRecordsAndLeaderboard()
+    {
+        Assert.AreEqual(AscensionLevels.EarlyStrength, AscensionLevels.Ramp(0), 0.001f, "ilk boss'a kadar yarı güç");
+        Assert.Greater(AscensionLevels.Ramp(1), AscensionLevels.Ramp(0), "her boss'la artar");
+        Assert.Less(AscensionLevels.Ramp(1), 1f);
+        Assert.AreEqual(1f, AscensionLevels.Ramp(AscensionLevels.RampBosses), 0.001f, "üçüncü boss'tan sonra tam güç");
+        Assert.AreEqual(1f, AscensionLevels.Ramp(9), 0.001f);
+
+        // Liderlik skoru: yüksek kademe her zaman önde
+        Assert.AreEqual(0, AscensionLevels.LeaderboardScore(0, 40));
+        Assert.Greater(AscensionLevels.LeaderboardScore(3, 1), AscensionLevels.LeaderboardScore(2, 99));
+        Assert.Greater(AscensionLevels.LeaderboardScore(3, 20), AscensionLevels.LeaderboardScore(3, 19));
+
+        // Kademe tamamlanınca kariyer sayacı (başarımlar) güncellenir
+        CareerStats.Reload();
+        AscensionLevels.Override = null;
+        AscensionLevels.Unlocked = 4;
+        AscensionLevels.Selected = 4;
+        Assert.AreEqual(5, AscensionLevels.NotifyBossKilled(AscensionLevels.UnlockBossKills));
+        Assert.AreEqual(4, CareerStats.Get(CareerStats.AscensionCleared));
+
+        AscensionLevels.Selected = 2;
+        AscensionLevels.NotifyBossKilled(AscensionLevels.UnlockBossKills);
+        Assert.AreEqual(4, CareerStats.Get(CareerStats.AscensionCleared), "en yüksek kademe kalır");
+
+        AchievementCatalog.Achievement ascension4 = System.Array.Find(AchievementCatalog.All, a => a.id == "ascension_4");
+        Assert.IsNotNull(ascension4);
+        Assert.GreaterOrEqual(AchievementCatalog.GetProgress(ascension4), ascension4.target);
+    }
 }

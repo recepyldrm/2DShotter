@@ -49,14 +49,34 @@ public static class AscensionLevels
 
     static bool Has(int level) => Current >= level;
 
-    public static float EnemyHealthMultiplier => Has(1) ? 1f + EnemyHealthBonus : 1f;
-    public static float EnemyDamageMultiplier => Has(2) ? 1f + EnemyDamageBonus : 1f;
+    // Erken oyun: simülasyonda kademeli oyunlar ya ilk dakikada (ilk boss
+    // civarında) bitiyor ya da sona kadar gidiyordu. Savaş zorlaştırıcıları
+    // (can, hasar, hız, boss canı, doğma hızı) yarı güçle başlar ve ilk RampBosses
+    // boss boyunca kademeli tam güce çıkar (tek seferde sıçrayınca ölümler ilk
+    // boss'un hemen sonrasına kayıyordu). Dükkan, elit eki, iyileşme ve altın baştan tam.
+    public const float EarlyStrength = 0.5f;
+    public const int RampBosses = 3;
+
+    public static float Ramp(int bossKillsThisRun) =>
+        Mathf.Lerp(EarlyStrength, 1f, Mathf.Clamp01((float)bossKillsThisRun / RampBosses));
+
+    // Oyun dışında (testler, menü) tam güç
+    static float CurrentRamp => GameManager.Instance != null ? Ramp(GameManager.Instance.BossKillsThisRun) : 1f;
+
+    static float Combat(int level, float bonus) => Has(level) ? 1f + bonus * CurrentRamp : 1f;
+
+    public static float EnemyHealthMultiplier => Combat(1, EnemyHealthBonus);
+    public static float EnemyDamageMultiplier => Combat(2, EnemyDamageBonus);
     public static int ExtraEliteAffixes => Has(3) ? 1 : 0;
     public static float ShopPriceMultiplier => Has(4) ? 1f + ShopPriceBonus : 1f;
-    public static float EnemySpeedMultiplier => Has(5) ? 1f + EnemySpeedBonus : 1f;
-    public static float BossHealthMultiplier => Has(6) ? 1f + BossHealthBonus : 1f;
+    public static float EnemySpeedMultiplier => Combat(5, EnemySpeedBonus);
+    public static float BossHealthMultiplier => Combat(6, BossHealthBonus);
     public static float HealingMultiplier => Has(7) ? HealingPenalty : 1f;
-    public static float SpawnRateMultiplier => Has(8) ? 1f + SpawnRateBonus : 1f;
+    public static float SpawnRateMultiplier => Combat(8, SpawnRateBonus);
+
+    // Kademe liderlik tablosu: önce kademe, sonra ulaşılan seviye
+    public static long LeaderboardScore(int ascension, int level) =>
+        ascension <= 0 ? 0 : ascension * 1000L + Mathf.Clamp(level, 0, 999);
 
     public static float GoldMultiplier => 1f + GoldBonusPerLevel * Current;
 
@@ -102,6 +122,11 @@ public static class AscensionLevels
             return 0;
 
         int current = Selected;
+
+        // Başarımlar için: tamamlanan en yüksek kademe
+        if (current > 0)
+            CareerStats.SetMax(CareerStats.AscensionCleared, current);
+
         if (current < Unlocked || current >= Max)
             return 0;
 

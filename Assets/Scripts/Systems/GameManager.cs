@@ -70,6 +70,7 @@ public class GameManager : MonoBehaviour
     public bool IsGameOver => isGameOver;
 
     public int GoldEarnedThisRun => goldEarnedThisRun;
+    public int BossKillsThisRun => bossKillsThisRun;
 
     public int KillsThisRun => killsThisRun;
 
@@ -549,6 +550,10 @@ public class GameManager : MonoBehaviour
         else
         {
             Leaderboards.ReportScore(score);
+
+            // Kademeli oyun: kademe tablosu (önce kademe, sonra seviye)
+            if (AscensionLevels.Current > 0)
+                Leaderboards.ReportScore(AscensionLevels.LeaderboardScore(AscensionLevels.Current, CurrentLevel), LeaderboardKind.Ascension);
         }
 
         if (finalScoreText != null)
