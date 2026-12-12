@@ -83,6 +83,13 @@ public class EnemyMovement : MonoBehaviour
         ApplyScaling();
     }
 
+    // Boss türü belli olduktan sonra hasarı ayrıca ölçeklemek için
+    public void ScaleBossDamage(float factor)
+    {
+        bossDamageMultiplier *= factor;
+        ApplyScaling();
+    }
+
     // Tetik olmayan (fiziksel) collider'ı tercih et.
     static Collider2D FindBodyCollider(GameObject target)
     {

@@ -1605,6 +1605,24 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void StageBoss_AsFirstBossIsEased()
+    {
+        Assert.AreEqual(BossWaveManager.StageBossFirstEase, BossWaveManager.StageBossEase(1, BossWaveManager.Archetype.Sandstorm), 0.001f);
+        Assert.AreEqual(1f, BossWaveManager.StageBossEase(2, BossWaveManager.Archetype.Sandstorm), 0.001f, "sonraki bosslar normal");
+        Assert.AreEqual(1f, BossWaveManager.StageBossEase(1, BossWaveManager.Archetype.Charger), 0.001f, "klasik ilk boss zaten kolay");
+        Assert.Less(BossWaveManager.SpiralArmsFor(1), BossWaveManager.SpiralArmsFor(2));
+    }
+
+    [Test]
+    public void EnemySpawner_CapsEnemiesOnScreen()
+    {
+        Assert.AreEqual(EnemySpawner.MaxEnemies, EnemySpawner.MaxEnemiesOnScreen(false, int.MaxValue), "tecrübeli oyuncuya da sınır");
+        Assert.AreEqual(NewPlayerAssist.EnemyCap, EnemySpawner.MaxEnemiesOnScreen(false, NewPlayerAssist.EnemyCapFor(1f)));
+        Assert.AreEqual(int.MaxValue, EnemySpawner.MaxEnemiesOnScreen(true, int.MaxValue), "kuşatma modunun kendi sınırı var");
+        Assert.LessOrEqual(NewPlayerAssist.EnemyCapFor(0.01f), EnemySpawner.MaxEnemies, "destek biterken sınır genel sınırı aşmaz");
+    }
+
+    [Test]
     public void ShopBoost_AddsDamageAndGetsPricier()
     {
         Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));

@@ -191,6 +191,14 @@ public class EnemySpawner : MonoBehaviour
     // SPAWN LOOP
     // ==================================
 
+    // Simülasyonda kademe 8'de ekranda 40 düşman birikiyordu; tecrübeli
+    // oyuncular da boss sırasında kalabalığın temasına ölüyordu.
+    public const int MaxEnemies = 30;
+
+    // Kuşatma modunun kendi sınırı var
+    public static int MaxEnemiesOnScreen(bool horde, int assistCap) =>
+        horde ? assistCap : Mathf.Min(MaxEnemies, assistCap);
+
     IEnumerator SpawnLoop()
     {
         yield return new WaitForSeconds(
@@ -207,8 +215,8 @@ public class EnemySpawner : MonoBehaviour
                 if (count > 1 && EnemyHealth.ActiveCount >= GameModes.HordeMaxEnemies)
                     break;
 
-                // Yeni oyuncu desteği: sahada çok düşman varsa yenisi gelmez
-                if (EnemyHealth.ActiveCount >= NewPlayerAssist.MaxEnemies)
+                // Sahada çok düşman varsa yenisi gelmez (yeni oyuncuya daha düşük sınır)
+                if (EnemyHealth.ActiveCount >= MaxEnemiesOnScreen(count > 1, NewPlayerAssist.MaxEnemies))
                     break;
 
                 SpawnEnemy();

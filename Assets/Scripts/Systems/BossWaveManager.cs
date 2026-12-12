@@ -38,6 +38,20 @@ public class BossWaveManager : MonoBehaviour
     public static float BossSpawnEase(int bossNumber, bool classic, float assistStrength) =>
         classic && bossNumber == 1 ? Mathf.Lerp(1f, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength)) : 1f;
 
+    // Bölüme özel bosslar (Kum Fırtınası, Zehir Kusan...) ilk boss olarak
+    // geldiğinde klasik ilk bosstan çok daha serttir: simülasyonda tüm
+    // yükseltmeleri olan oyuncular bile Kum Fırtınası'nın temasına ve
+    // sarmalına ölüyordu. İlk boss bölüm boss'uysa hasarı azalır, sarmalı seyrekleşir.
+    public const float StageBossFirstEase = 0.75f;
+    public const int FirstBossSpiralArms = 3;
+
+    public static bool IsStageArchetype(Archetype type) => (int)type >= ClassicArchetypeCount;
+
+    public static float StageBossEase(int bossNumber, Archetype type) =>
+        bossNumber == 1 && IsStageArchetype(type) ? StageBossFirstEase : 1f;
+
+    public static int SpiralArmsFor(int bossNumber) => bossNumber == 1 ? FirstBossSpiralArms : SpiralArms;
+
     public static int CurrentBossNumber => instance != null ? instance.bossCount : 0;
 
     private const float DamageGrowthPerBoss = 0.25f;
@@ -584,6 +598,10 @@ public class BossWaveManager : MonoBehaviour
         }
 
         int archetypeIndex = (int)archetype;
+
+        float stageEase = StageBossEase(n, archetype);
+        if (stageEase < 1f && bossMovement != null)
+            bossMovement.ScaleBossDamage(stageEase);
 
         bossVariant = bossObject.GetComponent<EnemyVariant>();
         if (bossVariant == null)
@@ -1384,9 +1402,11 @@ public class BossWaveManager : MonoBehaviour
 
             Vector3 origin = GetBossCenter();
 
-            for (int arm = 0; arm < SpiralArms; arm++)
+            int arms = SpiralArmsFor(bossCount);
+
+            for (int arm = 0; arm < arms; arm++)
             {
-                Vector3 direction = Quaternion.Euler(0f, 0f, angle + arm * 360f / SpiralArms) * Vector3.right;
+                Vector3 direction = Quaternion.Euler(0f, 0f, angle + arm * 360f / arms) * Vector3.right;
                 EnemyProjectile.FireDirection(origin, direction, player, damage, color, 0.75f);
             }
 

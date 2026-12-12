@@ -32,9 +32,9 @@ public static class NewPlayerAssist
 
     // Simülasyonda yeni oyuncu ilk boss gelmeden (seviye 4-6) ekranda 23-25
     // düşmanla boğuluyordu. Destek sürerken sahadaki düşman sayısı sınırlanır;
-    // destek azaldıkça sınır yükselir ve destek bitince kalkar.
+    // destek azaldıkça sınır genel sınıra (EnemySpawner.MaxEnemies) yükselir.
     public const int EnemyCap = 15;
-    public const int EnemyCapAtWeakAssist = 35;
+    public const int EnemyCapAtWeakAssist = 30;
 
     public static int EnemyCapFor(float strength) =>
         strength <= 0.001f ? int.MaxValue : Mathf.RoundToInt(Mathf.Lerp(EnemyCapAtWeakAssist, EnemyCap, Mathf.Clamp01(strength)));
