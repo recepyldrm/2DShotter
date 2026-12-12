@@ -61,6 +61,8 @@ public class RunSimulationTests
         public bool died;
         public int ascension;
         public string deathContext = "-";   // ölürken sahadaki boss / elit
+        public string deathDamage = "-";    // ölmeden önceki 15 sn'de hasar kaynakları
+        public string runDamage = "-";      // bütün oyunda en çok hasar veren kaynaklar
         public List<ShopVisit> shops = new List<ShopVisit>();
         public List<EliteRecord> elites = new List<EliteRecord>();
     }
@@ -74,6 +76,123 @@ public class RunSimulationTests
     }
 
     private static readonly List<TrackedElite> trackedElites = new List<TrackedElite>();
+
+    // Oyuncunun aldığı her hasar: zaman, miktar, kaynak (sınıf.metot)
+    private struct DamageEvent
+    {
+        public float time;
+        public int amount;
+        public string source;
+    }
+
+    private static readonly List<DamageEvent> damageEvents = new List<DamageEvent>();
+    private static PlayerHealth hookedPlayer;
+    private static int lastPlayerHealth;
+    public const float DeathDamageWindow = 15f;
+
+    static int PlayerHp(PlayerHealth p) => Mathf.RoundToInt(p.HealthFraction * p.maxHealth);
+
+    static void TrackDamage()
+    {
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player == null)
+            return;
+
+        if (player != hookedPlayer)
+        {
+            hookedPlayer = player;
+            player.Damaged += OnPlayerDamaged;
+        }
+
+        // İyileşmeler de sayılsın: her kare güncel can
+        lastPlayerHealth = PlayerHp(player);
+    }
+
+    static void OnPlayerDamaged()
+    {
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (player == null)
+            return;
+
+        int now = PlayerHp(player);
+        int amount = Mathf.Max(0, lastPlayerHealth - now);
+        lastPlayerHealth = now;
+
+        string source = EnemyProjectile.LastHitSource;
+        if (source != null)
+            source = "mermi:" + source;
+        else if (EnemyMovement.LastAttacker != null)
+            source = "temas:" + AttackerKind(EnemyMovement.LastAttacker);
+        else
+            source = DamageCaller();
+
+        if (BossWaveManager.IsBossActive && !source.StartsWith("BossWaveManager") && !source.Contains(":BossWaveManager"))
+            source += " (boss sırasında)";
+
+        damageEvents.Add(new DamageEvent { time = GameManager.RunSeconds, amount = amount, source = source });
+    }
+
+    static string AttackerKind(EnemyMovement attacker)
+    {
+        object manager = typeof(BossWaveManager).GetField("instance", Any).GetValue(null);
+        EnemyHealth boss = manager != null ? (EnemyHealth)typeof(BossWaveManager).GetField("boss", Any).GetValue(manager) : null;
+
+        if (boss != null && attacker.gameObject == boss.gameObject)
+            return "BOSS";
+
+        if (attacker.GetComponent<EliteAffixes>() != null || attacker.name.StartsWith("ELITE"))
+            return "elit";
+
+        return "düşman";
+    }
+
+    static string DamageCaller()
+    {
+        foreach (System.Diagnostics.StackFrame frame in new System.Diagnostics.StackTrace().GetFrames())
+        {
+            MethodBase method = frame.GetMethod();
+            System.Type type = method != null ? method.DeclaringType : null;
+
+            if (type == null || type == typeof(PlayerHealth) || type == typeof(RunSimulationTests) ||
+                (type.Namespace != null && (type.Namespace.StartsWith("System") || type.Namespace.StartsWith("Unity"))))
+                continue;
+
+            if (type.DeclaringType != null && type.Name.StartsWith("<"))
+            {
+                if (type.DeclaringType == typeof(RunSimulationTests))
+                    continue;
+                return type.DeclaringType.Name + "." + type.Name.Substring(1, type.Name.IndexOf('>') - 1);
+            }
+
+            return type.Name + "." + method.Name;
+        }
+
+        return "?";
+    }
+
+    static string SumDamage(float fromTime, int top)
+    {
+        Dictionary<string, int> sums = new Dictionary<string, int>();
+
+        foreach (DamageEvent e in damageEvents)
+        {
+            if (e.time < fromTime)
+                continue;
+
+            sums.TryGetValue(e.source, out int sum);
+            sums[e.source] = sum + e.amount;
+        }
+
+        List<KeyValuePair<string, int>> list = new List<KeyValuePair<string, int>>(sums);
+        list.Sort((a, b) => b.Value.CompareTo(a.Value));
+
+        if (list.Count > top)
+            list.RemoveRange(top, list.Count - top);
+
+        return list.Count == 0 ? "-" : string.Join(", ", list.ConvertAll(kv => kv.Key + " " + kv.Value));
+    }
 
     static void TrackElites(RunResult run)
     {
@@ -259,10 +378,14 @@ public class RunSimulationTests
             bool shopWasOpen = false;
             float nextTick = 0f;
             trackedElites.Clear();
+            damageEvents.Clear();
+            hookedPlayer = null;
+            EnemyProjectile.TrackSources = true;
 
             while (EditorApplication.timeSinceStartup < realLimit && !Step(run, ref shopWasOpen))
             {
                 TrackElites(run);
+                TrackDamage();
                 if (GameManager.RunSeconds >= nextTick)
                 {
                     nextTick += BossWaveManager.IsBossActive ? 2f : 20f;
@@ -273,6 +396,10 @@ public class RunSimulationTests
 
             Collect(run);
             FinishElites(run);
+            EnemyProjectile.TrackSources = false;
+            run.deathDamage = SumDamage(GameManager.RunSeconds - DeathDamageWindow, 6);
+            run.runDamage = SumDamage(0f, 6);
+            Debug.Log("SIM_DAMAGE son15=[" + run.deathDamage + "] tum=[" + run.runDamage + "]");
             TimeScaleController.SetDebugSpeed(1f);
 
             State state = LoadState();

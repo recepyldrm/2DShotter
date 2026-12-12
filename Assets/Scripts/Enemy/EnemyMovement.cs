@@ -468,6 +468,9 @@ public class EnemyMovement : MonoBehaviour
     // ATTACK
     // ==================================
 
+    // Hasar anında vuran düşman (simülasyon hasar kaynağını ayırmak için)
+    public static EnemyMovement LastAttacker;
+
     void AttackPlayer()
     {
         SetRunning(false);
@@ -484,9 +487,11 @@ public class EnemyMovement : MonoBehaviour
 
         if (playerHealth != null)
         {
+            LastAttacker = this;
             playerHealth.TakeDamage(
                 scaledDamage
             );
+            LastAttacker = null;
         }
 
         attackTimer =

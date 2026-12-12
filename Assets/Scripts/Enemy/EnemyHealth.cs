@@ -98,6 +98,15 @@ public class EnemyHealth : MonoBehaviour
         IsBoss ? GameBalance.I.bossXpMultiplier :
         IsElite ? GameBalance.I.eliteXpMultiplier : 1f;
 
+    // Bombacı patlaması da zorluk, kademe ve yeni oyuncu desteğine uyar.
+    // (Önceden hep sabit 20'ydi: simülasyonda yeni oyuncunun ölümlerinin
+    // büyük kısmı bombacılardandı.)
+    public static int BomberDamage(int baseDamage) =>
+        Mathf.Max(1, Mathf.RoundToInt(baseDamage *
+            Difficulty.EnemyDamageMultiplier *
+            AscensionLevels.EnemyDamageMultiplier *
+            NewPlayerAssist.EnemyDamageMultiplier));
+
     public void ConfigureAsElite(float healthMultiplier, float rewardMultiplier, Color tint)
     {
         eliteHealthMultiplier = Mathf.Max(1.01f, healthMultiplier);
@@ -1183,7 +1192,7 @@ public class EnemyHealth : MonoBehaviour
         // ==================================
 
         playerHealth.TakeDamage(
-            enemyType.explosionDamage
+            BomberDamage(enemyType.explosionDamage)
         );
 
         GameLog.Log(

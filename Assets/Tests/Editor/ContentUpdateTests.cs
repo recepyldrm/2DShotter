@@ -349,6 +349,26 @@ public class ContentUpdateTests
         Assert.AreEqual(1f, NewPlayerAssist.XpMultiplier);
     }
 
+    [Test]
+    public void BomberDamage_RespectsNewPlayerAssist()
+    {
+        AscensionLevels.Override = 0;
+        try
+        {
+            PlayerPrefs.SetInt(GameKeys.StatTotalRuns, 0);
+            float expected = 20f * Difficulty.EnemyDamageMultiplier * NewPlayerAssist.EnemyDamageMultiplier;
+            Assert.AreEqual(Mathf.RoundToInt(expected), EnemyHealth.BomberDamage(20));
+            Assert.Less(EnemyHealth.BomberDamage(20), Mathf.RoundToInt(20f * Difficulty.EnemyDamageMultiplier), "yeni oyuncuya bombacı da az vurur");
+
+            PlayerPrefs.SetInt(GameKeys.StatTotalRuns, GameBalance.I.newPlayerRuns);
+            Assert.AreEqual(Mathf.RoundToInt(20f * Difficulty.EnemyDamageMultiplier), EnemyHealth.BomberDamage(20));
+        }
+        finally
+        {
+            AscensionLevels.Override = null;
+        }
+    }
+
     // ---------- Oyuncu gücü ----------
 
     [Test]

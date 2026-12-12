@@ -19,6 +19,11 @@ public class EnemyProjectile : MonoBehaviour
     private static PlayerHealth playerHealth;
     private static Collider2D playerCollider;
 
+    // Simülasyon için: açıkken her mermi kimin attığını hatırlar (oyunda kapalı)
+    public static bool TrackSources;
+    public static string LastHitSource;
+    private string source;
+
     private Vector3 velocity;
     private int damage;
     private float age;
@@ -44,6 +49,7 @@ public class EnemyProjectile : MonoBehaviour
         projectile.SetColor(GlowColor);
         projectile.damage = damage;
         projectile.age = 0f;
+        projectile.source = TrackSources ? Caller() : null;
         projectile.gameObject.SetActive(true);
     }
 
@@ -70,7 +76,29 @@ public class EnemyProjectile : MonoBehaviour
         projectile.SetColor(glow);
         projectile.damage = damage;
         projectile.age = 0f;
+        projectile.source = TrackSources ? Caller() : null;
         projectile.gameObject.SetActive(true);
+    }
+
+    // Atışı yapan ilk oyun sınıfı ve metodu (yalnızca simülasyonda)
+    static string Caller()
+    {
+        foreach (System.Diagnostics.StackFrame frame in new System.Diagnostics.StackTrace().GetFrames())
+        {
+            System.Reflection.MethodBase method = frame.GetMethod();
+            System.Type type = method != null ? method.DeclaringType : null;
+
+            if (type == null || type == typeof(EnemyProjectile))
+                continue;
+
+            // Coroutine: <Metot>d__N iç sınıfı
+            if (type.DeclaringType != null && type.Name.StartsWith("<"))
+                return type.DeclaringType.Name + "." + type.Name.Substring(1, type.Name.IndexOf('>') - 1);
+
+            return type.Name + "." + method.Name;
+        }
+
+        return "?";
     }
 
     static void EnsurePlayer(Transform target)
@@ -172,7 +200,9 @@ public class EnemyProjectile : MonoBehaviour
         {
             if (playerCollider.bounds.SqrDistance(transform.position) <= HitRadius * HitRadius)
             {
+                LastHitSource = source;
                 playerHealth.TakeDamage(damage);
+                LastHitSource = null;
                 ExplosionBlast.Play(transform.position, 0.35f, CoreColor, GlowColor);
                 gameObject.SetActive(false);
             }
