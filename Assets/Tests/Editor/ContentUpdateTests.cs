@@ -1577,6 +1577,14 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void NewPlayerAssist_CapsEnemiesOnScreen()
+    {
+        Assert.AreEqual(NewPlayerAssist.EnemyCap, NewPlayerAssist.EnemyCapFor(1f));
+        Assert.Greater(NewPlayerAssist.EnemyCapFor(0.3f), NewPlayerAssist.EnemyCapFor(1f), "destek azaldıkça sınır yükselir");
+        Assert.AreEqual(int.MaxValue, NewPlayerAssist.EnemyCapFor(0f), "destek bitince sınır yok");
+    }
+
+    [Test]
     public void ShopBoost_AddsDamageAndGetsPricier()
     {
         Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));

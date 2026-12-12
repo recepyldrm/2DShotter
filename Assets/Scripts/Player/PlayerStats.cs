@@ -495,10 +495,10 @@ public class PlayerStats : MonoBehaviour
     // Uzak / Yakın Atış: mesafeye göre fazla hasar
     public const float LongShotDistance = 6f;
     public const float PointBlankDistance = 3.5f;
-    public const float MaxLongShot = 0.8f;
-    public const float LongShotPerLevel = 0.2f;
-    public const float MaxPointBlank = 1.2f;
-    public const float PointBlankPerLevel = 0.3f;
+    public const float MaxLongShot = 1.0f;
+    public const float LongShotPerLevel = 0.25f;
+    public const float MaxPointBlank = 1.6f;
+    public const float PointBlankPerLevel = 0.4f;
     public int longShotLevel = 0;
     public float longShotBonus = 0f;
     public int pointBlankLevel = 0;

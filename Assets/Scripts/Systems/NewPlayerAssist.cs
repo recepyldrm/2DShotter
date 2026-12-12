@@ -30,6 +30,17 @@ public static class NewPlayerAssist
     public static float XpMultiplier => 1f + B.newPlayerXpBonus * Strength;
     public static float SpawnRateMultiplier => Mathf.Lerp(1f, Mathf.Max(0.2f, B.newPlayerSpawnRate), Strength);
 
+    // Simülasyonda yeni oyuncu ilk boss gelmeden (seviye 4-6) ekranda 23-25
+    // düşmanla boğuluyordu. Destek sürerken sahadaki düşman sayısı sınırlanır;
+    // destek azaldıkça sınır yükselir ve destek bitince kalkar.
+    public const int EnemyCap = 15;
+    public const int EnemyCapAtWeakAssist = 35;
+
+    public static int EnemyCapFor(float strength) =>
+        strength <= 0.001f ? int.MaxValue : Mathf.RoundToInt(Mathf.Lerp(EnemyCapAtWeakAssist, EnemyCap, Mathf.Clamp01(strength)));
+
+    public static int MaxEnemies => EnemyCapFor(Strength);
+
     // Oyun başı afişi için
     public static string BannerText()
     {

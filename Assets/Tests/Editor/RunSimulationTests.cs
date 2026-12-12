@@ -304,6 +304,11 @@ public class RunSimulationTests
         foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
             PlayerProgress.SetPermanentUpgradeLevel(upgrade.id, ProfileMaxed[profile] ? upgrade.maxLevel : 0);
 
+        // Her oyun TotalRuns'ı artırır; sıfırlanmazsa yeni oyuncu desteği
+        // 6 oyunda biter (sonraki "yeni oyuncu" oyunları desteksiz oynanırdı).
+        // Yükseltmeleri dolu profiller tecrübeli: destek hiç olmasın.
+        PlayerPrefs.SetInt(GameKeys.StatTotalRuns, profile == 0 ? 0 : 1000);
+
         AscensionLevels.Override = null;
         AscensionLevels.Unlocked = ProfileAscension[profile];
         AscensionLevels.Selected = ProfileAscension[profile];

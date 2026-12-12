@@ -207,6 +207,10 @@ public class EnemySpawner : MonoBehaviour
                 if (count > 1 && EnemyHealth.ActiveCount >= GameModes.HordeMaxEnemies)
                     break;
 
+                // Yeni oyuncu desteği: sahada çok düşman varsa yenisi gelmez
+                if (EnemyHealth.ActiveCount >= NewPlayerAssist.MaxEnemies)
+                    break;
+
                 SpawnEnemy();
             }
 
