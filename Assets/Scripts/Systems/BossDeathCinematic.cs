@@ -53,8 +53,9 @@ public class BossDeathCinematic : MonoBehaviour
 
     IEnumerator Run(Vector3 center, float size, Color color, float scale, float duration)
     {
-        // Ağır çekim tüm gösteri boyunca (hit-stop zamanı geri kendisi açar)
-        TimeScaleController.HitStop(duration, SlowMotionScale, 0f);
+        // Ağır çekim tüm gösteri boyunca; oyun o an duraklatılmış olsa da
+        // istenir, düşman öldürmelerindeki kısa hit-stop'lar onu bitiremez.
+        TimeScaleController.SlowMotion(duration, SlowMotionScale);
 
         int blasts = Mathf.Max(2, Mathf.RoundToInt(ChainBlasts * scale));
 

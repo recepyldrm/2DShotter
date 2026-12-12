@@ -30,6 +30,16 @@ public class BossWaveManager : MonoBehaviour
     // Boss canı ve hasarı bu katla çarpılır
     public static float BossEase(int bossNumber, bool classic, float assistStrength) =>
         (classic && bossNumber == 1 ? FirstBossEase : 1f) * Mathf.Lerp(1f, NewPlayerBossEase, Mathf.Clamp01(assistStrength));
+    // Simülasyonda yeni oyuncu ilk boss'a, boss'un canı hiç azalmadan 19 düşman
+    // arasında ölüyordu. İlk boss sırasında yeni oyuncuya düşman yarı sıklıkta gelir.
+    public const float NewPlayerFirstBossSpawnSlowdown = 2f;
+
+    // Boss sırasındaki düşman çıkış aralığı bu katla çarpılır
+    public static float BossSpawnEase(int bossNumber, bool classic, float assistStrength) =>
+        classic && bossNumber == 1 ? Mathf.Lerp(1f, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength)) : 1f;
+
+    public static int CurrentBossNumber => instance != null ? instance.bossCount : 0;
+
     private const float DamageGrowthPerBoss = 0.25f;
 
     // Yetenekler

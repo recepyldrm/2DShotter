@@ -19,6 +19,14 @@ public class EliteAffixes : MonoBehaviour
     public const float RewardBonusPerAffix = 0.3f;
 
     public const float SwiftSpeed = 1.6f;
+
+    // Simülasyonda yeni oyuncu bir hızlı eliti hiç öldüremedi; yeni oyuncu
+    // desteği sürerken hızlı elit daha yavaş, ekli elitler daha az canlı.
+    public const float NewPlayerSwiftSpeed = 1.25f;
+    public const float NewPlayerAffixHealth = 0.8f;
+
+    public static float SwiftSpeedFor(float assistStrength) =>
+        Mathf.Lerp(SwiftSpeed, NewPlayerSwiftSpeed, Mathf.Clamp01(assistStrength));
     public const float ShieldFraction = 0.3f;          // kalkan = azami canın %30'u
     public const float ShieldInterval = 8f;            // kırılınca bu kadar sonra yenilenir
     public const float RegenDelay = 2f;                // hasar almadan bu kadar bekleyince
@@ -56,7 +64,11 @@ public class EliteAffixes : MonoBehaviour
     // ekler hiç devreye girmeden. Her ek elitin canını da artırır.
     public const float HealthBonusPerAffix = 0.25f;
 
-    public static float HealthMultiplier(int affixCount) => 1f + HealthBonusPerAffix * Mathf.Max(0, affixCount);
+    public static float HealthMultiplier(int affixCount) => HealthMultiplier(affixCount, 0f);
+
+    public static float HealthMultiplier(int affixCount, float assistStrength) =>
+        (1f + HealthBonusPerAffix * Mathf.Max(0, affixCount)) *
+        (affixCount > 0 ? Mathf.Lerp(1f, NewPlayerAffixHealth, Mathf.Clamp01(assistStrength)) : 1f);
 
     // Birbirinden farklı count tane ek
     public static List<Affix> Roll(int count)
@@ -123,7 +135,7 @@ public class EliteAffixes : MonoBehaviour
             bodySize = Mathf.Max(body.bounds.size.x, body.bounds.size.y);
 
         if (Has(Affix.Swift) && movement != null)
-            movement.SetChargeMultiplier(SwiftSpeed);
+            movement.SetChargeMultiplier(SwiftSpeedFor(NewPlayerAssist.Strength));
 
         if (Has(Affix.Shielded))
         {

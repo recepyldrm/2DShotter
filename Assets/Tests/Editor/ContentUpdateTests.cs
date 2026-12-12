@@ -1546,6 +1546,37 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void FirstBoss_NewPlayersFaceFewerAdds()
+    {
+        Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 1f), 0.001f);
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, true, 0f), 0.001f, "destek bitince normal");
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(2, true, 1f), 0.001f, "yalnızca ilk boss");
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, false, 1f), 0.001f, "modlarda normal");
+    }
+
+    [Test]
+    public void EliteAffixes_AreGentlerForNewPlayers()
+    {
+        Assert.AreEqual(EliteAffixes.SwiftSpeed, EliteAffixes.SwiftSpeedFor(0f), 0.001f);
+        Assert.Less(EliteAffixes.SwiftSpeedFor(1f), EliteAffixes.SwiftSpeed);
+        Assert.Greater(EliteAffixes.SwiftSpeedFor(1f), 1f, "hızlı elit yine de hızlı");
+
+        Assert.AreEqual(EliteAffixes.HealthMultiplier(1), EliteAffixes.HealthMultiplier(1, 0f), 0.001f);
+        Assert.Less(EliteAffixes.HealthMultiplier(1, 1f), EliteAffixes.HealthMultiplier(1, 0f));
+        Assert.AreEqual(1f, EliteAffixes.HealthMultiplier(0, 1f), 0.001f, "eksiz elit değişmez");
+    }
+
+    [Test]
+    public void SlowMotion_IsNotCutShortByHitStop()
+    {
+        // ağır çekim sürerken kısa hit-stop bitse de zaman yavaş kalır
+        Assert.AreEqual(0.25f, TimeScaleController.EffectiveScale(1f, 0.5f, 0.05f, 2f, 0.25f), 0.001f);
+        // ikisi birden etkinse daha yavaş olan
+        Assert.AreEqual(0.05f, TimeScaleController.EffectiveScale(1f, 1.1f, 0.05f, 2f, 0.25f), 0.001f);
+        Assert.AreEqual(1f, TimeScaleController.EffectiveScale(3f, 1.1f, 0.05f, 2f, 0.25f), 0.001f);
+    }
+
+    [Test]
     public void ShopBoost_AddsDamageAndGetsPricier()
     {
         Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));

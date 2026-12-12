@@ -16,6 +16,11 @@ public static class TimeScaleController
     private static float hitStopScale = 1f;
     private static float lastHitStopTime = -10f;
 
+    // Uzun ağır çekim (boss ölüm sineması). Hit-stop'tan ayrı tutulur: oyun
+    // duraklatılmışken de istenebilir, kısa hit-stop'lar onu erken bitiremez.
+    private static float slowMotionUntil;
+    private static float slowMotionScale = 1f;
+
     public static bool IsPaused => pauseRequests.Count > 0;
 
     // Kaç sistem oyunu durduruyor (kart ekranı üstünde pause menüsü açık mı?)
@@ -52,6 +57,7 @@ public static class TimeScaleController
     {
         pauseRequests.Clear();
         hitStopUntil = 0f;
+        slowMotionUntil = 0f;
         Apply();
     }
 
@@ -75,6 +81,31 @@ public static class TimeScaleController
         Apply();
     }
 
+    public static void SlowMotion(float duration, float scale)
+    {
+        slowMotionUntil = Time.unscaledTime + duration;
+        slowMotionScale = Mathf.Clamp01(scale);
+
+        HitStopRunner.Ensure();
+        Apply();
+    }
+
+    public static bool IsSlowMotion => Time.unscaledTime < slowMotionUntil;
+
+    // İkisi de etkinse daha yavaş olan geçerli
+    public static float EffectiveScale(float now, float hitUntil, float hitScale, float slowUntil, float slowScale)
+    {
+        float scale = 1f;
+
+        if (now < hitUntil)
+            scale = Mathf.Min(scale, hitScale);
+
+        if (now < slowUntil)
+            scale = Mathf.Min(scale, slowScale);
+
+        return scale;
+    }
+
     static void Apply()
     {
         if (IsPaused)
@@ -83,7 +114,7 @@ public static class TimeScaleController
             return;
         }
 
-        float scale = Time.unscaledTime < hitStopUntil ? hitStopScale : 1f;
+        float scale = EffectiveScale(Time.unscaledTime, hitStopUntil, hitStopScale, slowMotionUntil, slowMotionScale);
         Time.timeScale = scale * DebugSpeed;
     }
 
@@ -105,9 +136,17 @@ public static class TimeScaleController
 
         void Update()
         {
-            if (hitStopUntil > 0f && Time.unscaledTime >= hitStopUntil)
+            float now = Time.unscaledTime;
+
+            if (hitStopUntil > 0f && now >= hitStopUntil)
             {
                 hitStopUntil = 0f;
+                Apply();
+            }
+
+            if (slowMotionUntil > 0f && now >= slowMotionUntil)
+            {
+                slowMotionUntil = 0f;
                 Apply();
             }
         }

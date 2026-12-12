@@ -150,7 +150,7 @@ public class EnemySpawner : MonoBehaviour
         List<EliteAffixes.Affix> affixes = EliteAffixes.Roll(affixCount);
 
         activeElite.ConfigureAsElite(
-            Balance.eliteHealthMultiplier * EliteAffixes.HealthMultiplier(affixes.Count),
+            Balance.eliteHealthMultiplier * EliteAffixes.HealthMultiplier(affixes.Count, NewPlayerAssist.Strength),
             Balance.eliteRewardMultiplier * EliteAffixes.RewardMultiplier(affixes.Count),
             EliteTint);
         EliteAura.Attach(elite, EliteTint);
@@ -269,6 +269,7 @@ public class EnemySpawner : MonoBehaviour
         if (BossWaveManager.IsBossActive)
         {
             finalInterval *= bossSpawnIntervalMultiplier;
+            finalInterval *= BossWaveManager.BossSpawnEase(BossWaveManager.CurrentBossNumber, RunSave.Eligible, NewPlayerAssist.Strength);
         }
 
         return finalInterval;
