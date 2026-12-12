@@ -21,6 +21,9 @@ public class RunSimulationTests
     public static float GameSpeed => EnvFloat("SIM_SPEED", 6f);
     public const float MaxRunSeconds = 25f * 60f;   // oyun içi süre sınırı
     public static double MaxRealSeconds => EnvFloat("SIM_REAL_SECONDS", 360f);   // gerçek süre sınırı (oyun başına)
+    // Her oyun sabit bir rastgelelik tohumuyla başlar (tohum + oyun sırası):
+    // kart teklifleri, elitler ve olaylar ölçümden ölçüme aynı başlar.
+    public static int Seed => Mathf.RoundToInt(EnvFloat("SIM_SEED", 1000f));
     public static int RunsPerProfile => Mathf.Max(1, Mathf.RoundToInt(EnvFloat("SIM_RUNS", 2f)));
 
     static float EnvFloat(string name, float fallback)
@@ -343,7 +346,7 @@ public class RunSimulationTests
         type.GetMethod(method, Any).Invoke(target, args);
 
     [UnityTest]
-    [Timeout(3600000)]  // 4 oyun x en fazla 6 dk (varsayılan 3 dk yetmez)
+    [Timeout(14400000)]  // 4 saat: profil başına 4+ oyun x en fazla 6 dk (varsayılan 3 dk yetmez)
     public IEnumerator Simulate_NewAndVeteranPlayers()
     {
         LogAssert.ignoreFailingMessages = true;
@@ -369,6 +372,7 @@ public class RunSimulationTests
             yield return Wait(1.0);
 
             index = LoadState().results.Count;
+            Random.InitState(Seed + index % RunsPerProfile);
             PlayerHealth.GodMode = false;
             TimeScaleController.SetDebugSpeed(GameSpeed);
 

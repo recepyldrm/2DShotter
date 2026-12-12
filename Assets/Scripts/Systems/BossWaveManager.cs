@@ -41,8 +41,9 @@ public class BossWaveManager : MonoBehaviour
     // Bölüme özel bosslar (Kum Fırtınası, Zehir Kusan...) ilk boss olarak
     // geldiğinde klasik ilk bosstan çok daha serttir: simülasyonda tüm
     // yükseltmeleri olan oyuncular bile Kum Fırtınası'nın temasına ve
-    // sarmalına ölüyordu. İlk boss bölüm boss'uysa hasarı azalır, sarmalı seyrekleşir.
-    public const float StageBossFirstEase = 0.75f;
+    // sarmalına ölüyordu. İlk boss bölüm boss'uysa canı ve hasarı azalır, sarmalı seyrekleşir
+    // (yalnızca hasarı %75'e indirmek yetmedi: boss uzun yaşayıp temasla öldürüyordu).
+    public const float StageBossFirstEase = 0.65f;
     public const int FirstBossSpiralArms = 3;
 
     public static bool IsStageArchetype(Archetype type) => (int)type >= ClassicArchetypeCount;
@@ -556,7 +557,26 @@ public class BossWaveManager : MonoBehaviour
             return;
         }
 
-        float ease = BossEase(n, RunSave.Eligible, NewPlayerAssist.Strength);
+        // Boss tipi sırayla değişir: hücumcu, topçu, muhafız, yıkıcı...
+        // Bölümün ilk boss'u o bölüme özel; Fırtına Kıyısı'nda hep Fırtına Çağıran
+        bool bossRush = GameModes.Is(GameModes.Mode.BossRush);
+        archetype = PickArchetype(bossRush ? n - 1 : classicBossCount, spawner.CurrentLevel,
+            StageThemes.CurrentThemeIndex, StormWeather.IsActive, bossRush);
+
+        // Sıradaki klasik tür geldiyse sıra ilerler (bölüm boss'u sırayı bozmaz)
+        if (!bossRush && !StormWeather.IsActive && archetype == (Archetype)(classicBossCount % ClassicArchetypeCount))
+            classicBossCount++;
+
+        if (forcedArchetype >= 0)
+        {
+            archetype = (Archetype)forcedArchetype;
+            forcedArchetype = -1;
+        }
+
+        int archetypeIndex = (int)archetype;
+
+        // Bölüm boss'u ilk boss olarak geldiyse canı ve hasarı ayrıca azalır
+        float ease = BossEase(n, RunSave.Eligible, NewPlayerAssist.Strength) * StageBossEase(n, archetype);
 
         boss.ConfigureAsBoss(
             BaseHealthMultiplier * (1f + HealthGrowthPerBoss * (n - 1)) * ease,
@@ -580,28 +600,6 @@ public class BossWaveManager : MonoBehaviour
         rageStep = 0;
         foreach (Image mark in phaseMarks)
             mark.color = PhaseMarkColor;
-
-        // Boss tipi sırayla değişir: hücumcu, topçu, muhafız, yıkıcı...
-        // Bölümün ilk boss'u o bölüme özel; Fırtına Kıyısı'nda hep Fırtına Çağıran
-        bool bossRush = GameModes.Is(GameModes.Mode.BossRush);
-        archetype = PickArchetype(bossRush ? n - 1 : classicBossCount, spawner.CurrentLevel,
-            StageThemes.CurrentThemeIndex, StormWeather.IsActive, bossRush);
-
-        // Sıradaki klasik tür geldiyse sıra ilerler (bölüm boss'u sırayı bozmaz)
-        if (!bossRush && !StormWeather.IsActive && archetype == (Archetype)(classicBossCount % ClassicArchetypeCount))
-            classicBossCount++;
-
-        if (forcedArchetype >= 0)
-        {
-            archetype = (Archetype)forcedArchetype;
-            forcedArchetype = -1;
-        }
-
-        int archetypeIndex = (int)archetype;
-
-        float stageEase = StageBossEase(n, archetype);
-        if (stageEase < 1f && bossMovement != null)
-            bossMovement.ScaleBossDamage(stageEase);
 
         bossVariant = bossObject.GetComponent<EnemyVariant>();
         if (bossVariant == null)

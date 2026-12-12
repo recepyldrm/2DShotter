@@ -31,6 +31,7 @@ public static class MainMenuBootstrap
         AddIfMissing<DailyQuestsUI>(ref host);
         AddIfMissing<TutorialUI>(ref host);
         AddIfMissing<LeaderboardButton>(ref host);
+        AddIfMissing<MenuAdButton>(ref host);
         AddIfMissing<DifficultySelector>(ref host);
         AddIfMissing<AscensionSelector>(ref host);
         AddIfMissing<DailyChallengeUI>(ref host);

@@ -31,6 +31,8 @@ public static class GameKeys
     // Günlük ödül
     public const string DailyLastClaimDate = "DailyLastClaimDate";
     public const string DailyLastClaimIndex = "DailyLastClaimIndex";
+    public const string MenuAdDate = "MenuAdDate";
+    public const string MenuAdCount = "MenuAdCount";
     public const string QuestDate = "QuestDate";
     public const string QuestProgressPrefix = "QuestProgress_";
     public const string QuestClaimedPrefix = "QuestClaimed_";

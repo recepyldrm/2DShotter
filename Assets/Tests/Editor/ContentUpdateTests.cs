@@ -1623,6 +1623,39 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void ShopAdGold_GrowsWithLevel()
+    {
+        Assert.Greater(RunShopUI.ShopAdGold(20), RunShopUI.ShopAdGold(1), "reklam altını seviyeyle büyür");
+        Assert.AreEqual(RunShopUI.ShopAdGoldBase, RunShopUI.ShopAdGold(1));
+    }
+
+    [Test]
+    public void MenuAdReward_LimitedPerDayAndGrowsWithProgress()
+    {
+        PlayerPrefs.DeleteKey(GameKeys.MenuAdDate);
+        PlayerPrefs.DeleteKey(GameKeys.MenuAdCount);
+        PlayerPrefs.SetInt(GameKeys.StatBestLevel, 10);
+        PlayerPrefs.SetInt(GameKeys.TotalGold, 0);
+
+        Assert.AreEqual(MenuAdReward.DailyLimit, MenuAdReward.RemainingToday);
+        Assert.Greater(MenuAdReward.GoldFor(30), MenuAdReward.GoldFor(1), "ilerledikçe daha çok altın");
+        Assert.AreEqual(MenuAdReward.GoldFor(MenuAdReward.MaxLevelCounted), MenuAdReward.GoldFor(999), "üst sınır var");
+
+        int total = 0;
+        for (int i = 0; i < MenuAdReward.DailyLimit; i++)
+            total += MenuAdReward.Claim();
+
+        Assert.AreEqual(MenuAdReward.DailyLimit * MenuAdReward.GoldFor(10), total);
+        Assert.AreEqual(total, PlayerProgress.TotalGold);
+        Assert.IsFalse(MenuAdReward.CanClaim, "günlük hak bitti");
+        Assert.AreEqual(0, MenuAdReward.Claim());
+
+        // Ertesi gün (eski tarih) haklar yenilenir
+        PlayerPrefs.SetString(GameKeys.MenuAdDate, "2000-01-01");
+        Assert.AreEqual(MenuAdReward.DailyLimit, MenuAdReward.RemainingToday);
+    }
+
+    [Test]
     public void ShopBoost_AddsDamageAndGetsPricier()
     {
         Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));

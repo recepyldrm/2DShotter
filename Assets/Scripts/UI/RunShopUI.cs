@@ -62,6 +62,11 @@ public class RunShopUI : MonoBehaviour
 
     // Her yenilemede pahalanır
     // Diğer fiyatlar gibi seviyeyle de artar (yoksa ileri seviyede bedava sayılır)
+    // Ödüllü reklam altını: seviyeyle dükkan fiyatları kadar büyür
+    public const int ShopAdGoldBase = 60;
+
+    public static int ShopAdGold(int playerLevel) => Mathf.RoundToInt(ShopAdGoldBase * PriceScale(playerLevel));
+
     public static int RerollPrice(int rerollsDone, int playerLevel, float discount) =>
         Mathf.Max(1, Mathf.RoundToInt(RerollBasePrice * PriceScale(playerLevel) * (1 + rerollsDone) * discount));
 
@@ -156,6 +161,9 @@ public class RunShopUI : MonoBehaviour
     private TextMeshProUGUI curseText;
     private Button rerollButton;
     private TextMeshProUGUI rerollText;
+    private Button adGoldButton;
+    private TextMeshProUGUI adGoldText;
+    private bool adGoldUsed;
 
     public int Visits => visits;
 
@@ -184,6 +192,7 @@ public class RunShopUI : MonoBehaviour
         rerolls = 0;
         healBought = false;
         curseRemoved = false;
+        adGoldUsed = false;
         RollOffers();
 
         root.SetActive(true);
@@ -285,6 +294,31 @@ public class RunShopUI : MonoBehaviour
         RollOffers();
         UIBuilder.PlayClick();
         Refresh();
+    }
+
+    // Ödüllü reklam: her ziyarette bir kez, seviyeye göre altın
+    void WatchAdForGold()
+    {
+        if (adGoldUsed || !AdsManager.IsRewardedReady)
+            return;
+
+        UIBuilder.PlayClick();
+        int amount = ShopAdGold(PlayerLevel);
+
+        AdsManager.ShowRewarded("+" + amount + " " + L("ALTIN", "GOLD"), rewarded =>
+        {
+            GameAnalytics.AdWatched("run_shop_gold", rewarded);
+
+            if (rewarded && !adGoldUsed && GameManager.Instance != null)
+            {
+                adGoldUsed = true;
+                GameManager.Instance.AddGold(amount);
+                PlayPurchase();
+            }
+
+            if (root != null && root.activeSelf)
+                Refresh();
+        });
     }
 
     static bool Spend(int price) =>
@@ -389,6 +423,11 @@ public class RunShopUI : MonoBehaviour
             UIBuilder.ColorTag(CurseColor, L("LANET KALDIR", "LIFT CURSE")) + "\n<size=75%>" +
             (curseRemoved ? L("KALDIRILDI", "LIFTED") : curses == 0 ? L("LANETİN YOK", "NO CURSE") : cursePrice + " " + L("ALTIN", "GOLD")) + "</size>");
 
+        // Reklam altını
+        SetButton(adGoldButton, adGoldText, !adGoldUsed && AdsManager.IsRewardedReady,
+            UIBuilder.ColorTag(GoldColor, "+" + ShopAdGold(PlayerLevel) + " " + L("ALTIN", "GOLD")) + "\n<size=60%>" +
+            (adGoldUsed ? L("ALINDI", "CLAIMED") : L("reklam izle", "watch ad")) + "</size>");
+
         // Yenile
         int rerollPrice = RerollPrice(rerolls, PlayerLevel, Discount);
         SetButton(rerollButton, rerollText, gold >= rerollPrice && offers.Count > 0,
@@ -460,6 +499,10 @@ public class RunShopUI : MonoBehaviour
         Button done = UIBuilder.CreateButton(theme, window, "Continue", L("DEVAM ET", "CONTINUE"), true, out _);
         UIBuilder.Place((RectTransform)done.transform, new Vector2(0.5f, 0f), new Vector2(0f, 35f), new Vector2(420f, 90f));
         done.onClick.AddListener(Close);
+
+        adGoldButton = UIBuilder.CreateButton(theme, window, "AdGold", string.Empty, false, out adGoldText);
+        UIBuilder.Place((RectTransform)adGoldButton.transform, new Vector2(0.5f, 0f), new Vector2(-470f, 35f), new Vector2(380f, 90f));
+        adGoldButton.onClick.AddListener(WatchAdForGold);
     }
 
     Tile CreateTile(RectTransform row, float x0, float x1, int index)

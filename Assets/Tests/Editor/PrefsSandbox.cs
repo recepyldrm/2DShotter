@@ -107,6 +107,8 @@ public class PrefsSandbox
             GameKeys.SelectedPilot,
             GameKeys.PilotsSeenLevel,
             GameKeys.HintsSeen,
+            GameKeys.MenuAdDate,
+            GameKeys.MenuAdCount,
             GameKeys.VibrationEnabled,
             GameKeys.VibrationStrength
         };
