@@ -71,6 +71,7 @@ Google hesabına kaydedilir ve telefon değişse de geri gelir.
 3. **Eklentiyi kur:** https://github.com/googleads/googleads-mobile-unity/releases
    adresinden `GoogleMobileAds-vx.x.x.unitypackage` dosyasını indirip içe aktar.
    Kurulunca kod otomatik etkinleşir (ADMOB_INSTALLED tanımı kendiliğinden eklenir).
+   Kod, eklentinin **v11.7.0** sürümüyle derlenip denetlendi; daha yeni bir sürüm de büyük ihtimalle çalışır.
 4. Unity'de **Assets > Google Mobile Ads > Settings**: **Android App ID** alanına AdMob'daki
    uygulama kimliğini (`ca-app-pub-...~...`) yapıştır.
 5. Önce test et: kod varsayılan olarak Google'ın **test reklam birimini** kullanır.

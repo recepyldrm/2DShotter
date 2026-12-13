@@ -120,6 +120,11 @@ public class LevelUpCardManager : MonoBehaviour
     private readonly int[] freeRerollsUsed = new int[MaxCards];
     private readonly int[] paidRerollsUsed = new int[MaxCards];
     private readonly Text[] rerollButtonLabels = new Text[MaxCards];
+    private readonly TextMeshProUGUI[] rerollLabels = new TextMeshProUGUI[MaxCards];
+
+    // YENİLE butonu: kartın alt boşluğunda, açıklama ile nadirlik şeridi arasında
+    public static readonly Vector2 RerollButtonPosition = new Vector2(0f, -172f);
+    public static readonly Vector2 RerollButtonSize = new Vector2(250f, 52f);
 
     private bool isOpen = false;
 
@@ -429,6 +434,8 @@ public class LevelUpCardManager : MonoBehaviour
                 {
                     cardUI.rerollText.gameObject.SetActive(false);
                 }
+
+                StyleRerollButton(cardUI, i);
             }
 
             if (cardUI.button != null)
@@ -1215,7 +1222,11 @@ public class LevelUpCardManager : MonoBehaviour
         // eski ayrı durum yazısı kullanılır.
         Text buttonLabel = rerollButtonLabels[cardIndex];
 
-        if (buttonLabel != null)
+        if (rerollLabels[cardIndex] != null)
+        {
+            rerollLabels[cardIndex].text = label;
+        }
+        else if (buttonLabel != null)
         {
             buttonLabel.text = label;
         }
@@ -2856,6 +2867,46 @@ public class LevelUpCardManager : MonoBehaviour
     private readonly List<CardChoice> lockedCarry = new List<CardChoice>();
     private static Sprite lockClosedSprite;
     private static Sprite lockOpenSprite;
+
+    // Sahnedeki YENİLE butonu kartla aynı renkteydi ve eski yazı tipiyle
+    // kartın ortasına taşıyordu: oyunun buton görünümüne ve yazı tipine çevrilir,
+    // kartın alt boşluğuna küçük bir buton olarak yerleşir.
+    void StyleRerollButton(CardUI cardUI, int index)
+    {
+        if (index < 0 || index >= MaxCards || rerollLabels[index] != null || cardUI.rerollButton == null)
+            return;
+
+        UITheme theme = UITheme.Load();
+        RectTransform rect = (RectTransform)cardUI.rerollButton.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = RerollButtonPosition;
+        rect.sizeDelta = RerollButtonSize;
+
+        Image image = cardUI.rerollButton.GetComponent<Image>();
+        if (image != null)
+            theme.ApplyButton(cardUI.rerollButton, image, false);
+
+        foreach (Text legacy in cardUI.rerollButton.GetComponentsInChildren<Text>(true))
+            legacy.enabled = false;
+
+        // Kopyalanan kartta (4. kart) yazı zaten varsa yeniden kullanılır
+        Transform existing = rect.Find("RerollLabel");
+        TextMeshProUGUI label = existing != null ? existing.GetComponent<TextMeshProUGUI>() : null;
+
+        if (label == null)
+        {
+            label = UIBuilder.CreateText(theme, rect, "", 24f, TextAlignmentOptions.Center, theme.mainWhite);
+            label.gameObject.name = "RerollLabel";
+            UIBuilder.Stretch(label.rectTransform);
+            label.margin = new Vector4(10f, 0f, 10f, 0f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14f;
+            label.fontSizeMax = 24f;
+        }
+
+        rerollLabels[index] = label;
+    }
 
     void CreateLockButton(CardUI cardUI, int index)
     {

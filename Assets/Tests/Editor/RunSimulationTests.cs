@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 [Explicit("Uzun sürer: dakikalarca oyun oynar. Elle çalıştır.")]
 public class RunSimulationTests
 {
-    // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS
+    // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS, SIM_STAGE
     public static float GameSpeed => EnvFloat("SIM_SPEED", 6f);
     public const float MaxRunSeconds = 25f * 60f;   // oyun içi süre sınırı
     public static double MaxRealSeconds => EnvFloat("SIM_REAL_SECONDS", 360f);   // gerçek süre sınırı (oyun başına)
@@ -376,8 +376,14 @@ public class RunSimulationTests
             PlayerHealth.GodMode = false;
             TimeScaleController.SetDebugSpeed(GameSpeed);
 
+            // SIM_STAGE: bütün oyun tek bölümün kurallarıyla oynanır (günlük meydan okuma gibi)
+            int fixedStage = Mathf.RoundToInt(EnvFloat("SIM_STAGE", -1f));
+            if (fixedStage >= 0)
+                StageThemes.StartFixed(fixedStage);
+
             int profile = ActiveProfiles[index / RunsPerProfile];
-            RunResult run = new RunResult { profile = ProfileNames[profile], ascension = AscensionLevels.Current };
+            string profileName = ProfileNames[profile] + (fixedStage >= 0 ? " · bölüm " + (fixedStage + 1) : "");
+            RunResult run = new RunResult { profile = profileName, ascension = AscensionLevels.Current };
             double realLimit = EditorApplication.timeSinceStartup + MaxRealSeconds;
             bool shopWasOpen = false;
             float nextTick = 0f;

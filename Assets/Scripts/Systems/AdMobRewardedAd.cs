@@ -1,6 +1,7 @@
 #if ADMOB_INSTALLED
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Ump.Api;
 using UnityEngine;
@@ -28,6 +29,13 @@ public static class AdMobConfig
 public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
 {
     private const float RetryDelay = 15f;
+    // Android'de ödül bildirimi reklam kapandıktan hemen sonra gelebilir:
+    // sonucu bildirmeden önce kısa bir süre beklenir ki ödül kaybolmasın.
+    private const float RewardGrace = 0.3f;
+
+    // Reklam ve izin (UMP) yanıtları başka iş parçacığından gelebilir;
+    // hepsi bu kuyruğa girer ve Update'te (Unity ana iş parçacığında) çalışır.
+    private readonly ConcurrentQueue<Action> mainThread = new ConcurrentQueue<Action>();
 
     private RewardedAd ad;
     private bool loading;
@@ -35,6 +43,14 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
     private Action<bool> onFinished;
 
     public bool IsReady => ad != null && ad.CanShowAd();
+
+    void OnMain(Action action) => mainThread.Enqueue(action);
+
+    void Update()
+    {
+        while (mainThread.TryDequeue(out Action action))
+            action();
+    }
 
     public static AdMobRewardedAd Create()
     {
@@ -51,14 +67,14 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
     // İzin alınabiliyorsa ya da gerekmiyorsa reklamlar başlatılır.
     void RequestConsentAndInitialize()
     {
-        ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
+        ConsentInformation.Update(new ConsentRequestParameters(), updateError => OnMain(() =>
         {
             if (updateError != null)
             {
                 Debug.LogWarning("AdMob: izin bilgisi alınamadı: " + updateError.Message);
             }
 
-            ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+            ConsentForm.LoadAndShowConsentFormIfRequired(formError => OnMain(() =>
             {
                 if (formError != null)
                 {
@@ -69,15 +85,13 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
                 {
                     InitializeAds();
                 }
-            });
-        });
+            }));
+        }));
     }
 
     void InitializeAds()
     {
-        // Reklam olayları Unity ana iş parçacığında gelsin (arayüz güvenle güncellenebilsin).
-        MobileAds.RaiseAdEventsOnUnityMainThread = true;
-        MobileAds.Initialize(_ => LoadAd());
+        MobileAds.Initialize(_ => OnMain(LoadAd));
     }
 
     void LoadAd()
@@ -87,7 +101,7 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
 
         loading = true;
 
-        RewardedAd.Load(AdMobConfig.ActiveRewardedAdUnitId, new AdRequest(), (loadedAd, error) =>
+        RewardedAd.Load(AdMobConfig.ActiveRewardedAdUnitId, new AdRequest(), (loadedAd, error) => OnMain(() =>
         {
             loading = false;
 
@@ -99,9 +113,9 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
             }
 
             ad = loadedAd;
-            ad.OnAdFullScreenContentClosed += OnAdClosed;
-            ad.OnAdFullScreenContentFailed += _ => OnAdClosed();
-        });
+            ad.OnAdFullScreenContentClosed += () => OnMain(OnAdClosed);
+            ad.OnAdFullScreenContentFailed += _ => OnMain(OnAdClosed);
+        }));
     }
 
     IEnumerator RetryLater()
@@ -121,14 +135,11 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
         this.onFinished = onFinished;
         rewardEarned = false;
 
-        ad.Show(_ => rewardEarned = true);
+        ad.Show(_ => OnMain(() => rewardEarned = true));
     }
 
     void OnAdClosed()
     {
-        Action<bool> callback = onFinished;
-        onFinished = null;
-
         if (ad != null)
         {
             ad.Destroy();
@@ -138,6 +149,15 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
         // Bir sonraki reklamı hazırla.
         LoadAd();
 
+        StartCoroutine(FinishAfterGrace());
+    }
+
+    IEnumerator FinishAfterGrace()
+    {
+        yield return new WaitForSecondsRealtime(RewardGrace);
+
+        Action<bool> callback = onFinished;
+        onFinished = null;
         callback?.Invoke(rewardEarned);
     }
 }

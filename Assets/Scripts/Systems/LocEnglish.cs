@@ -198,6 +198,7 @@ public static class LocEnglish
         { "KARANLIK BÖLGE", "DARK ZONE" },
         { "KÜL VADİSİ", "ASH VALLEY" },
         { "YIKIK SANTRAL", "RUINED POWER PLANT" },
+        { "ÜCRETSİZ ALTIN", "FREE GOLD" },
         { "SÜRÜ ANASI", "BROODMOTHER" },
         { "YENİLENEN", "REGENERATOR" },
         { "IŞINLANAN", "BLINKER" },
