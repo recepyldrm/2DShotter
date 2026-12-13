@@ -31,12 +31,14 @@ public class BossWaveManager : MonoBehaviour
     public static float BossEase(int bossNumber, bool classic, float assistStrength) =>
         (classic && bossNumber == 1 ? FirstBossEase : 1f) * Mathf.Lerp(1f, NewPlayerBossEase, Mathf.Clamp01(assistStrength));
     // Simülasyonda yeni oyuncu ilk boss'a, boss'un canı hiç azalmadan 19 düşman
-    // arasında ölüyordu. İlk boss sırasında yeni oyuncuya düşman yarı sıklıkta gelir.
+    // arasında ölüyordu; sonra ikinci boss (Topçu) sırasında kalabalığa ölmeye
+    // başladı. İlk iki boss sırasında yeni oyuncuya düşman yarı sıklıkta gelir.
     public const float NewPlayerFirstBossSpawnSlowdown = 2f;
+    public const int NewPlayerEasedBosses = 2;
 
     // Boss sırasındaki düşman çıkış aralığı bu katla çarpılır
     public static float BossSpawnEase(int bossNumber, bool classic, float assistStrength) =>
-        classic && bossNumber == 1 ? Mathf.Lerp(1f, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength)) : 1f;
+        classic && bossNumber >= 1 && bossNumber <= NewPlayerEasedBosses ? Mathf.Lerp(1f, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength)) : 1f;
 
     // Bölüme özel bosslar (Kum Fırtınası, Zehir Kusan...) ilk boss olarak
     // geldiğinde klasik ilk bosstan çok daha serttir: simülasyonda tüm

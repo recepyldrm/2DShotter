@@ -1570,7 +1570,8 @@ public class ContentUpdateTests
     {
         Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 1f), 0.001f);
         Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, true, 0f), 0.001f, "destek bitince normal");
-        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(2, true, 1f), 0.001f, "yalnızca ilk boss");
+        Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(2, true, 1f), 0.001f, "ikinci boss da");
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(BossWaveManager.NewPlayerEasedBosses + 1, true, 1f), 0.001f, "sonraki bosslar normal");
         Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, false, 1f), 0.001f, "modlarda normal");
     }
 
