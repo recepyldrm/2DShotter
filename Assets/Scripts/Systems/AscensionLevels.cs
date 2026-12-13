@@ -74,6 +74,20 @@ public static class AscensionLevels
     public static float HealingMultiplier => Has(7) ? HealingPenalty : 1f;
     public static float SpawnRateMultiplier => Combat(8, SpawnRateBonus);
 
+    // Simülasyonda kademe 6-8'de oyunların yarısı ilk boss civarında, ekranda
+    // 26-30 düşmanla bitiyordu. Bu kademelerde ekran sınırı erken oyunda
+    // düşük başlar, ilk RampBosses boss boyunca genel sınıra çıkar.
+    public const int EarlyCapLevel = 6;
+    public const int EarlyEnemyCap = 22;
+
+    public static int EnemyCapFor(int ascension, int bossKills, int normalCap) =>
+        ascension < EarlyCapLevel
+            ? normalCap
+            : Mathf.RoundToInt(Mathf.Lerp(EarlyEnemyCap, normalCap, Mathf.Clamp01((float)bossKills / RampBosses)));
+
+    public static int EnemyCap(int normalCap) =>
+        EnemyCapFor(Current, GameManager.Instance != null ? GameManager.Instance.BossKillsThisRun : RampBosses, normalCap);
+
     // Kademe liderlik tablosu: önce kademe, sonra ulaşılan seviye
     public static long LeaderboardScore(int ascension, int level) =>
         ascension <= 0 ? 0 : ascension * 1000L + Mathf.Clamp(level, 0, 999);

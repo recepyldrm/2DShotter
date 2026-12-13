@@ -41,6 +41,14 @@ public static class NewPlayerAssist
 
     public static int MaxEnemies => EnemyCapFor(Strength);
 
+    // Yeni oyuncu boss'lar arasında elitlere ölüyordu: destek sürerken elitler
+    // daha seyrek gelir (bekleme süresi bu katla uzar).
+    public const float EliteIntervalSlowdown = 1.6f;
+
+    public static float EliteIntervalFor(float strength) => Mathf.Lerp(1f, EliteIntervalSlowdown, Mathf.Clamp01(strength));
+
+    public static float EliteIntervalMultiplier => EliteIntervalFor(Strength);
+
     // Oyun başı afişi için
     public static string BannerText()
     {

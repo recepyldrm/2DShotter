@@ -1657,6 +1657,22 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void Ascension_HighLevelsStartWithLowerEnemyCap()
+    {
+        Assert.AreEqual(30, AscensionLevels.EnemyCapFor(AscensionLevels.EarlyCapLevel - 1, 0, 30), "düşük kademede değişmez");
+        Assert.AreEqual(AscensionLevels.EarlyEnemyCap, AscensionLevels.EnemyCapFor(8, 0, 30), "ilk boss öncesi düşük");
+        Assert.Greater(AscensionLevels.EnemyCapFor(8, 1, 30), AscensionLevels.EnemyCapFor(8, 0, 30), "boss yendikçe yükselir");
+        Assert.AreEqual(30, AscensionLevels.EnemyCapFor(8, AscensionLevels.RampBosses, 30), "sonunda genel sınır");
+    }
+
+    [Test]
+    public void NewPlayerAssist_SpacesOutElites()
+    {
+        Assert.AreEqual(NewPlayerAssist.EliteIntervalSlowdown, NewPlayerAssist.EliteIntervalFor(1f), 0.001f);
+        Assert.AreEqual(1f, NewPlayerAssist.EliteIntervalFor(0f), 0.001f, "destek bitince normal");
+    }
+
+    [Test]
     public void ShopBoost_AddsDamageAndGetsPricier()
     {
         Assert.Greater(RunShopUI.BoostPrice(20, 1, 1f), RunShopUI.BoostPrice(20, 0, 1f));

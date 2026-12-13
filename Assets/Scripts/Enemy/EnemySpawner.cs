@@ -81,7 +81,8 @@ public class EnemySpawner : MonoBehaviour
         while (true)
         {
             yield return new WaitForSeconds(
-                Random.Range(Balance.eliteIntervalMin, Mathf.Max(Balance.eliteIntervalMin, Balance.eliteIntervalMax))
+                Random.Range(Balance.eliteIntervalMin, Mathf.Max(Balance.eliteIntervalMin, Balance.eliteIntervalMax)) *
+                NewPlayerAssist.EliteIntervalMultiplier
             );
 
             // Boss sahadayken ya da önceki elit yaşarken beklenir.
@@ -197,7 +198,7 @@ public class EnemySpawner : MonoBehaviour
 
     // Kuşatma modunun kendi sınırı var
     public static int MaxEnemiesOnScreen(bool horde, int assistCap) =>
-        horde ? assistCap : Mathf.Min(MaxEnemies, assistCap);
+        horde ? assistCap : Mathf.Min(AscensionLevels.EnemyCap(MaxEnemies), assistCap);
 
     IEnumerator SpawnLoop()
     {
