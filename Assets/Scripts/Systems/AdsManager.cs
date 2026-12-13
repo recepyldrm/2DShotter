@@ -59,4 +59,30 @@ public static class AdsManager
             onFinished?.Invoke(rewarded);
         });
     }
+
+    // Reklam izni sonradan değiştirilebilsin (AB / Birleşik Krallık: Google'ın
+    // gizlilik seçenekleri girişi). İzin gerekmeyen bölgelerde ve test reklamında false.
+    public static bool PrivacyOptionsRequired
+    {
+        get
+        {
+#if ADMOB_INSTALLED && !UNITY_EDITOR
+            return GoogleMobileAds.Ump.Api.ConsentInformation.PrivacyOptionsRequirementStatus ==
+                   GoogleMobileAds.Ump.Api.PrivacyOptionsRequirementStatus.Required;
+#else
+            return false;
+#endif
+        }
+    }
+
+    public static void ShowPrivacyOptions()
+    {
+#if ADMOB_INSTALLED && !UNITY_EDITOR
+        GoogleMobileAds.Ump.Api.ConsentForm.ShowPrivacyOptionsForm(error =>
+        {
+            if (error != null)
+                UnityEngine.Debug.LogWarning("AdMob: gizlilik seçenekleri açılamadı: " + error.Message);
+        });
+#endif
+    }
 }

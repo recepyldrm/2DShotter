@@ -106,7 +106,11 @@ public class UpgradeCardData : ScriptableObject
         EvoGatling,
         EvoDeathWheel,
         EvoBomberFleet,
-        EvoPlague
+        EvoPlague,
+
+        // Yeni evrimler (3): yetenek kartları
+        EvoMinefield,
+        EvoBladeCyclone
     }
 
     public enum Rarity

@@ -1667,6 +1667,96 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void SkillEvolutions_MinefieldAndBladeCyclone()
+    {
+        PlayerStats stats = new GameObject("Stats").AddComponent<PlayerStats>();
+
+        try
+        {
+            stats.UpgradeMines(1f);
+            stats.UpgradeBlades(1f);
+            float interval = stats.mineInterval;
+            int maxMines = stats.maxMines;
+            int blades = stats.bladeCount;
+            int bladeDamage = stats.bladeDamage;
+
+            foreach (UpgradeCardData.UpgradeType type in new[] { UpgradeCardData.UpgradeType.EvoMinefield, UpgradeCardData.UpgradeType.EvoBladeCyclone })
+            {
+                WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+                Assert.IsNotNull(evolution, "Evrim listede yok: " + type);
+                Assert.IsNotNull(CardIcons.For(type), "Evrim simgesi yok: " + type);
+                Assert.AreNotEqual(evolution.primary, evolution.secondary);
+                stats.ApplyEvolution(type);
+                stats.ApplyEvolution(type);
+            }
+
+            Assert.IsTrue(stats.minefield && stats.bladeCyclone);
+            Assert.AreEqual(interval * 0.5f, stats.mineInterval, 0.0001f, "evrim bir kez uygulanır");
+            Assert.AreEqual(maxMines + 3, stats.maxMines);
+            Assert.AreEqual(blades + 2, stats.bladeCount);
+            Assert.Greater(stats.bladeDamage, bladeDamage);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void Stages_RuinedPowerPlantHasSparksAndVoltTitan()
+    {
+        int plant = StageThemes.ThemeCount - 1;
+        Assert.AreEqual(8, StageThemes.ThemeCount);
+        Assert.AreEqual(StageHazards.Kind.Sparks, StageThemes.HazardOf(plant));
+        Assert.IsTrue(BossWaveManager.StageArchetype(plant, out BossWaveManager.Archetype boss));
+        Assert.AreEqual(BossWaveManager.Archetype.VoltTitan, boss);
+        Assert.IsTrue(BossWaveManager.IsStageArchetype(boss));
+        Assert.AreEqual(BossWaveManager.Archetype.VoltTitan,
+            BossWaveManager.PickArchetype(0, plant * StageThemes.LevelsPerStage + 5, plant, false, false), "bölümün ilk yarısındaki boss");
+        Assert.AreEqual(plant, StageThemes.StageForLevel(71));
+        Assert.AreEqual("VOLT TITAN", LocEnglish.Table["VOLTAJ DEVİ"]);
+        Assert.IsTrue(LocEnglish.Table.ContainsKey(BossWaveManager.ArchetypeIntros[(int)boss]), "boss tanıtımının çevirisi var");
+    }
+
+    [Test]
+    public void CloudSave_KeepsHighestAscension()
+    {
+        SaveSnapshot a = new SaveSnapshot { modifiedAtUtc = 100, ascensionUnlocked = 5, ascensionSelected = 4 };
+        SaveSnapshot b = new SaveSnapshot { modifiedAtUtc = 200, ascensionUnlocked = 2, ascensionSelected = 1 };
+        SaveSnapshot merged = SaveSnapshot.Merge(a, b);
+        Assert.AreEqual(5, merged.ascensionUnlocked, "açılan en yüksek kademe kaybolmaz");
+        Assert.AreEqual(1, merged.ascensionSelected, "seçim en son değişen cihazdan");
+
+        merged.ApplyToLocal();
+        Assert.AreEqual(5, AscensionLevels.Unlocked);
+        Assert.AreEqual(1, AscensionLevels.Selected);
+    }
+
+    [Test]
+    public void BatterySaver_LimitsFpsOnlyWhenLowAndUnplugged()
+    {
+        Assert.IsTrue(GraphicsQuality.IsLowBattery(0.15f, BatteryStatus.Discharging));
+        Assert.IsFalse(GraphicsQuality.IsLowBattery(0.15f, BatteryStatus.Charging), "şarjdayken düşmez");
+        Assert.IsFalse(GraphicsQuality.IsLowBattery(0.5f, BatteryStatus.Discharging));
+        Assert.IsFalse(GraphicsQuality.IsLowBattery(-1f, BatteryStatus.Unknown), "pil bilinmiyorsa (masaüstü) düşmez");
+        Assert.AreEqual(GraphicsQuality.BatterySaverFps, GraphicsQuality.LimitForBattery(60, true));
+        Assert.AreEqual(60, GraphicsQuality.LimitForBattery(60, false));
+        Assert.IsTrue(GraphicsQuality.BatterySaver, "varsayılan açık");
+    }
+
+    [Test]
+    public void ReviewPrompt_AsksAfterGoodRunsAtMostTwice()
+    {
+        Assert.IsFalse(ReviewPrompt.ShouldAsk(0, 0, ReviewPrompt.MinRuns - 1, 5), "az oyun");
+        Assert.IsFalse(ReviewPrompt.ShouldAsk(0, 0, 20, ReviewPrompt.MinBossKills - 1), "kötü oyun");
+        Assert.IsTrue(ReviewPrompt.ShouldAsk(0, 0, 20, ReviewPrompt.MinBossKills));
+        Assert.IsFalse(ReviewPrompt.ShouldAsk(1, 20, 25, 5), "'sonra' dedikten hemen sonra sorulmaz");
+        Assert.IsTrue(ReviewPrompt.ShouldAsk(1, 20, 20 + ReviewPrompt.RetryRuns, 5));
+        Assert.IsFalse(ReviewPrompt.ShouldAsk(ReviewPrompt.MaxAsks, 0, 100, 5), "en fazla iki kez");
+        Assert.IsFalse(ReviewPrompt.ShouldAsk(-1, 0, 100, 5), "puan verdiyse / istemediyse bir daha sorulmaz");
+    }
+
+    [Test]
     public void CameraAspectFit_KeepsPlayfieldWidthOnEveryScreen()
     {
         float design = 5f;

@@ -65,6 +65,11 @@ public class SaveSnapshot
     // Oyunlar arası zorluk: sonraki klasik oyunun başlangıcı (0 = kayıt yok); en son değişen
     public float playerSkillStart;
 
+    // Zorluk kademeleri: açılan en yüksek kademe (büyüğü) ve seçili kademe (en son değişen).
+    // Eski kayıtlarda yoksa 0 / -1 gelir.
+    public int ascensionUnlocked;
+    public int ascensionSelected = -1;
+
     public string ToJson() => JsonUtility.ToJson(this);
 
     public static SaveSnapshot FromJson(string json)
@@ -124,7 +129,9 @@ public class SaveSnapshot
             modeBests = CaptureModeBests(),
             codexSeen = Codex.SeenList(),
             selectedPilot = PlayerPrefs.GetString(GameKeys.SelectedPilot, string.Empty),
-            playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f
+            playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f,
+            ascensionUnlocked = AscensionLevels.Unlocked,
+            ascensionSelected = PlayerPrefs.HasKey(GameKeys.Ascension) ? AscensionLevels.Selected : -1
         };
     }
 
@@ -200,6 +207,12 @@ public class SaveSnapshot
             PlayerPrefs.SetFloat(GameKeys.PlayerSkillStart, playerSkillStart);
         }
 
+        if (ascensionUnlocked > AscensionLevels.Unlocked)
+            PlayerPrefs.SetInt(GameKeys.AscensionUnlocked, Math.Min(ascensionUnlocked, AscensionLevels.Max));
+
+        if (ascensionSelected >= 0)
+            PlayerPrefs.SetInt(GameKeys.Ascension, Math.Min(ascensionSelected, AscensionLevels.Unlocked));
+
         PlayerPrefs.SetString(GameKeys.ProgressModifiedAt, modifiedAtUtc.ToString(CultureInfo.InvariantCulture));
         PlayerPrefs.Save();
 
@@ -246,7 +259,10 @@ public class SaveSnapshot
             selectedPilot = !string.IsNullOrEmpty(newer.selectedPilot) ? newer.selectedPilot :
                             (a == newer ? b.selectedPilot : a.selectedPilot),
             playerSkillStart = newer.playerSkillStart > 0f ? newer.playerSkillStart :
-                               (a == newer ? b.playerSkillStart : a.playerSkillStart)
+                               (a == newer ? b.playerSkillStart : a.playerSkillStart),
+            ascensionUnlocked = Math.Max(a.ascensionUnlocked, b.ascensionUnlocked),
+            ascensionSelected = newer.ascensionSelected >= 0 ? newer.ascensionSelected :
+                                (a == newer ? b.ascensionSelected : a.ascensionSelected)
         };
 
         MergeSeason(a, b, merged);

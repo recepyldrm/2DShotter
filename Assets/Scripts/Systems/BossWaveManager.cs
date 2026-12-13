@@ -96,18 +96,19 @@ public class BossWaveManager : MonoBehaviour
         Archetype.Smasher,        // Buz Devi: buzul kıran
         Archetype.Stormcaller,    // Gölge Avcısı: kara şimşek
         Archetype.Sandstorm,      // Kül Lordu: alev girdabı
+        Archetype.Artillery,      // Voltaj Devi: voltaj yağmuru
     };
 
     public static readonly string[] RageNamesTr =
     {
         "YER SARSINTISI", "MERMİ GİRDABI", "KALKAN PATLAMASI", "KAYA YAĞMURU", "ASİT TÜKÜRÜĞÜ", "CAN KALKANI", "YANKI SÜRÜSÜ",
-        "FIRTINA GİRDABI", "KUM YAĞMURU", "ZEHİR HALKASI", "BUZUL KIRAN", "KARA ŞİMŞEK", "ALEV GİRDABI",
+        "FIRTINA GİRDABI", "KUM YAĞMURU", "ZEHİR HALKASI", "BUZUL KIRAN", "KARA ŞİMŞEK", "ALEV GİRDABI", "VOLTAJ YAĞMURU",
     };
 
     public static readonly string[] RageNamesEn =
     {
         "QUAKE", "BULLET VORTEX", "SHIELD BURST", "ROCKFALL", "ACID SPIT", "LIFE SHIELD", "ECHO PACK",
-        "STORM VORTEX", "SAND RAIN", "TOXIC RING", "GLACIER BREAKER", "DARK LIGHTNING", "FLAME VORTEX",
+        "STORM VORTEX", "SAND RAIN", "TOXIC RING", "GLACIER BREAKER", "DARK LIGHTNING", "FLAME VORTEX", "VOLT BARRAGE",
     };
 
     public static string RageName(Archetype type) => Loc.Pick(RageNamesTr[(int)type], RageNamesEn[(int)type]);
@@ -175,13 +176,14 @@ public class BossWaveManager : MonoBehaviour
         Plaguebringer,
         FrostGiant,
         ShadowStalker,
-        AshLord
+        AshLord,
+        VoltTitan
     }
 
     // Sırayla gelen klasik boss türleri (Hücumcu ... Fırtına Çağıran)
     public const int ClassicArchetypeCount = 8;
 
-    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN", "FIRTINA ÇAĞIRAN", "KUM FIRTINASI", "ZEHİR KUSAN", "BUZ DEVİ", "GÖLGE AVCISI", "KÜL LORDU" };
+    public static readonly string[] ArchetypeTitles = { "HÜCUMCU", "TOPÇU", "MUHAFIZ", "YIKICI", "SÜRÜ ANASI", "YENİLENEN", "IŞINLANAN", "FIRTINA ÇAĞIRAN", "KUM FIRTINASI", "ZEHİR KUSAN", "BUZ DEVİ", "GÖLGE AVCISI", "KÜL LORDU", "VOLTAJ DEVİ" };
 
     public static readonly string[] ArchetypeIntros =
     {
@@ -197,7 +199,8 @@ public class BossWaveManager : MonoBehaviour
         "Şişip üstüne zehir kusar. Şişerken ona yeterince hasar verirsen boğulup sersemler; veremezsen bir süre zehirlenirsin. Bölünenler de doğurur.",
         "Derin nefes alıp silahlarını dondurur (ateş hızın bir süre yarıya iner). Nefes alırken ona yeterince hasar verirsen sersemler. Etrafa buz kıymıkları da saçar.",
         "Karanlıktan hızla atılan gölge koşucuları çağırır, kaybolup yanında belirir. Kalabalığa karşı alan hasarı çok işe yarar.",
-        "Gökten göktaşı yağdırır; kırmızı halkalar düşecekleri yeri gösterir, sonuncusu sana düşer. Ara ara hızla üstüne atılır."
+        "Gökten göktaşı yağdırır; kırmızı halkalar düşecekleri yeri gösterir, sonuncusu sana düşer. Ara ara hızla üstüne atılır.",
+        "Durup aşırı yüklenir. Yüklenirken ona yeterince hasar verirsen kısa devre yapıp sersemler; veremezsen üstüne art arda üç yıldırım düşer. Etrafa kıvılcım halkaları da saçar."
     };
 
     private static readonly Color[] ArchetypeColors =
@@ -214,14 +217,15 @@ public class BossWaveManager : MonoBehaviour
         new Color(0.6f, 1f, 0.3f, 1f),
         new Color(0.6f, 0.92f, 1f, 1f),
         new Color(0.68f, 0.45f, 1f, 1f),
-        new Color(1f, 0.42f, 0.15f, 1f)
+        new Color(1f, 0.42f, 0.15f, 1f),
+        new Color(1f, 0.95f, 0.3f, 1f)
     };
 
     private Archetype archetype;
     private EnemyVariant bossVariant;
     private int healthAtSlamStart;
 
-    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter", "boss_stormcaller", "boss_sandstorm", "boss_plague", "boss_frost", "boss_shadow", "boss_ashlord" };
+    public static string[] IntroIds => new[] { "boss_charger", "boss_artillery", "boss_guardian", "boss_smasher", "boss_broodmother", "boss_regenerator", "boss_teleporter", "boss_stormcaller", "boss_sandstorm", "boss_plague", "boss_frost", "boss_shadow", "boss_ashlord", "boss_volt" };
 
     // Bölüm teması -> o bölümün özel boss'u (Çorak Topraklar'da yok)
     public static bool StageArchetype(int themeIndex, out Archetype archetype)
@@ -234,6 +238,7 @@ public class BossWaveManager : MonoBehaviour
             case 4: archetype = Archetype.FrostGiant; return true;
             case 5: archetype = Archetype.ShadowStalker; return true;
             case 6: archetype = Archetype.AshLord; return true;
+            case 7: archetype = Archetype.VoltTitan; return true;
             default: archetype = Archetype.Charger; return false;
         }
     }
@@ -480,6 +485,7 @@ public class BossWaveManager : MonoBehaviour
             case Archetype.Plaguebringer: return ToxicSpit();
             case Archetype.FrostGiant: return IceNova();
             case Archetype.ShadowStalker: return ShadowPack(spawner);
+            case Archetype.VoltTitan: return Overload();
             default: return MeteorRain();
         }
     }
@@ -758,6 +764,10 @@ public class BossWaveManager : MonoBehaviour
 
                 case Archetype.AshLord:
                     yield return primary ? MeteorRain() : Charge();
+                    break;
+
+                case Archetype.VoltTitan:
+                    yield return primary ? Overload() : SparkRing();
                     break;
             }
 
@@ -1586,6 +1596,165 @@ public class BossWaveManager : MonoBehaviour
             ExplosionBlast.Play(origin, GetBossSize() * 0.6f, Color.white, color);
             PlaySound(audio => audio.PlayEnemyShot());
             yield return new WaitForSeconds(0.4f);
+        }
+    }
+
+    // ==================================
+    // VOLTAJ DEVİ: AŞIRI YÜKLEME VE KIVILCIM HALKASI
+    // ==================================
+
+    private const float OverloadWindup = 1.8f;
+    private const float OverloadInterruptRatio = 0.06f;
+    public const int OverloadStrikes = 3;
+    private const float OverloadStrikeWarning = 0.55f;
+    private const float OverloadStrikeGap = 0.45f;
+    private const float OverloadStrikeDamageMultiplier = 0.6f;
+    private const int SparkRingOrbs = 10;
+    private const float SparkRingDamageMultiplier = 0.3f;
+
+    // Durup yüklenir: hasar alırsa kısa devre (sersemler), alamazsa oyuncuya
+    // art arda üç yıldırım (her biri işaretli, oyuncuyu izler)
+    IEnumerator Overload()
+    {
+        Transform player = FindPlayer();
+
+        if (boss == null || player == null)
+            yield break;
+
+        Color color = ColorOf(Archetype.VoltTitan);
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(0f);
+
+        if (!rageActive)
+            ShowBanner(Loc.Pick("AŞIRI YÜKLEME!", "OVERLOAD!"), OverloadWindup);
+
+        int healthAtStart = boss.GetCurrentHealth();
+        int needed = Mathf.Max(1, Mathf.RoundToInt(boss.GetMaxHealth() * OverloadInterruptRatio));
+        PlaySound(audio => audio.PlayEliteWarning());
+
+        float elapsed = 0f;
+        float nextSpark = 0f;
+        bool interrupted = false;
+
+        while (elapsed < OverloadWindup)
+        {
+            if (boss == null || player == null)
+                yield break;
+
+            // Gövde titreyerek şişer, üstünde kıvılcımlar çakar
+            float t = elapsed / OverloadWindup;
+            boss.transform.localScale = bossBaseScale * (1f + 0.1f * t + 0.04f * Mathf.Sin(elapsed * 45f));
+
+            if (elapsed >= nextSpark)
+            {
+                LightningBolt.Play(GetBossCenter() + (Vector3)(Random.insideUnitCircle * GetBossSize() * 0.4f), color, 0.08f);
+                nextSpark += 0.3f;
+            }
+
+            if (healthAtStart - boss.GetCurrentHealth() >= needed)
+            {
+                interrupted = true;
+                break;
+            }
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (boss == null)
+            yield break;
+
+        boss.transform.localScale = bossBaseScale;
+
+        if (interrupted)
+        {
+            ShowBanner(Loc.Pick("KISA DEVRE!", "SHORT CIRCUIT!"), 1.5f);
+            RunStats.RegisterBossStun();
+            ExplosionBlast.Play(GetBossCenter(), GetBossSize() * 0.6f, Color.white, color);
+            PlaySound(audio => audio.PlayShieldBreak());
+            Haptics.Medium();
+            yield return new WaitForSeconds(StunDuration);
+        }
+        else
+        {
+            for (int i = 0; i < OverloadStrikes && player != null && boss != null; i++)
+            {
+                StartCoroutine(VoltStrike(player, color));
+                yield return new WaitForSeconds(OverloadStrikeGap);
+            }
+
+            yield return new WaitForSeconds(OverloadStrikeWarning);
+        }
+
+        if (bossMovement != null)
+            bossMovement.SetChargeMultiplier(1f);
+    }
+
+    IEnumerator VoltStrike(Transform player, Color color)
+    {
+        GameObject marker = CreateMarker(player.position, 0.8f, color);
+        SpriteRenderer markerRenderer = marker.GetComponent<SpriteRenderer>();
+        float elapsed = 0f;
+
+        while (elapsed < OverloadStrikeWarning)
+        {
+            if (player == null)
+            {
+                Destroy(marker);
+                yield break;
+            }
+
+            elapsed += Time.deltaTime;
+            marker.transform.position = player.position;
+            Color c = color;
+            c.a = 0.4f + 0.5f * Mathf.Abs(Mathf.Sin(elapsed * 14f));
+            markerRenderer.color = c;
+            yield return null;
+        }
+
+        Destroy(marker);
+
+        if (player == null)
+            yield break;
+
+        LightningBolt.Play(player.position, color, 0.2f);
+        ExplosionBlast.Play(player.position, 1.1f, Color.white, color);
+        PlaySound(audio => audio.PlayExplosion());
+        Shake(0.2f, 0.25f);
+        Haptics.Heavy();
+
+        PlayerHealth health = player.GetComponent<PlayerHealth>();
+        if (health != null)
+            health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * OverloadStrikeDamageMultiplier)));
+    }
+
+    // Etrafa iki dalga yavaş kıvılcım
+    IEnumerator SparkRing()
+    {
+        Color color = ColorOf(Archetype.VoltTitan);
+        yield return Telegraph(0.5f, color);
+
+        Transform player = FindPlayer();
+        int damage = Mathf.Max(1, Mathf.RoundToInt(GetBossDamage() * SparkRingDamageMultiplier));
+
+        for (int ring = 0; ring < 2; ring++)
+        {
+            if (boss == null || player == null)
+                yield break;
+
+            Vector3 origin = GetBossCenter();
+            float offset = ring * 180f / SparkRingOrbs;
+
+            for (int i = 0; i < SparkRingOrbs; i++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 0f, offset + i * 360f / SparkRingOrbs) * Vector3.right;
+                EnemyProjectile.FireDirection(origin, direction, player, damage, color, 0.8f);
+            }
+
+            LightningBolt.Play(origin, color, 0.12f);
+            PlaySound(audio => audio.PlayEnemyShot());
+            yield return new WaitForSeconds(0.5f);
         }
     }
 

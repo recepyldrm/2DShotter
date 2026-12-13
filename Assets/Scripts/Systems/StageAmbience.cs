@@ -38,6 +38,8 @@ public class StageAmbience : MonoBehaviour
         new Style { color = Color.white, velocity = new Vector2(-0.25f, -0.9f), speedJitter = 0.4f, wobble = 0.3f, size = 0.1f, alpha = 0.55f },
         new Style { color = new Color(0.75f, 0.5f, 1f), velocity = new Vector2(0.15f, 0.15f), speedJitter = 0.6f, wobble = 0.4f, size = 0.1f, alpha = 0.45f, flicker = true },
         new Style { color = new Color(1f, 0.45f, 0.15f), velocity = new Vector2(0.2f, 0.8f), speedJitter = 0.5f, wobble = 0.25f, size = 0.08f, alpha = 0.6f, flicker = true },
+        // Yıkık Santral: havada çakıp sönen sarı kıvılcımlar
+        new Style { color = new Color(1f, 0.95f, 0.45f), velocity = new Vector2(-0.4f, -0.6f), speedJitter = 0.7f, wobble = 0.1f, size = 0.05f, alpha = 0.7f, flicker = true },
     };
 
     private class Particle

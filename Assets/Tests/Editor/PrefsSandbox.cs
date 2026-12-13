@@ -109,6 +109,9 @@ public class PrefsSandbox
             GameKeys.HintsSeen,
             GameKeys.MenuAdDate,
             GameKeys.MenuAdCount,
+            GameKeys.ReviewAsked,
+            GameKeys.ReviewAskedRuns,
+            GameKeys.BatterySaver,
             GameKeys.VibrationEnabled,
             GameKeys.VibrationStrength
         };

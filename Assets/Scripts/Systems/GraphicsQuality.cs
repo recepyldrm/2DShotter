@@ -108,10 +108,39 @@ public static class GraphicsQuality
     public static string FpsLabel(int value) =>
         value == 0 ? Loc.Pick("OTOMATİK", "AUTO") : value + " FPS";
 
+    // ==================================
+    // PİL TASARRUFU
+    // ==================================
+
+    // Açıkken (varsayılan) pil LowBattery'nin altına inip şarjda değilse kare hızı
+    // BatterySaverFps'e düşer. MobileSetup arada bir pili kontrol eder.
+    public const float LowBattery = 0.2f;
+    public const int BatterySaverFps = 30;
+
+    public static bool BatterySaver
+    {
+        get => PlayerPrefs.GetInt(GameKeys.BatterySaver, 1) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(GameKeys.BatterySaver, value ? 1 : 0);
+            PlayerPrefs.Save();
+            Apply();
+        }
+    }
+
+    // Pil seviyesi bilinmiyorsa (masaüstü, düzenleyici: -1) düşük sayılmaz
+    public static bool IsLowBattery(float level, BatteryStatus status) =>
+        level >= 0f && level <= LowBattery && status != BatteryStatus.Charging && status != BatteryStatus.Full;
+
+    public static bool BatterySaving => BatterySaver && IsLowBattery(SystemInfo.batteryLevel, SystemInfo.batteryStatus);
+
+    public static int LimitForBattery(int wanted, bool saving) => saving ? Mathf.Min(wanted, BatterySaverFps) : wanted;
+
     // Ekranın yenileme hızından fazlası istenmez (120 Hz olmayan ekranda 120 boşa pil yer).
     static int TargetFps()
     {
         int wanted = FpsSetting != 0 ? FpsSetting : (Current == Level.Low ? 30 : 60);
+        wanted = LimitForBattery(wanted, BatterySaving);
         int refresh = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
 
         if (refresh >= 30 && wanted > refresh)

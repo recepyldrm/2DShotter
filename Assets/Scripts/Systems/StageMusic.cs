@@ -39,6 +39,8 @@ public static class StageMusic
         new Recipe { chord = new[] { 174.6f, 220f, 261.6f, 329.6f }, padGain = 0.03f, noiseCutoff = 0.03f, noiseGain = 0.45f, noisePeriod = 6f, texture = Layer.Chime, pitch = 0.98f },
         new Recipe { chord = new[] { 55f, 77.8f }, padGain = 0.07f, noiseCutoff = 0.008f, noiseGain = 0.7f, texture = Layer.Pulse, pitch = 0.94f },
         new Recipe { chord = new[] { 61.7f, 92.5f, 146.8f }, padGain = 0.06f, noiseCutoff = 0.015f, noiseGain = 0.7f, noisePeriod = 4f, texture = Layer.Crackle },
+        // Yıkık Santral: alçak trafo uğultusu + cızırtı
+        new Recipe { chord = new[] { 50f, 100f, 150f }, padGain = 0.06f, noiseCutoff = 0.12f, noiseGain = 0.25f, noisePeriod = 2f, texture = Layer.Crackle, pitch = 1.01f },
     };
 
     public static int Count => Recipes.Length;

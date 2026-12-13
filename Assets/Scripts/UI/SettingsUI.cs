@@ -28,6 +28,8 @@ public class SettingsUI : MonoBehaviour
     private TextMeshProUGUI notificationsText;
     private TextMeshProUGUI graphicsText;
     private TextMeshProUGUI fpsText;
+    private TextMeshProUGUI batteryText;
+    private TextMeshProUGUI privacyText;
     private TextMeshProUGUI shakeText;
     private TextMeshProUGUI damageNumbersText;
     private TextMeshProUGUI adaptiveText;
@@ -87,6 +89,10 @@ public class SettingsUI : MonoBehaviour
 
         graphicsText.text = GraphicsQuality.Label(GraphicsQuality.Current);
         fpsText.text = GraphicsQuality.FpsLabel(GraphicsQuality.FpsSetting);
+        batteryText.text = OnOff(GraphicsQuality.BatterySaver);
+
+        if (privacyText != null)
+            privacyText.text = Loc.Pick("DEĞİŞTİR", "CHANGE");
         shakeText.text = OnOff(GraphicsQuality.ScreenShake);
         damageNumbersText.text = OnOff(GraphicsQuality.DamageNumbers);
         adaptiveText.text = OnOff(AdaptiveDifficulty.Enabled);
@@ -226,6 +232,15 @@ public class SettingsUI : MonoBehaviour
             GraphicsQuality.FpsSetting = GraphicsQuality.NextFpsOption(GraphicsQuality.FpsSetting);
         });
 
+        batteryText = CreateToggleButton(CreateRow(content, Loc.Pick("PİL TASARRUFU", "BATTERY SAVER")), () =>
+        {
+            GraphicsQuality.BatterySaver = !GraphicsQuality.BatterySaver;
+        });
+
+        CreateHint(content, Loc.Pick(
+            "Pil %20'nin altına inince (şarjda değilken) oyun 30 FPS'e geçer.",
+            "Below 20% battery (when not charging) the game drops to 30 FPS."));
+
         shakeText = CreateToggleButton(CreateRow(content, Loc.Pick("EKRAN SARSINTISI", "SCREEN SHAKE")), () =>
         {
             GraphicsQuality.ScreenShake = !GraphicsQuality.ScreenShake;
@@ -297,6 +312,20 @@ public class SettingsUI : MonoBehaviour
         CreateHint(content, Loc.Pick(
             "Evrim ve sinerji açılınca ekranı kaplayan gösteri: AÇIK, KISA ya da KAPALI.",
             "The full-screen scene when an evolution or synergy unlocks: ON, SHORT or OFF."));
+
+        // Reklam izni (AB / Birleşik Krallık): Google, oyuncunun seçimini sonradan
+        // değiştirebileceği bir giriş ister. Sadece izin gereken bölgelerde görünür.
+        if (AdsManager.PrivacyOptionsRequired)
+        {
+            privacyText = CreateToggleButton(CreateRow(content, Loc.Pick("REKLAM GİZLİLİĞİ", "AD PRIVACY")), () =>
+            {
+                AdsManager.ShowPrivacyOptions();
+            });
+
+            CreateHint(content, Loc.Pick(
+                "Kişiselleştirilmiş reklam iznini değiştir.",
+                "Change your personalized ads consent."));
+        }
     }
 
     // Solda başlık, sağda kontrol alanı olan satır. Kontrol alanını döner.

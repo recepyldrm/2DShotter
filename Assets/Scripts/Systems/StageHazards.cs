@@ -9,12 +9,15 @@ using UnityEngine;
 //               arada bir işaret fişeği her yeri kısa süre aydınlatır.
 //   Embers      (Kül Vadisi): gökten közler düşer; çarptığı yerdeki düşmanları yakar
 //               ve yerde bir süre yanan alan bırakır.
+//   Sparks      (Yıkık Santral): kopuk kablolardan kıvılcım çakar; çarptığı yerdeki
+//               düşmanlara hasar verir, onları yavaşlatır ve yerde bir süre
+//               elektrikli alan bırakır (içinden geçen düşmanlar yavaşlar).
 // Oyuncu yerinden kıpırdamadığı için hiçbir tehlike oyuncunun dibine düşmez;
 // gölcük ve közler düşmanların yürüdüğü yola düşer.
 // Ek görsel gerektirmez. StageThemes açar / kapatır.
 public class StageHazards : MonoBehaviour
 {
-    public enum Kind { None, ToxicPools, Blizzard, Darkness, Embers }
+    public enum Kind { None, ToxicPools, Blizzard, Darkness, Embers, Sparks }
 
     private static StageHazards instance;
 
@@ -87,6 +90,7 @@ public class StageHazards : MonoBehaviour
             case Kind.Blizzard: UpdateBlizzard(dt); break;
             case Kind.Darkness: UpdateDarkness(dt); break;
             case Kind.Embers: UpdateEmbers(dt); break;
+            case Kind.Sparks: UpdateSparks(dt); break;
         }
     }
 
@@ -171,13 +175,14 @@ public class StageHazards : MonoBehaviour
         public float tick;
         public Color color;
         public bool burn;
+        public bool shock;
     }
 
     private readonly List<Zone> zones = new List<Zone>();
 
-    void AddZone(Vector3 position, float radius, float life, Color color, bool burn)
+    void AddZone(Vector3 position, float radius, float life, Color color, bool burn, bool shock = false)
     {
-        SpriteRenderer renderer = new GameObject(burn ? "BurningAsh" : "ToxicPool").AddComponent<SpriteRenderer>();
+        SpriteRenderer renderer = new GameObject(shock ? "ShockPatch" : burn ? "BurningAsh" : "ToxicPool").AddComponent<SpriteRenderer>();
         renderer.transform.SetParent(transform, false);
         renderer.transform.position = position;
         renderer.transform.localScale = Vector3.one * radius * 2.4f;
@@ -185,7 +190,7 @@ public class StageHazards : MonoBehaviour
         renderer.sortingOrder = GroundOrder;
         renderer.color = Color.clear;
 
-        zones.Add(new Zone { renderer = renderer, position = position, radius = radius, life = life, color = color, burn = burn });
+        zones.Add(new Zone { renderer = renderer, position = position, radius = radius, life = life, color = color, burn = burn, shock = shock });
     }
 
     void UpdateZones(float dt)
@@ -218,7 +223,15 @@ public class StageHazards : MonoBehaviour
 
             foreach (EnemyHealth enemy in EnemiesIn(zone.position, zone.radius))
             {
-                if (zone.burn)
+                if (zone.shock)
+                {
+                    EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+                    if (movement != null)
+                        movement.ApplyFreeze(ShockPatchSlow, 0.7f);
+
+                    enemy.TakeDamage(Share(enemy, 0.015f, 0.002f), DamageNumbers.Style.Normal, RunStats.DamageSource.Hazard);
+                }
+                else if (zone.burn)
                     enemy.ApplyBurn(Share(enemy, 0.025f, 0.003f), 1.5f, 0.5f);
                 else
                     enemy.TakeDamage(Share(enemy, PoolDamage, 0.004f), DamageNumbers.Style.Burn, RunStats.DamageSource.Hazard);
@@ -492,6 +505,80 @@ public class StageHazards : MonoBehaviour
         }
 
         AddZone(position, EmberRadius * 0.9f, 4f, AshColor, true);
+    }
+
+    // ==================================
+    // YIKIK SANTRAL: KIVILCIMLAR
+    // ==================================
+
+    private const float SparkWarning = 0.7f;
+    public const float SparkRadius = 1.3f;
+    private const float SparkDamage = 0.15f;
+    public const float SparkSlow = 0.6f;
+    private const float ShockPatchSlow = 0.35f;
+    private static readonly Color SparkColor = new Color(1f, 0.95f, 0.35f, 1f);
+    private static readonly Color ShockColor = new Color(0.55f, 0.9f, 1f, 0.3f);
+
+    private readonly List<Ember> sparks = new List<Ember>();
+
+    void UpdateSparks(float dt)
+    {
+        timer -= dt;
+
+        if (timer <= 0f)
+        {
+            timer = Random.Range(2.4f, 3.8f);
+
+            if (PathSpot(2.8f, out Vector3 spot))
+            {
+                SpriteRenderer ring = new GameObject("SparkWarning").AddComponent<SpriteRenderer>();
+                ring.transform.SetParent(transform, false);
+                ring.transform.position = spot;
+                ring.transform.localScale = Vector3.one * SparkRadius * 2f;
+                ring.sprite = RuntimeSprites.Ring;
+                ring.sortingOrder = GroundOrder + 1;
+                ring.color = Color.clear;
+                sparks.Add(new Ember { ring = ring, position = spot, time = SparkWarning });
+            }
+        }
+
+        for (int i = sparks.Count - 1; i >= 0; i--)
+        {
+            Ember spark = sparks[i];
+            spark.time -= dt;
+
+            // Uyarı halkası hızlı titrer
+            Color color = SparkColor;
+            color.a = 0.3f + 0.4f * Mathf.Abs(Mathf.Sin(spark.time * 40f));
+            spark.ring.color = color;
+
+            if (spark.time > 0f)
+                continue;
+
+            Destroy(spark.ring.gameObject);
+            sparks.RemoveAt(i);
+            SparkImpact(spark.position);
+        }
+    }
+
+    void SparkImpact(Vector3 position)
+    {
+        LightningBolt.Play(position, SparkColor, 0.18f);
+        ExplosionBlast.Play(position, SparkRadius, Color.white, SparkColor);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySkill(SynthSounds.Sound.Laser, 0.7f, 1.8f);
+
+        foreach (EnemyHealth enemy in EnemiesIn(position, SparkRadius))
+        {
+            enemy.TakeDamage(Share(enemy, SparkDamage, 0.015f), DamageNumbers.Style.Normal, RunStats.DamageSource.Hazard);
+
+            EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+            if (!enemy.IsDead() && movement != null)
+                movement.ApplyFreeze(SparkSlow, 1.5f);
+        }
+
+        AddZone(position, SparkRadius * 0.85f, 3.5f, ShockColor, false, true);
     }
 
     // ==================================

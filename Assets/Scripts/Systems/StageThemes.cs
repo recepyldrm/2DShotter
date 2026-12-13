@@ -8,7 +8,7 @@ using UnityEngine.UI;
 // yavaşça yeni bölümün rengine döner, ekranda bölüm adı görünür.
 // Ek görsel gerektirmez; mevcut arka plan sprite'larını renklendirir.
 // Bölüm 4 (FIRTINA KIYISI): ekrandaki düşmanlara yıldırım düşer, boss'u Fırtına Çağıran.
-// Bataklık, Buzul, Karanlık ve Kül bölümlerinin de kendi mekaniği var (StageHazards).
+// Bataklık, Buzul, Karanlık, Kül ve Santral bölümlerinin de kendi mekaniği var (StageHazards).
 public class StageThemes : MonoBehaviour
 {
     public const int LevelsPerStage = 10;
@@ -112,6 +112,18 @@ public class StageThemes : MonoBehaviour
             hazard = StageHazards.Kind.Embers,
             ruleTurkish = "Gökten düşen közler düşmanları yakar; her türden özel düşman çoğaldı",
             ruleEnglish = "Falling embers burn enemies; more special enemies of every kind"
+        },
+        new Theme
+        {
+            id = "plant",
+            name = "YIKIK SANTRAL",
+            tint = new Color(1f, 0.93f, 0.52f, 1f),
+            rangedChance = 1.4f,
+            speed = 1.08f,
+            health = 1.15f,
+            hazard = StageHazards.Kind.Sparks,
+            ruleTurkish = "Kopuk kablolardan çakan kıvılcımlar düşmanları çarpıp yavaşlatır; düşmanlar hızlı ve dayanıklı, nişancılar çoğaldı",
+            ruleEnglish = "Sparks from broken cables shock and slow enemies; enemies are fast and tough, more gunners"
         }
     };
 

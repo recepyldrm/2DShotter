@@ -200,6 +200,22 @@ public static class WeaponEvolutions
             "VEBA", "PLAGUE",
             "Zehir %30 güçlenir; zehir bulutunda ölen düşman yerinde küçük bir zehir bulutu bırakır.",
             "Poison is 30% stronger; enemies that die in a poison cloud leave a small cloud of their own."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoMinefield,
+            UpgradeCardData.UpgradeType.Mines,
+            UpgradeCardData.UpgradeType.Grenade,
+            "MAYIN TARLASI", "MINEFIELD",
+            "Mayınlar iki kat sık bırakılır, aynı anda 3 mayın daha durabilir ve mayın hasarı %40 artar.",
+            "Mines are dropped twice as often, 3 more can be out at once and mine damage rises by 40%."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoBladeCyclone,
+            UpgradeCardData.UpgradeType.Blades,
+            UpgradeCardData.UpgradeType.Adrenaline,
+            "BIÇAK KASIRGASI", "BLADE CYCLONE",
+            "2 bıçak daha döner; bıçaklar %40 fazla hasar verir, %30 hızlı ve daha geniş döner.",
+            "2 more blades orbit you; blades deal 40% more damage, spin 30% faster and wider."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)

@@ -33,6 +33,7 @@ public static class MainMenuBootstrap
         AddIfMissing<LeaderboardButton>(ref host);
         AddIfMissing<MenuAdButton>(ref host);
         AddIfMissing<MenuBackButton>(ref host);
+        AddIfMissing<ReviewPromptUI>(ref host);
         AddIfMissing<DifficultySelector>(ref host);
         AddIfMissing<AscensionSelector>(ref host);
         AddIfMissing<DailyChallengeUI>(ref host);

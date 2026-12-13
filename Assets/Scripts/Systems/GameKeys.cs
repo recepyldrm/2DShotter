@@ -50,6 +50,9 @@ public static class GameKeys
     public const string Language = "Language";
     public const string GraphicsQuality = "GraphicsQuality";
     public const string FpsLimit = "FpsLimit";
+    public const string BatterySaver = "BatterySaver";
+    public const string ReviewAsked = "ReviewAsked";
+    public const string ReviewAskedRuns = "ReviewAskedRuns";
     public const string ScreenShake = "ScreenShake";
     public const string DamageNumbersEnabled = "DamageNumbersEnabled";
     public const string AdaptiveDifficulty = "AdaptiveDifficulty";

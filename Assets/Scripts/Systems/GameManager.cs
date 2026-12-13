@@ -438,6 +438,9 @@ public class GameManager : MonoBehaviour
 
         // Oyunlar arası zorluk: sonraki klasik oyunun başlangıcı
         PlayerSkill.RecordRun(CurrentLevel, isGameOver && !timeUp);
+
+        // İyi bir oyundan sonra ana menüde değerlendirme istenebilir
+        ReviewPrompt.NotifyRunEnded(PlayerProgress.TotalRuns, bossKillsThisRun, RunSave.Eligible);
     }
 
     public void AddGold(int amount)

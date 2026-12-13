@@ -1568,6 +1568,8 @@ public class PlayerStats : MonoBehaviour
     public bool deathWheel = false;
     public bool bomberFleet = false;
     public bool plague = false;
+    public bool minefield = false;
+    public bool bladeCyclone = false;
     public const float BomberBlastScale = 1.4f;
     public bool blackHole = false;
     public bool toxicFlame = false;
@@ -1683,6 +1685,21 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.EvoPlague:
                 plague = true;
                 poisonDamage = Mathf.RoundToInt(poisonDamage * 1.3f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoMinefield:
+                minefield = true;
+                mineInterval *= 0.5f;
+                maxMines += 3;
+                mineDamage = Mathf.RoundToInt(mineDamage * 1.4f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoBladeCyclone:
+                bladeCyclone = true;
+                bladeCount += 2;
+                bladeDamage = Mathf.RoundToInt(bladeDamage * 1.4f);
+                bladeSpeed *= 1.3f;
+                bladeRadius += 0.35f;
                 break;
 
             case UpgradeCardData.UpgradeType.EvoToxicFlame:
