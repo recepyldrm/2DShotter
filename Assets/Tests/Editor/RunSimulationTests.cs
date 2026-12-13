@@ -17,7 +17,9 @@ using UnityEngine.TestTools;
 [Explicit("Uzun sürer: dakikalarca oyun oynar. Elle çalıştır.")]
 public class RunSimulationTests
 {
-    // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS, SIM_STAGE
+    // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS, SIM_STAGE,
+    // SIM_REPULSE (0 = bot itme dalgasını hiç kullanmaz)
+    public static bool UseRepulse => EnvFloat("SIM_REPULSE", 1f) > 0.5f;
     public static float GameSpeed => EnvFloat("SIM_SPEED", 6f);
     public const float MaxRunSeconds = 25f * 60f;   // oyun içi süre sınırı
     public static double MaxRealSeconds => EnvFloat("SIM_REAL_SECONDS", 360f);   // gerçek süre sınırı (oyun başına)
@@ -63,6 +65,7 @@ public class RunSimulationTests
         public int goldLeft;
         public bool died;
         public int ascension;
+        public int repulses;   // kullanılan itme dalgası
         public string deathContext = "-";   // ölürken sahadaki boss / elit
         public string deathDamage = "-";    // ölmeden önceki 15 sn'de hasar kaynakları
         public string runDamage = "-";      // bütün oyunda en çok hasar veren kaynaklar
@@ -479,6 +482,12 @@ public class RunSimulationTests
         CloseIntro();
         PickCard();
 
+        // İtme dalgası: dikkatli bir oyuncu gibi düşmanlar dibine gelince / boss yakındayken
+        RepulseAbility repulse = RepulseAbility.Instance;
+        if (UseRepulse && repulse != null && repulse.IsReady &&
+            RepulseAbility.Threat() >= RepulseAbility.CrowdWarning && repulse.Activate())
+            result.repulses++;
+
         bool shopOpen = RunShopUI.IsOpen;
         if (shopOpen && !shopWasOpen)
             result.shops.Add(Shop(game));
@@ -635,7 +644,7 @@ public class RunSimulationTests
     static string F(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     static string Describe(RunResult r) =>
-        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses +
+        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses +
         " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu [" + r.deathContext + "]" : " sure");
 
     // Elit özelliklerine göre: kaç elit, ortalama öldürme süresi, öldürülemeyen.

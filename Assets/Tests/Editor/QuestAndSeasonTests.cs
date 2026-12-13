@@ -60,7 +60,47 @@ public class QuestAndSeasonTests
             Assert.AreNotEqual(QuestBoard.QuestType.BossStuns, quest.type);
             Assert.AreNotEqual(QuestBoard.QuestType.ShieldedKills, quest.type);
             Assert.AreNotEqual(QuestBoard.QuestType.HardRuns, quest.type);
+            Assert.AreNotEqual(QuestBoard.QuestType.EliteKills, quest.type);
+            Assert.AreNotEqual(QuestBoard.QuestType.Evolutions, quest.type);
+            Assert.AreNotEqual(QuestBoard.QuestType.RepulsePushes, quest.type);
+            Assert.AreNotEqual(QuestBoard.QuestType.StageBossKills, quest.type);
         }
+    }
+
+    // Yeni görev türü eklenince başlığı ve iki panoda da zorluk basamakları olmalı
+    // (yoksa görev seçilirken hata verir).
+    [Test]
+    public void Quests_EveryTypeHasTitleAndTiersOnBothBoards()
+    {
+        System.Reflection.FieldInfo tiersField = typeof(QuestBoard).GetField("tiers",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(tiersField);
+
+        foreach (QuestBoard.QuestType type in (QuestBoard.QuestType[])System.Enum.GetValues(typeof(QuestBoard.QuestType)))
+        {
+            Assert.IsNotEmpty(new QuestBoard.Quest { type = type, target = 2 }.Title, type.ToString());
+
+            foreach (QuestBoard board in QuestBoard.All)
+                Assert.IsTrue(((System.Collections.IDictionary)tiersField.GetValue(board)).Contains(type), type.ToString());
+        }
+    }
+
+    [Test]
+    public void Quests_NewTypesCountDuringRun()
+    {
+        PlayerPrefs.SetInt(GameKeys.StatBestLevel, 50);
+        CareerStats.Add(CareerStats.EvolutionsMade, 1);
+        CareerStats.Add(CareerStats.RepulseUses, 1);
+        QuestBoard.ResetAllForDebug();
+
+        // Yeni türler de (artık hepsi seçilebilir) anında sayılır; hedefin üstü sayılmaz
+        foreach (QuestBoard board in QuestBoard.All)
+            foreach (QuestBoard.Quest quest in board.Current)
+                QuestBoard.Increment(quest.type, quest.target + 5);
+
+        foreach (QuestBoard board in QuestBoard.All)
+            foreach (QuestBoard.Quest quest in board.Current)
+                Assert.AreEqual(quest.target, board.GetProgress(quest), quest.type.ToString());
     }
 
     [Test]

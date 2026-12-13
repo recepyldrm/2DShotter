@@ -20,7 +20,12 @@ public class QuestBoard
         ShieldedKills, // Kalkanlı düşman öldür
         GunnerKills,   // Nişancı düşman öldür
         BossStuns,     // Yıkıcı boss'u sersemlet
-        HardRuns       // Zor modda oyun oyna
+        HardRuns,      // Zor modda oyun oyna
+        // Sonradan eklenenler (kayıtta sayıyla tutulur: sıra değişmesin)
+        EliteKills,    // Elit düşman öldür
+        Evolutions,    // Silah evrimi yap
+        RepulsePushes, // İtme dalgasıyla düşman it
+        StageBossKills // Bölüm boss'u yen
     }
 
     public class Quest
@@ -51,6 +56,16 @@ public class QuestBoard
                             ? Loc.Pick("Yıkıcı boss'u sersemlet", "Stun a Smasher boss")
                             : Loc.Pick("Yıkıcı boss'u " + target + " kez sersemlet", "Stun a Smasher boss " + target + " times");
                     case QuestType.HardRuns: return Loc.Pick("ZOR modda " + target + " oyun oyna", "Play " + target + " runs on HARD");
+                    case QuestType.EliteKills: return Loc.Pick(target + " elit düşman öldür", "Kill " + target + " elite enemies");
+                    case QuestType.Evolutions:
+                        return target == 1
+                            ? Loc.Pick("Bir silah evrimi yap", "Evolve a weapon")
+                            : Loc.Pick(target + " silah evrimi yap", "Make " + target + " weapon evolutions");
+                    case QuestType.RepulsePushes: return Loc.Pick("İtme dalgasıyla " + target + " düşman it", "Knock back " + target + " enemies with Repulse");
+                    case QuestType.StageBossKills:
+                        return target == 1
+                            ? Loc.Pick("Bir bölüm boss'u yen", "Defeat a stage boss")
+                            : Loc.Pick(target + " bölüm boss'u yen", "Defeat " + target + " stage bosses");
                     default: return string.Empty;
                 }
             }
@@ -80,7 +95,11 @@ public class QuestBoard
             { QuestType.ShieldedKills, new[] { (10, 80), (20, 140), (35, 220) } },
             { QuestType.GunnerKills,   new[] { (15, 80), (30, 140), (50, 220) } },
             { QuestType.BossStuns,     new[] { (1, 150), (2, 250), (3, 350) } },
-            { QuestType.HardRuns,      new[] { (1, 100), (2, 180), (3, 260) } }
+            { QuestType.HardRuns,      new[] { (1, 100), (2, 180), (3, 260) } },
+            { QuestType.EliteKills,    new[] { (3, 80), (6, 140), (10, 220) } },
+            { QuestType.Evolutions,    new[] { (1, 120), (2, 200), (3, 300) } },
+            { QuestType.RepulsePushes, new[] { (20, 60), (50, 120), (100, 200) } },
+            { QuestType.StageBossKills, new[] { (1, 150), (2, 250), (3, 350) } }
         },
         chestReward: 0
     );
@@ -102,7 +121,11 @@ public class QuestBoard
             { QuestType.ShieldedKills, new[] { (80, 450), (150, 650), (250, 950) } },
             { QuestType.GunnerKills,   new[] { (120, 450), (200, 650), (350, 950) } },
             { QuestType.BossStuns,     new[] { (4, 500), (7, 750), (10, 1000) } },
-            { QuestType.HardRuns,      new[] { (5, 450), (8, 650), (12, 950) } }
+            { QuestType.HardRuns,      new[] { (5, 450), (8, 650), (12, 950) } },
+            { QuestType.EliteKills,    new[] { (30, 450), (50, 650), (80, 950) } },
+            { QuestType.Evolutions,    new[] { (5, 450), (8, 650), (12, 950) } },
+            { QuestType.RepulsePushes, new[] { (200, 400), (400, 600), (700, 900) } },
+            { QuestType.StageBossKills, new[] { (3, 500), (5, 750), (8, 1000) } }
         },
         chestReward: 1500
     );
@@ -255,6 +278,10 @@ public class QuestBoard
             case QuestType.HardRuns: return best >= 10;
             case QuestType.BossStuns: return best >= 21;   // Yıkıcı 4. boss (20. seviye)
             case QuestType.Bosses: return best >= 5;
+            case QuestType.EliteKills: return best >= 10;    // elitler 8. seviyede başlar
+            case QuestType.Evolutions: return CareerStats.Get(CareerStats.EvolutionsMade) > 0;
+            case QuestType.RepulsePushes: return CareerStats.Get(CareerStats.RepulseUses) > 0;
+            case QuestType.StageBossKills: return best >= 16 || CareerStats.Get(CareerStats.StageBossKills) > 0;
             default: return true;
         }
     }

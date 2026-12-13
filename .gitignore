@@ -35,3 +35,7 @@ Thumbs.db
 # Unity Test Framework'ün test sırasında oluşturup sildiği geçici dosyalar
 Assets/Resources/PerformanceTestRun*.json
 Assets/Resources/PerformanceTestRun*.json.meta
+
+# Yayın anahtarları asla depoya girmesin
+*.keystore
+*.jks

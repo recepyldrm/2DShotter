@@ -71,7 +71,7 @@ MonoBehaviour:
   powerHealthExponent: 0.6
   powerDamageExponent: 0.6
   powerBaseSpawnRate: 0.7
-  powerSpawnExponent: 0.45
+  powerSpawnExponent: 0.15
   newPlayerRuns: 6
   newPlayerEnemyHealth: 0.7
   newPlayerEnemyDamage: 0.4

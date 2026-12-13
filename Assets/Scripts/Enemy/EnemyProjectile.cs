@@ -136,6 +136,28 @@ public class EnemyProjectile : MonoBehaviour
         return created;
     }
 
+    // İTME DALGASI: merkeze yakın uçan mermileri siler; kaç tane sildiğini döner
+    public static int ClearNear(Vector2 center, float radius)
+    {
+        int cleared = 0;
+        float radiusSqr = radius * radius;
+
+        foreach (EnemyProjectile projectile in pool)
+        {
+            if (projectile == null || !projectile.gameObject.activeSelf)
+                continue;
+
+            if (((Vector2)projectile.transform.position - center).sqrMagnitude > radiusSqr)
+                continue;
+
+            ExplosionBlast.Play(projectile.transform.position, 0.3f, CoreColor, GlowColor);
+            projectile.gameObject.SetActive(false);
+            cleared++;
+        }
+
+        return cleared;
+    }
+
     static EnemyProjectile Create()
     {
         GameObject go = new GameObject("EnemyProjectile");

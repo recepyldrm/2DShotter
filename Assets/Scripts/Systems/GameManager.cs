@@ -109,6 +109,7 @@ public class GameManager : MonoBehaviour
         StageAmbience.Create();
         AdaptiveDifficulty.Create();
         ComboSystem.Create();
+        RepulseAbility.Create();
         AccountLevel.ResetRun();
         GameAnalytics.RunStarted(
             WeaponCatalog.Selected.id + "|" + Difficulty.Current +

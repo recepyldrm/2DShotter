@@ -248,6 +248,31 @@ public class CareerTests
     }
 
     [Test]
+    public void Achievements_AllStageBossesMatchesBossList()
+    {
+        string[] ids = BossWaveManager.IntroIds;
+        int stageBosses = ids.Length - BossWaveManager.ClassicArchetypeCount;
+        AchievementCatalog.Achievement all = null;
+
+        foreach (AchievementCatalog.Achievement achievement in AchievementCatalog.All)
+            if (achievement.id == "stage_bosses_all")
+                all = achievement;
+
+        Assert.IsNotNull(all);
+        Assert.AreEqual(stageBosses, all.target, "yeni bölüm boss'u eklenince başarım hedefi de artmalı");
+        Assert.AreEqual(0, AchievementCatalog.StageBossTypesDefeated());
+
+        // Klasik boss'lar sayılmaz, her bölüm boss'u bir kez sayılır
+        CareerStats.Add(CareerStats.KillsPrefix + ids[0], 5);
+        CareerStats.Add(CareerStats.KillsPrefix + ids[ids.Length - 1], 2);
+        Assert.AreEqual(1, AchievementCatalog.StageBossTypesDefeated());
+
+        for (int i = BossWaveManager.ClassicArchetypeCount; i < ids.Length; i++)
+            CareerStats.Add(CareerStats.KillsPrefix + ids[i], 1);
+        Assert.IsTrue(AchievementCatalog.IsCompleted(all));
+    }
+
+    [Test]
     public void Achievements_ModeAchievementTracksCareerStat()
     {
         AchievementCatalog.Achievement elite = null;

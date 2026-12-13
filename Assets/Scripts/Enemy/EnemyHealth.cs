@@ -1092,6 +1092,7 @@ public class EnemyHealth : MonoBehaviour
         {
             Codex.RecordKill(Codex.EliteId);
             CareerStats.Add(CareerStats.ElitesKilled, 1);
+            QuestBoard.Increment(QuestBoard.QuestType.EliteKills, 1);
             RunStats.EliteKilled();
             Pickups.Spawn(Pickups.Kind.Chest, transform.position);
             return;

@@ -13,7 +13,8 @@ public static class AchievementCatalog
         TotalBossKills,
         Career,          // CareerStats'teki bir sayaç (careerKey)
         AccountLevel,
-        CodexDiscovered
+        CodexDiscovered,
+        StageBossTypes   // en az bir kez yenilen farklı bölüm boss'u sayısı
     }
 
     public class Achievement
@@ -59,6 +60,8 @@ public static class AchievementCatalog
         new Achievement("level_5", "GÜÇLENİYORSUN", "Bir oyunda 5. seviyeye ulaş", Stat.BestLevel, 5, 100),
         new Achievement("level_10", "KIDEMLİ ASKER", "Bir oyunda 10. seviyeye ulaş", Stat.BestLevel, 10, 300),
         new Achievement("level_15", "DURDURULAMAZ", "Bir oyunda 15. seviyeye ulaş", Stat.BestLevel, 15, 0, "drone_phantom"),
+        new Achievement("level_25", "SAVAŞ GAZİSİ", "Bir oyunda 25. seviyeye ulaş", Stat.BestLevel, 25, 800),
+        new Achievement("level_40", "YIKILMAZ", "Bir oyunda 40. seviyeye ulaş", Stat.BestLevel, 40, 2500),
 
         new Achievement("runs_10", "AZİMLİ", "10 oyun oyna", Stat.TotalRuns, 10, 150),
         new Achievement("runs_50", "ADANMIŞ", "50 oyun oyna", Stat.TotalRuns, 50, 500),
@@ -70,6 +73,7 @@ public static class AchievementCatalog
 
         new Achievement("boss_1", "DEV AVCISI", "İlk boss'u yen", Stat.TotalBossKills, 1, 200),
         new Achievement("boss_10", "BOSS KATİLİ", "Toplam 10 boss yen", Stat.TotalBossKills, 10, 1000),
+        new Achievement("boss_50", "BOSS EFSANESİ", "Toplam 50 boss yen", Stat.TotalBossKills, 50, 2500),
 
         // Oyun modları
         new Achievement("mode_ta_15", "SAATE KARŞI", "Zamana Karşı modunda 15. seviyeye ulaş", CareerStats.TimeAttackBestLevel, 15, 600),
@@ -79,6 +83,7 @@ public static class AchievementCatalog
 
         // Elitler, sandıklar, evrimler
         new Achievement("elite_10", "ELİT AVCISI", "10 elit düşman öldür", CareerStats.ElitesKilled, 10, 400),
+        new Achievement("elite_100", "ELİT KATİLİ", "100 elit düşman öldür", CareerStats.ElitesKilled, 100, 1500),
         new Achievement("chest_25", "SANDIK USTASI", "25 ödül sandığı aç", CareerStats.ChestsOpened, 25, 600),
         new Achievement("evo_1", "EVRİM", "İlk silah evrimini yap", CareerStats.EvolutionsMade, 1, 300),
         new Achievement("evo_10", "SİLAH USTASI", "Toplam 10 silah evrimi yap", CareerStats.EvolutionsMade, 10, 1000),
@@ -91,6 +96,17 @@ public static class AchievementCatalog
         new Achievement("stage_storm", "FIRTINAYA DOĞRU", "Bir oyunda Fırtına Kıyısı'na ulaş (31. seviye)", Stat.BestLevel, 31, 800),
         new Achievement("storm_kills_100", "YILDIRIM AVCISI", "Fırtına yıldırımlarıyla 100 düşman öldür", CareerStats.StormKills, 100, 600),
         new Achievement("boss_stormcaller", "FIRTINAYI DİNDİREN", "Fırtına Çağıran boss'u yen", CareerStats.KillsPrefix + "boss_stormcaller", 1, 1000),
+
+        // Bölüm boss'ları (günlük meydan okumada da gelir)
+        new Achievement("stage_boss_1", "BÖLGE BEKÇİSİ", "Bir bölüm boss'u yen", CareerStats.StageBossKills, 1, 400),
+        new Achievement("boss_ashlord", "KÜLLERİ SÖNDÜREN", "Kül Lordu'nu yen", CareerStats.KillsPrefix + "boss_ashlord", 1, 1000),
+        new Achievement("boss_volt", "SİGORTA ATTI", "Voltaj Devi'ni yen", CareerStats.KillsPrefix + "boss_volt", 1, 1000),
+        new Achievement("stage_bosses_all", "BÖLGELERİN FATİHİ", "6 bölüm boss'unun hepsini yen", Stat.StageBossTypes, 6, 5000),
+
+        // İtme dalgası
+        new Achievement("repulse_1", "GERİ ÇEKİL!", "İtme dalgasını ilk kez kullan", CareerStats.RepulseUses, 1, 100),
+        new Achievement("repulse_100", "DALGA USTASI", "İtme dalgasını 100 kez kullan", CareerStats.RepulseUses, 100, 800),
+        new Achievement("repulse_push_10", "KALABALIĞI DAĞIT", "Tek itme dalgasıyla 10 düşman it", CareerStats.RepulseBestPush, 10, 600),
 
         // Kart sistemleri
         new Achievement("synergy_5", "SİNERJİ USTASI", "Bir oyunda 5 sinerji aç", CareerStats.BestRunSynergies, 5, 800),
@@ -141,9 +157,28 @@ public static class AchievementCatalog
             case Stat.CodexDiscovered:
                 return Codex.DiscoveredCount;
 
+            case Stat.StageBossTypes:
+                return StageBossTypesDefeated();
+
             default:
                 return 0;
         }
+    }
+
+    // Bölüm boss'larından (Kum Fırtınası ... Voltaj Devi) kaç farklısı yenildi.
+    // Fırtına Çağıran klasik sırada da geldiği için sayılmaz.
+    public static int StageBossTypesDefeated()
+    {
+        string[] ids = BossWaveManager.IntroIds;
+        int count = 0;
+
+        for (int i = BossWaveManager.ClassicArchetypeCount; i < ids.Length; i++)
+        {
+            if (Codex.Kills(ids[i]) > 0)
+                count++;
+        }
+
+        return count;
     }
 
     public static bool IsCompleted(Achievement achievement) =>

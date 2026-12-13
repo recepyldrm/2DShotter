@@ -18,6 +18,9 @@ public static class CareerStats
     public const string EvolutionsMade = "evolutions";
     public const string BestCombo = "best_combo";
     public const string StormKills = "storm_kills";
+    public const string RepulseUses = "repulse_uses";
+    public const string RepulseBestPush = "repulse_best_push";   // tek dalgada itilen en çok düşman
+    public const string StageBossKills = "stage_boss_kills";
 
     // Kart sistemleri (tek oyundaki en iyi değerler)
     public const string BestRunSynergies = "best_run_synergies";

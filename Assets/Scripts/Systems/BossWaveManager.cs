@@ -35,10 +35,16 @@ public class BossWaveManager : MonoBehaviour
     // başladı. İlk iki boss sırasında yeni oyuncuya düşman yarı sıklıkta gelir.
     public const float NewPlayerFirstBossSpawnSlowdown = 2f;
     public const int NewPlayerEasedBosses = 2;
+    // Destek bittikten sonra da (ve tüm yükseltmeleri olan oyuncuda) simülasyonda
+    // oyunların yarısından fazlası ilk iki boss sırasında, ilk dakikada kalabalığa
+    // ölüyordu. İlk iki boss sırasında herkese düşmanlar biraz seyrek gelir.
+    public const float EarlyBossSpawnSlowdown = 1.4f;
 
     // Boss sırasındaki düşman çıkış aralığı bu katla çarpılır
     public static float BossSpawnEase(int bossNumber, bool classic, float assistStrength) =>
-        classic && bossNumber >= 1 && bossNumber <= NewPlayerEasedBosses ? Mathf.Lerp(1f, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength)) : 1f;
+        classic && bossNumber >= 1 && bossNumber <= NewPlayerEasedBosses
+            ? Mathf.Lerp(EarlyBossSpawnSlowdown, NewPlayerFirstBossSpawnSlowdown, Mathf.Clamp01(assistStrength))
+            : 1f;
 
     // Bölüme özel bosslar (Kum Fırtınası, Zehir Kusan...) ilk boss olarak
     // geldiğinde klasik ilk bosstan çok daha serttir: simülasyonda tüm
@@ -1910,6 +1916,12 @@ public class BossWaveManager : MonoBehaviour
         GameAnalytics.BossDefeated(level, bossCount, Time.time - bossSpawnTime);
 
         Codex.RecordKill(IntroIds[(int)archetype]);
+
+        if (IsStageBoss(archetype))
+        {
+            CareerStats.Add(CareerStats.StageBossKills, 1);
+            QuestBoard.Increment(QuestBoard.QuestType.StageBossKills, 1);
+        }
 
         // Ölüm sinematiği (ağır çekim, art arda patlamalar, altın yağmuru)
         Vector3 center = GetBossCenter();

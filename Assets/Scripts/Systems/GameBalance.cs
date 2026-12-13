@@ -186,9 +186,11 @@ public class GameBalance : ScriptableObject
     [Tooltip("Savunma gücünün ne kadarı düşman hasarına yansır")]
     [Range(0f, 1f)] public float powerDamageExponent = 0.6f;
     [Tooltip("Hiç geliştirmesi olmayan oyuncuda düşman çıkma sıklığı (0.7 = %30 seyrek)")]
-    public float powerBaseSpawnRate = 0.6f;
+    public float powerBaseSpawnRate = 0.7f;
+    // Düşman canı ve hasarı zaten güçle artıyor; sıklık da çok artınca tüm yükseltmeleri
+    // olan oyuncu hiç yükseltmesi olmayandan zor oynuyordu (simülasyonda ilk dakikada ölüyordu).
     [Tooltip("Toplam gücün ne kadarı çıkma sıklığına yansır")]
-    [Range(0f, 1f)] public float powerSpawnExponent = 0.7f;
+    [Range(0f, 1f)] public float powerSpawnExponent = 0.15f;
 
     [Header("Yeni oyuncu desteği (ilk klasik oyunlar)")]
     [Tooltip("Destek bu kadar oyun sürer ve her oyunda azalır (0 = kapalı)")]

@@ -200,6 +200,9 @@ public class EnemyMovement : MonoBehaviour
     {
         attackTimer = 0f;
 
+        knockbackTimer = 0f;
+        stunnedUntil = 0f;
+
         currentSpeedMultiplier = 1f;
 
         isFrozen = false;
@@ -356,6 +359,26 @@ public class EnemyMovement : MonoBehaviour
         );
     }
 
+    // ==================================
+    // GERİ SAVRULMA (İTME DALGASI)
+    // ==================================
+
+    private Vector2 knockbackVelocity;
+    private float knockbackTimer;
+    private float stunnedUntil;
+
+    public bool IsStunned => Time.time < stunnedUntil || knockbackTimer > 0f;
+
+    // offset kadar (duration saniyede) itilir, stunSeconds boyunca yürümez ve vurmaz
+    public void Knockback(Vector2 offset, float duration, float stunSeconds)
+    {
+        duration = Mathf.Max(0.02f, duration);
+        knockbackVelocity = offset / duration;
+        knockbackTimer = duration;
+        stunnedUntil = Mathf.Max(stunnedUntil, Time.time + stunSeconds);
+        attackTimer = Mathf.Max(attackTimer, stunSeconds);
+    }
+
     void Update()
     {
         // Oyun durmuşken (pause, kart ekranı, game over) saldırma.
@@ -373,6 +396,21 @@ public class EnemyMovement : MonoBehaviour
 
         attackTimer -=
             Time.deltaTime;
+
+        // İtilirken / sersemken yürümez, vurmaz, ateş etmez
+        if (IsStunned)
+        {
+            shouldMove = false;
+            SetRunning(false);
+
+            if (rb == null && knockbackTimer > 0f)
+            {
+                transform.position += (Vector3)(knockbackVelocity * Time.deltaTime);
+                knockbackTimer -= Time.deltaTime;
+            }
+
+            return;
+        }
 
         // Nişancı: menzile ve ekrana girince durur, uzaktan ateş eder.
         if (Variant != null && Variant.IsRanged && !IsPlayerInAttackRange() && IsInRangedPosition())
@@ -415,6 +453,13 @@ public class EnemyMovement : MonoBehaviour
     // böylece çarpışmalarla çakışıp titremez.
     void FixedUpdate()
     {
+        if (rb != null && knockbackTimer > 0f)
+        {
+            rb.MovePosition(rb.position + knockbackVelocity * Time.fixedDeltaTime);
+            knockbackTimer -= Time.fixedDeltaTime;
+            return;
+        }
+
         if (!shouldMove ||
             rb == null ||
             player == null)

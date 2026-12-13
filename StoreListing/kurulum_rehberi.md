@@ -139,3 +139,31 @@ Test için: geliştirme sürümünde test menüsündeki **TEST HATASI ÜRET** bu
   satın alma geçmişi (Google Play), **çökme kayıtları ve tanılama verileri** (Unity / Firebase).
   Veriler aktarımda şifrelenir.
 - **Hedef kitle:** 13 yaş ve üzeri.
+
+---
+
+## 9. Yayın anahtarı ve AAB derlemesi (15 dk)
+
+Play Store'a APK değil **AAB** yüklenir ve imzalı olmalıdır.
+
+1. **Yayın anahtarı (keystore) oluştur:** Unity > Edit > Project Settings > Player > Android >
+   Publishing Settings > **Keystore Manager** > Create New > Anywhere. Dosyayı proje klasörünün
+   **dışına** kaydet (ör. `Belgeler/Anahtarlar/powerstation.keystore`); takma ad (alias) ver,
+   geçerlilik 50 yıl bırak.
+2. **Anahtarı ve şifreyi yedekle.** Bu dosya ya da şifre kaybolursa güncelleme yüklemek
+   zorlaşır. Bulut/USB'ye ikinci bir kopya koy; şifreyi bir şifre yöneticisine yaz.
+   Keystore'u **git'e ekleme.**
+3. **Derle:** Unity > **Tools > Mağaza > Android Yayın Derlemesi (AAB)**. Araç imzayı denetler,
+   sürüm kodunu bir artırır ve `Builds/PowerStation-<sürüm>-<kod>.aab` dosyasını üretir
+   (çökme raporları için sembol tablosu içindedir). Şifreler projeye kaydedilmez: Unity her
+   açıldığında Publishing Settings'e yaz ya da `POWERSTATION_KEYSTORE_PASS` /
+   `POWERSTATION_KEY_PASS` ortam değişkenlerini tanımla.
+4. **Play Console > Test > Dahili test > Yeni sürüm:** AAB'yi yükle. İlk yüklemede
+   **Play Uygulama İmzalama**'yı kabul et (Google kendi anahtarıyla imzalar; seninki
+   yükleme anahtarı olur). Test kullanıcısı olarak kendi e-postanı ekle.
+5. **SHA-1:** Play Games (bölüm 3) için Play Console > Kurulum > **Uygulama imzalama**
+   sayfasındaki *uygulama imzalama anahtarı* SHA-1'ini kullan (yükleme anahtarınınkini değil).
+6. Yeni sürümde Player Settings'teki **Version** (ör. 1.0 → 1.1) değerini değiştir; sürüm kodu
+   derleme aracıyla kendiliğinden artar.
+
+Not: derleme yalnızca ARM64 içindir (Play'in istediği). Çok eski 32 bit telefonlar oyunu göremez.

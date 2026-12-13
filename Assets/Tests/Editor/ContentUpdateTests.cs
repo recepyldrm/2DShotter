@@ -409,6 +409,34 @@ public class ContentUpdateTests
         Assert.Greater(PlayerPower.SpawnRateMultiplier, fresh, "Geliştirmelerle düşmanlar sıklaşmalı");
     }
 
+    // Tüm kalıcı yükseltmeler alınınca oyuncu hiç yükseltmesi olmayandan belirgin güçlü kalmalı:
+    // düşman canı + hasarı + sıklığı birlikte yükseltmeleri sıfırlamamalı.
+    [Test]
+    public void PlayerPower_MaxedUpgradesStillGiveRealAdvantage()
+    {
+        float FreshKill() => PlayerPower.Offense / (PlayerPower.EnemyHealthMultiplier * PlayerPower.SpawnRateMultiplier);
+        float FreshHurt() => PlayerPower.SpawnRateMultiplier * PlayerPower.EnemyDamageMultiplier / PlayerPower.Defense;
+
+        float freshKill = FreshKill();
+        float freshHurt = FreshHurt();
+
+        foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+            PlayerProgress.SetPermanentUpgradeLevel(upgrade.id, upgrade.maxLevel);
+
+        Assert.Greater(FreshKill() / freshKill, 1.15f, "kalabalığı temizleme gücü yükseltmelerle artmalı");
+        Assert.Less(FreshHurt() / freshHurt, 0.85f, "alınan toplam hasar yükseltmelerle azalmalı");
+    }
+
+    [Test]
+    public void BossSpawnEase_FirstTwoBossesSlowerForEveryone()
+    {
+        Assert.AreEqual(BossWaveManager.EarlyBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 0f), 0.001f);
+        Assert.AreEqual(BossWaveManager.EarlyBossSpawnSlowdown, BossWaveManager.BossSpawnEase(2, true, 0f), 0.001f);
+        Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 1f), 0.001f);
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(3, true, 0f), 0.001f, "üçüncü boss normal");
+        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, false, 1f), 0.001f, "modlarda kolaylık yok");
+    }
+
     // ---------- Seviye atlama ----------
 
     [Test]
@@ -1570,7 +1598,7 @@ public class ContentUpdateTests
     public void FirstBoss_NewPlayersFaceFewerAdds()
     {
         Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 1f), 0.001f);
-        Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, true, 0f), 0.001f, "destek bitince normal");
+        Assert.AreEqual(BossWaveManager.EarlyBossSpawnSlowdown, BossWaveManager.BossSpawnEase(1, true, 0f), 0.001f, "destek bitince herkesin hafif kolaylığı kalır");
         Assert.AreEqual(BossWaveManager.NewPlayerFirstBossSpawnSlowdown, BossWaveManager.BossSpawnEase(2, true, 1f), 0.001f, "ikinci boss da");
         Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(BossWaveManager.NewPlayerEasedBosses + 1, true, 1f), 0.001f, "sonraki bosslar normal");
         Assert.AreEqual(1f, BossWaveManager.BossSpawnEase(1, false, 1f), 0.001f, "modlarda normal");

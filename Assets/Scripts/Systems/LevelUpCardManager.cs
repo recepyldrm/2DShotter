@@ -818,6 +818,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         Codex.Discover(evolution.CodexId);
         CareerStats.Add(CareerStats.EvolutionsMade, 1);
+        QuestBoard.Increment(QuestBoard.QuestType.Evolutions, 1);
         RunStats.EvolutionMade(type);
         CareerStats.SetMax(CareerStats.BestRunEvolutions, RunStats.Evolutions);
         Haptics.Heavy();
