@@ -252,6 +252,6 @@ public class TutorialUI : MonoBehaviour
         nextButton.onClick.AddListener(Next);
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 }

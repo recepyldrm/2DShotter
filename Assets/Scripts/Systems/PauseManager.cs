@@ -65,7 +65,7 @@ public class PauseManager : MonoBehaviour
         }
     }
 
-    static bool BackPressed()
+    public static bool BackPressed()
     {
 #if ENABLE_INPUT_SYSTEM
         // Android'in geri tuşu Esc olarak gelir.

@@ -186,6 +186,6 @@ public class DailyChallengeUI : MonoBehaviour
         });
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 }

@@ -121,7 +121,7 @@ public class GameModesUI : MonoBehaviour
         }
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 
     // Satır içinde soldan / sağdan ve alttan / üstten verilen boşluklarla yatay bant

@@ -66,7 +66,7 @@ public static class AscensionLevels
     static float Combat(int level, float bonus) => Has(level) ? 1f + bonus * CurrentRamp : 1f;
 
     public static float EnemyHealthMultiplier => Combat(1, EnemyHealthBonus);
-    public static float EnemyDamageMultiplier => Combat(2, EnemyDamageBonus);
+    public static float EnemyDamageMultiplier => Combat(2, EnemyDamageBonus) * EarlyDamageEase;
     public static int ExtraEliteAffixes => Has(3) ? 1 : 0;
     public static float ShopPriceMultiplier => Has(4) ? 1f + ShopPriceBonus : 1f;
     public static float EnemySpeedMultiplier => Combat(5, EnemySpeedBonus);
@@ -86,7 +86,21 @@ public static class AscensionLevels
             : Mathf.RoundToInt(Mathf.Lerp(EarlyEnemyCap, normalCap, Mathf.Clamp01((float)bossKills / RampBosses)));
 
     public static int EnemyCap(int normalCap) =>
-        EnemyCapFor(Current, GameManager.Instance != null ? GameManager.Instance.BossKillsThisRun : RampBosses, normalCap);
+        EnemyCapFor(Current, CurrentBossKills, normalCap);
+
+    // Ekran sınırını düşürmek yetmedi: kademe 6-8'de oyunların çoğu yine
+    // seviye 10-14'te, 18-28 düşmanla bitiyordu. Bu kademelerde düşman hasarı
+    // erken oyunda azalır, ilk RampBosses boss boyunca normale döner.
+    public const float EarlyDamageScale = 0.8f;
+
+    public static float EarlyDamageEaseFor(int ascension, int bossKills) =>
+        ascension < EarlyCapLevel
+            ? 1f
+            : Mathf.Lerp(EarlyDamageScale, 1f, Mathf.Clamp01((float)bossKills / RampBosses));
+
+    static float EarlyDamageEase => EarlyDamageEaseFor(Current, CurrentBossKills);
+
+    static int CurrentBossKills => GameManager.Instance != null ? GameManager.Instance.BossKillsThisRun : RampBosses;
 
     // Kademe liderlik tablosu: önce kademe, sonra ulaşılan seviye
     public static long LeaderboardScore(int ascension, int level) =>

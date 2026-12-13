@@ -14,6 +14,15 @@ public class CameraShake : MonoBehaviour
         originalLocalPosition = transform.localPosition;
     }
 
+    // Kamera ekran oranına göre yerleşince (CameraAspectFit) dinlenme konumu değişir
+    public void SetBasePosition(Vector3 localPosition)
+    {
+        originalLocalPosition = localPosition;
+
+        if (activeShakeCoroutine == null)
+            transform.localPosition = localPosition;
+    }
+
     // magnitude: sarsıntı şiddeti (örn. 0.1f küçük, 0.3f büyük)
     // duration: ne kadar süre sarsılsın (örn. 0.15f)
     public void Shake(float magnitude, float duration)

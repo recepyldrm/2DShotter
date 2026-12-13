@@ -17,6 +17,9 @@ public class ExclusiveWindow : MonoBehaviour
 
     private Canvas canvas;
     private int sortingOrder = OpenSortingOrder;
+    private System.Action close;
+    private int openedAt;
+    private static int openCounter;
 
     // Gruptan bir pencere açık mı? (Kendiliğinden açılan pencereler bunu bekler.)
     public static bool AnyOpen
@@ -33,13 +36,37 @@ public class ExclusiveWindow : MonoBehaviour
         }
     }
 
-    // panel: pencerenin kök nesnesi (tam ekran karartma)
-    public static void Register(GameObject panel)
+    // Android geri tuşu: en son açılan pencereyi kendi kapatma yoluyla kapatır.
+    // Açık pencere yoksa false döner.
+    public static bool CloseTop()
+    {
+        ExclusiveWindow top = null;
+
+        foreach (ExclusiveWindow window in windows)
+        {
+            if (window != null && window.isActiveAndEnabled && (top == null || window.openedAt > top.openedAt))
+                top = window;
+        }
+
+        if (top == null)
+            return false;
+
+        if (top.close != null)
+            top.close();
+        else
+            top.gameObject.SetActive(false);
+
+        return true;
+    }
+
+    // panel: pencerenin kök nesnesi (tam ekran karartma); close: kapatma butonunun yaptığı iş
+    public static void Register(GameObject panel, System.Action close = null)
     {
         if (panel == null || panel.GetComponent<ExclusiveWindow>() != null)
             return;
 
         ExclusiveWindow window = panel.AddComponent<ExclusiveWindow>();
+        window.close = close;
 
         // Kendi canvas'ı zaten daha üstteyse (örn. Ayarlar 470) orada kalsın.
         Canvas parent = panel.GetComponentInParent<Canvas>(true);
@@ -59,6 +86,8 @@ public class ExclusiveWindow : MonoBehaviour
 
     void OnEnable()
     {
+        openedAt = ++openCounter;
+
         // overrideSorting sadece nesne açıkken kalıcı olur; her açılışta ayarlanır.
         if (canvas != null)
         {

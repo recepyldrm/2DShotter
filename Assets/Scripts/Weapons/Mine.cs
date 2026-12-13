@@ -10,6 +10,7 @@ public class Mine : MonoBehaviour
     private const float TriggerRadius = 0.55f;
     private const float Lifetime = 30f;
     private const int SortingOrder = 25;
+    private const float GroundSink = 0.03f; // gövdenin altı zemine biraz gömülür
 
     private static readonly List<Mine> active = new List<Mine>();
     private static readonly List<EnemyHealth> hits = new List<EnemyHealth>();
@@ -20,6 +21,7 @@ public class Mine : MonoBehaviour
     private int damage;
     private float radius;
     private float age;
+    private Vector3 center; // tetiklenme ve patlama noktası (düşmanların gövde hizası)
 
     public static int ActiveCount
     {
@@ -30,10 +32,13 @@ public class Mine : MonoBehaviour
         }
     }
 
-    public static void Place(Vector3 position, int damage, float radius)
+    // groundY verilirse görsel o hizaya (oyuncunun ayaklarına) oturur; yoksa
+    // position'da durur. Tetiklenme her durumda position'a göre olur.
+    public static void Place(Vector3 position, int damage, float radius, float? groundY = null)
     {
         Mine mine = new GameObject("Mine").AddComponent<Mine>();
-        mine.transform.position = position;
+        mine.center = position;
+        mine.transform.position = groundY.HasValue ? new Vector3(position.x, groundY.Value - GroundSink, position.z) : position;
         mine.damage = damage;
         mine.radius = radius;
         active.Add(mine);
@@ -81,7 +86,7 @@ public class Mine : MonoBehaviour
             if (enemy == null || enemy.IsDead())
                 continue;
 
-            if (((Vector2)(enemy.transform.position - transform.position)).sqrMagnitude <= TriggerRadius * TriggerRadius * 2f)
+            if (((Vector2)(enemy.transform.position - center)).sqrMagnitude <= TriggerRadius * TriggerRadius * 2f)
             {
                 Explode();
                 return;
@@ -91,7 +96,7 @@ public class Mine : MonoBehaviour
 
     void Explode()
     {
-        Vector3 position = transform.position;
+        Vector3 position = center;
 
         ExplosionBlast.Play(position, radius, new Color(1f, 0.9f, 0.6f, 1f), new Color(1f, 0.4f, 0.1f, 1f));
         PixelExplosion.Play(position, radius * 0.85f);

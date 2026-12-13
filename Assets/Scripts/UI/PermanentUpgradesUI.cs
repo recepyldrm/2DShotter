@@ -206,7 +206,7 @@ public class PermanentUpgradesUI : MonoBehaviour
         }
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 
     Row CreateRow(RectTransform content, PermanentUpgrades.Upgrade upgrade)

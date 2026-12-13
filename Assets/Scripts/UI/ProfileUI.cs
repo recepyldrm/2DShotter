@@ -588,6 +588,6 @@ public class ProfileUI : MonoBehaviour
         scroll = content.GetComponentInParent<ScrollRect>();
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -1663,6 +1664,121 @@ public class ContentUpdateTests
         Assert.AreEqual(AscensionLevels.EarlyEnemyCap, AscensionLevels.EnemyCapFor(8, 0, 30), "ilk boss öncesi düşük");
         Assert.Greater(AscensionLevels.EnemyCapFor(8, 1, 30), AscensionLevels.EnemyCapFor(8, 0, 30), "boss yendikçe yükselir");
         Assert.AreEqual(30, AscensionLevels.EnemyCapFor(8, AscensionLevels.RampBosses, 30), "sonunda genel sınır");
+    }
+
+    [Test]
+    public void CameraAspectFit_KeepsPlayfieldWidthOnEveryScreen()
+    {
+        float design = 5f;
+        float halfWidth = design * CameraAspectFit.DesignAspect;
+
+        CameraAspectFit.Fit(16f / 9f, design, out float size, out Vector2 offset, out float viewport);
+        Assert.AreEqual(design, size, 0.001f);
+        Assert.Less(offset.magnitude, 0.001f);
+        Assert.AreEqual(1f, viewport, 0.001f);
+
+        // Geniş telefon: yükseklik aynı, sağ kenar (düşmanların doğduğu yer) yerinde
+        float wide = 20f / 9f;
+        CameraAspectFit.Fit(wide, design, out size, out offset, out viewport);
+        Assert.AreEqual(design, size, 0.001f);
+        Assert.AreEqual(1f, viewport, 0.001f);
+        Assert.AreEqual(halfWidth, offset.x + size * wide, 0.001f, "sağ kenar değişmez");
+        Assert.Less(offset.x - size * wide, -halfWidth, "fazlalık solda");
+
+        // Tablet: 16:9 oyun alanı alta oturur, üstte bant
+        CameraAspectFit.Fit(4f / 3f, design, out size, out offset, out viewport);
+        Assert.AreEqual(design, size, 0.001f);
+        Assert.Less(offset.magnitude, 0.001f);
+        Assert.AreEqual(0.75f, viewport, 0.001f);
+    }
+
+    [Test]
+    public void HudAnchors_PinsSmallElementsToNearestCorner()
+    {
+        Vector2 reference = new Vector2(1920f, 1080f);
+        GameObject parent = new GameObject("P", typeof(RectTransform));
+
+        try
+        {
+            // Ortaya bağlı, sol üstte duran can çubuğu
+            RectTransform health = new GameObject("H", typeof(RectTransform)).GetComponent<RectTransform>();
+            health.SetParent(parent.transform, false);
+            health.anchorMin = health.anchorMax = new Vector2(0.5f, 0.5f);
+            health.anchoredPosition = new Vector2(-750f, 490f);
+            health.sizeDelta = new Vector2(350f, 40f);
+            Assert.IsTrue(HudAnchors.Pin(health, reference));
+            Assert.AreEqual(new Vector2(0f, 1f), health.anchorMin);
+            Assert.AreEqual(new Vector2(210f, -50f), health.anchoredPosition, "1920x1080'deki yeri aynı");
+            Assert.AreEqual(new Vector2(350f, 40f), health.sizeDelta);
+
+            // Ekrana esnetilmiş, sağ üstte duran sayaç
+            RectTransform kills = new GameObject("K", typeof(RectTransform)).GetComponent<RectTransform>();
+            kills.SetParent(parent.transform, false);
+            kills.anchorMin = Vector2.zero;
+            kills.anchorMax = Vector2.one;
+            kills.anchoredPosition = new Vector2(812f, 491f);
+            kills.sizeDelta = new Vector2(-1720f, -1030f);
+            Assert.IsTrue(HudAnchors.Pin(kills, reference));
+            Assert.AreEqual(Vector2.one, kills.anchorMin);
+            Assert.AreEqual(new Vector2(200f, 50f), kills.sizeDelta, "uzamaz");
+
+            // Tam ekran panel dokunulmaz
+            RectTransform full = new GameObject("F", typeof(RectTransform)).GetComponent<RectTransform>();
+            full.SetParent(parent.transform, false);
+            full.anchorMin = Vector2.zero;
+            full.anchorMax = Vector2.one;
+            full.sizeDelta = Vector2.zero;
+            Assert.IsFalse(HudAnchors.Pin(full, reference));
+        }
+        finally
+        {
+            Object.DestroyImmediate(parent);
+        }
+    }
+
+    [Test]
+    public void ExclusiveWindow_BackClosesLastOpened()
+    {
+        GameObject first = new GameObject("W1");
+        GameObject second = new GameObject("W2");
+
+        try
+        {
+            int closed = 0;
+            ExclusiveWindow.Register(first, () => { closed = 1; first.SetActive(false); });
+            ExclusiveWindow.Register(second, () => { closed = 2; second.SetActive(false); });
+            // Düzenleyicide OnEnable çağrılmaz: pencereler sırayla açılmış gibi
+            MethodInfo onEnable = typeof(ExclusiveWindow).GetMethod("OnEnable", BindingFlags.NonPublic | BindingFlags.Instance);
+            onEnable.Invoke(first.GetComponent<ExclusiveWindow>(), null);
+            onEnable.Invoke(second.GetComponent<ExclusiveWindow>(), null);
+
+            Assert.IsTrue(ExclusiveWindow.CloseTop());
+            Assert.AreEqual(2, closed, "en son açılan kapanır");
+            Assert.IsTrue(ExclusiveWindow.CloseTop());
+            Assert.AreEqual(1, closed);
+            Assert.IsFalse(ExclusiveWindow.CloseTop(), "açık pencere kalmadı");
+        }
+        finally
+        {
+            Object.DestroyImmediate(first);
+            Object.DestroyImmediate(second);
+        }
+    }
+
+    [Test]
+    public void Ascension_HighLevelsEaseEarlyDamageAndStageBosses()
+    {
+        Assert.AreEqual(1f, AscensionLevels.EarlyDamageEaseFor(AscensionLevels.EarlyCapLevel - 1, 0), 0.001f, "düşük kademede değişmez");
+        Assert.AreEqual(AscensionLevels.EarlyDamageScale, AscensionLevels.EarlyDamageEaseFor(8, 0), 0.001f);
+        Assert.Greater(AscensionLevels.EarlyDamageEaseFor(8, 1), AscensionLevels.EarlyDamageEaseFor(8, 0));
+        Assert.AreEqual(1f, AscensionLevels.EarlyDamageEaseFor(8, AscensionLevels.RampBosses), 0.001f);
+
+        var sandstorm = BossWaveManager.Archetype.Sandstorm;
+        Assert.AreEqual(1f, BossWaveManager.StageBossEase(2, sandstorm, 5), 0.001f, "kademe 5'te ikinci boss normal");
+        Assert.AreEqual(BossWaveManager.StageBossFirstEase, BossWaveManager.StageBossEase(2, sandstorm, 6), 0.001f);
+        Assert.AreEqual(1f, BossWaveManager.StageBossEase(3, sandstorm, 8), 0.001f, "üçüncü boss normal");
+        Assert.AreEqual(BossWaveManager.FirstBossSpiralArms, BossWaveManager.SpiralArmsFor(2, 6));
+        Assert.AreEqual(BossWaveManager.SpiralArms, BossWaveManager.SpiralArmsFor(2, 5));
     }
 
     [Test]

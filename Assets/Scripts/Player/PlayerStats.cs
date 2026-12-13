@@ -957,7 +957,11 @@ public class PlayerStats : MonoBehaviour
         if (player == null || player.IsDead || Mine.ActiveCount >= maxMines)
             return;
 
-        Mine.Place(MineSpot(player.transform.position), Mathf.Max(1, Mathf.RoundToInt(mineDamage * damageMultiplier)), mineRadius);
+        // Mayın görseli oyuncunun ayak hizasına, yere oturur
+        SpriteRenderer body = player.GetComponent<SpriteRenderer>();
+        float? groundY = body != null && body.sprite != null ? body.bounds.min.y : (float?)null;
+
+        Mine.Place(MineSpot(player.transform.position), Mathf.Max(1, Mathf.RoundToInt(mineDamage * damageMultiplier)), mineRadius, groundY);
     }
 
     // Düşmanların yolu: oyuncu ile en yakın düşman arasında bir yer (düşman yoksa önü)

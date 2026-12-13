@@ -393,7 +393,7 @@ public class WeaponsUI : MonoBehaviour
         }
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 
     private const float RowHeight = 210f;

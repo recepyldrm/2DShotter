@@ -331,7 +331,7 @@ public class DailyQuestsUI : MonoBehaviour
         chestRow = CreateRow(content, "WeeklyChest", OnChestClicked);
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 
     Row CreateRow(RectTransform content, string name, UnityEngine.Events.UnityAction onClaim)

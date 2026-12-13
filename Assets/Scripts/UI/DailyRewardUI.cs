@@ -226,7 +226,7 @@ public class DailyRewardUI : MonoBehaviour
         claimButton.onClick.AddListener(Claim);
 
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
     }
 
     DayTile CreateDayTile(RectTransform row, int index)

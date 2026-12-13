@@ -151,7 +151,7 @@ public class SettingsUI : MonoBehaviour
         // Duraklatma menüsünün üstünde açılan ayarlar gruba girmez (menü kapanmasın).
         if (IsMainMenu)
         {
-            ExclusiveWindow.Register(panel);
+            ExclusiveWindow.Register(panel, Close);
         }
     }
 

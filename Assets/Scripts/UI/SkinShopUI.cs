@@ -79,7 +79,7 @@ public class SkinShopUI : MonoBehaviour
 
         BuildPanel(canvas);
         panel.SetActive(false);
-        ExclusiveWindow.Register(panel);
+        ExclusiveWindow.Register(panel, Close);
 
         PlayerProgress.OnTotalGoldChanged += OnTotalGoldChanged;
 
@@ -441,7 +441,7 @@ public class SkinShopUI : MonoBehaviour
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // hiçbir ekran oranında taşmaz
 
         return canvasObject.transform;
     }

@@ -50,10 +50,18 @@ public class BossWaveManager : MonoBehaviour
 
     public static bool IsStageArchetype(Archetype type) => (int)type >= ClassicArchetypeCount;
 
-    public static float StageBossEase(int bossNumber, Archetype type) =>
-        bossNumber == 1 && IsStageArchetype(type) ? StageBossFirstEase : 1f;
+    // Kademe 6 ve üstünde erken ölümlerin çoğunda ikinci boss olarak gelen
+    // Kum Fırtınası vardı: bu kademelerde ilk iki boss yumuşatılır.
+    public static int EasedStageBosses(int ascension) => ascension >= AscensionLevels.EarlyCapLevel ? 2 : 1;
 
-    public static int SpiralArmsFor(int bossNumber) => bossNumber == 1 ? FirstBossSpiralArms : SpiralArms;
+    static bool IsEasedEarlyBoss(int bossNumber, int ascension) =>
+        bossNumber >= 1 && bossNumber <= EasedStageBosses(ascension);
+
+    public static float StageBossEase(int bossNumber, Archetype type, int ascension = 0) =>
+        IsEasedEarlyBoss(bossNumber, ascension) && IsStageArchetype(type) ? StageBossFirstEase : 1f;
+
+    public static int SpiralArmsFor(int bossNumber, int ascension = 0) =>
+        IsEasedEarlyBoss(bossNumber, ascension) ? FirstBossSpiralArms : SpiralArms;
 
     public static int CurrentBossNumber => instance != null ? instance.bossCount : 0;
 
@@ -578,7 +586,7 @@ public class BossWaveManager : MonoBehaviour
         int archetypeIndex = (int)archetype;
 
         // Bölüm boss'u ilk boss olarak geldiyse canı ve hasarı ayrıca azalır
-        float ease = BossEase(n, RunSave.Eligible, NewPlayerAssist.Strength) * StageBossEase(n, archetype);
+        float ease = BossEase(n, RunSave.Eligible, NewPlayerAssist.Strength) * StageBossEase(n, archetype, AscensionLevels.Current);
 
         boss.ConfigureAsBoss(
             BaseHealthMultiplier * (1f + HealthGrowthPerBoss * (n - 1)) * ease,
@@ -1402,7 +1410,7 @@ public class BossWaveManager : MonoBehaviour
 
             Vector3 origin = GetBossCenter();
 
-            int arms = SpiralArmsFor(bossCount);
+            int arms = SpiralArmsFor(bossCount, AscensionLevels.Current);
 
             for (int arm = 0; arm < arms; arm++)
             {
