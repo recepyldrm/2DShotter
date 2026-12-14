@@ -427,6 +427,49 @@ public class ContentUpdateTests
         Assert.Less(FreshHurt() / freshHurt, 0.85f, "alınan toplam hasar yükseltmelerle azalmalı");
     }
 
+    // ---------- İtme dalgası ----------
+
+    [Test]
+    public void Repulse_CooldownShrinksWithCardsAndUpgradeButHasFloor()
+    {
+        Assert.AreEqual(RepulseAbility.BaseCooldown, RepulseAbility.CooldownFor(0f, 0f), 0.001f);
+        Assert.AreEqual(RepulseAbility.BaseCooldown, RepulseAbility.Cooldown, 0.001f, "kart ve yükseltme yokken taban süre");
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.RepulseCore.id, PermanentUpgrades.RepulseCore.maxLevel);
+        Assert.AreEqual(RepulseAbility.BaseCooldown - 3f, RepulseAbility.Cooldown, 0.001f);
+
+        Assert.AreEqual(RepulseAbility.MinCooldown, RepulseAbility.CooldownFor(100f, 3f), 0.001f, "alt sınır");
+    }
+
+    [Test]
+    public void Repulse_DamageCardAndShockBurstEvolution()
+    {
+        GameObject host = new GameObject("RepulseStats");
+        try
+        {
+            PlayerStats stats = host.AddComponent<PlayerStats>();
+            Assert.AreEqual(0, stats.repulseDamage);
+
+            stats.UpgradeRepulseDamage(1f);
+            Assert.AreEqual(PlayerStats.RepulseFirstDamage, stats.repulseDamage);
+            Assert.AreEqual(1, stats.GetUpgradeLevel(UpgradeCardData.UpgradeType.RepulseDamage));
+
+            stats.UpgradeRepulseCooldown(1f);
+            Assert.AreEqual(PlayerStats.RepulseCooldownStep, stats.repulseCooldownBonus, 0.001f);
+
+            int before = stats.repulseDamage;
+            float radius = stats.repulseRadiusBonus;
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoShockBurst);
+            Assert.IsTrue(stats.shockBurst);
+            Assert.AreEqual(before * 2, stats.repulseDamage);
+            Assert.Greater(stats.repulseRadiusBonus, radius);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+        }
+    }
+
     [Test]
     public void BossSpawnEase_FirstTwoBossesSlowerForEveryone()
     {
@@ -1992,5 +2035,24 @@ public class ContentUpdateTests
         Assert.AreEqual(full * 0.5f, shortened, 0.001f, "KISA yarı süre");
         Assert.AreEqual(0f, BossDeathCinematic.DurationFor(EvolutionCinematic.Mode.Off), "KAPALI hiç oynamaz");
         Assert.IsFalse(BossDeathCinematic.IsPlaying);
+    }
+
+    [Test]
+    public void PlayerPower_UpgradeScalingRampsInOverFirstBosses()
+    {
+        // Geliştirmesi olmayan oyuncunun değeri (taban) hiç değişmez
+        Assert.AreEqual(0.7f, PlayerPower.EarlyEaseFor(0.7f, 0.7f, 0), 0.0001f);
+        Assert.AreEqual(0.5f, PlayerPower.EarlyEaseFor(0.5f, 0.7f, 0), 0.0001f, "tabanın altı aynen kalır");
+
+        // Geliştirmeli oyuncu: artışın yarısıyla başlar, ilk boss'larla tamamına çıkar
+        float start = PlayerPower.EarlyEaseFor(1.5f, 0.7f, 0);
+        float mid = PlayerPower.EarlyEaseFor(1.5f, 0.7f, 1);
+        float full = PlayerPower.EarlyEaseFor(1.5f, 0.7f, AscensionLevels.RampBosses);
+
+        Assert.AreEqual(0.7f + 0.8f * PlayerPower.EarlyShare, start, 0.0001f);
+        Assert.Greater(mid, start);
+        Assert.Greater(full, mid);
+        Assert.AreEqual(1.5f, full, 0.0001f);
+        Assert.AreEqual(1.5f, PlayerPower.EarlyEaseFor(1.5f, 0.7f, 10), 0.0001f, "sonra tam güç");
     }
 }

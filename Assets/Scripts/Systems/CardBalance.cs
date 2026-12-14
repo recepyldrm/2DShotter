@@ -105,6 +105,7 @@ public static class CardBalance
             case UpgradeCardData.UpgradeType.Vortex:
             case UpgradeCardData.UpgradeType.Thunder:
             case UpgradeCardData.UpgradeType.Shockwave:
+            case UpgradeCardData.UpgradeType.RepulseCooldown:
                 return 4;
             default:
                 return 5;
@@ -180,6 +181,8 @@ public static class CardBalance
             case UpgradeCardData.UpgradeType.Turret: stats.UpgradeTurret(1f); break;
             case UpgradeCardData.UpgradeType.Grenade: stats.UpgradeGrenade(1f); break;
             case UpgradeCardData.UpgradeType.Mines: stats.UpgradeMines(1f); break;
+            case UpgradeCardData.UpgradeType.RepulseCooldown: stats.UpgradeRepulseCooldown(1f); break;
+            case UpgradeCardData.UpgradeType.RepulseDamage: stats.UpgradeRepulseDamage(1f); break;
             case UpgradeCardData.UpgradeType.Poison: stats.UpgradePoison(1f); break;
             case UpgradeCardData.UpgradeType.Flamethrower: stats.UpgradeFlame(1f); break;
             case UpgradeCardData.UpgradeType.Vortex: stats.UpgradeVortex(1f); break;

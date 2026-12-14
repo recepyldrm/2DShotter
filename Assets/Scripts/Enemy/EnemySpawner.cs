@@ -270,7 +270,7 @@ public class EnemySpawner : MonoBehaviour
         finalInterval /= AdaptiveDifficulty.SpawnRateMultiplier;
 
         // Oyuncu gücü: geliştirmesi az oyuncuda seyrek, güçlendikçe sık
-        finalInterval /= PlayerPower.SpawnRateMultiplier;
+        finalInterval /= PlayerPower.InRunSpawnRateMultiplier;
 
         // Yeni oyuncu desteği: ilk oyunlarda daha seyrek
         finalInterval /= NewPlayerAssist.SpawnRateMultiplier;

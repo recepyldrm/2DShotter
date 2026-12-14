@@ -58,9 +58,8 @@ public class GameOverAdOffers : MonoBehaviour
         continueButton.gameObject.SetActive(canRevive);
         doubleGoldButton.gameObject.SetActive(canDouble);
 
-        bool adReady = AdsManager.IsRewardedReady;
-        continueButton.interactable = adReady;
-        doubleGoldButton.interactable = adReady;
+        continueButton.interactable = AdsManager.IsRewardedReady(AdPlacement.Continue);
+        doubleGoldButton.interactable = AdsManager.IsRewardedReady(AdPlacement.DoubleGold);
 
         if (autoRoot != null)
         {
@@ -83,7 +82,7 @@ public class GameOverAdOffers : MonoBehaviour
     {
         PlayClick();
 
-        AdsManager.ShowRewarded(ContinueReward, rewarded =>
+        AdsManager.ShowRewarded(AdPlacement.Continue, ContinueReward, rewarded =>
         {
             GameAnalytics.AdWatched("game_over_continue", rewarded);
 
@@ -104,7 +103,7 @@ public class GameOverAdOffers : MonoBehaviour
     {
         PlayClick();
 
-        AdsManager.ShowRewarded(DoubleGoldReward, rewarded =>
+        AdsManager.ShowRewarded(AdPlacement.DoubleGold, DoubleGoldReward, rewarded =>
         {
             GameAnalytics.AdWatched("game_over_double_gold", rewarded);
 

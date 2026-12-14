@@ -10,19 +10,35 @@ using UnityEngine;
 // AdMob ödüllü reklam kimlikleri.
 public static class AdMobConfig
 {
-    // Google'ın herkese açık TEST reklam birimi: gerçek para kazandırmaz ama
-    // reklamın çalıştığını görmek için kullanılır. Yayından önce AdMob panelindeki
-    // kendi "Ödüllü" reklam biriminin kimliğiyle değiştir.
+    // Google'ın herkese açık TEST reklam birimi: gerçek para kazandırmaz, reklamın
+    // çalıştığını görmek içindir. Development Build ve Editor'da hep bu kullanılır
+    // (kendi gerçek reklamına tıklamak AdMob hesabının kapatılmasına yol açabilir).
     public const string TestRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917";
 
-    // Kendi reklam birimin (örn. "ca-app-pub-1234567890123456/1234567890"). Boşsa test kimliği kullanılır.
-    public const string RewardedAdUnitId = "";
+    // AdMob panelindeki ödüllü reklam birimleri
+    public const string ContinueAdUnitId = "ca-app-pub-5069058894658759/4233487840";    // "Revive"
+    public const string DoubleGoldAdUnitId = "ca-app-pub-5069058894658759/6450642981";  // "DoubleScore"
+    public const string GoldAdUnitId = "ca-app-pub-5069058894658759/5742010633";        // "Odullu_1"
 
-    public static string ActiveRewardedAdUnitId =>
-        string.IsNullOrEmpty(RewardedAdUnitId) ? TestRewardedAdUnitId : RewardedAdUnitId;
+    // Yayın derlemesinde (Development Build kapalı) gerçek reklamlar
+    public static bool UseTestAds => UnityEngine.Debug.isDebugBuild;
+
+    public static string RealUnitId(AdPlacement placement)
+    {
+        switch (placement)
+        {
+            case AdPlacement.Continue: return ContinueAdUnitId;
+            case AdPlacement.DoubleGold: return DoubleGoldAdUnitId;
+            default: return GoldAdUnitId;
+        }
+    }
+
+    public static string UnitId(AdPlacement placement, bool testAds) =>
+        testAds || string.IsNullOrEmpty(RealUnitId(placement)) ? TestRewardedAdUnitId : RealUnitId(placement);
 }
 
-// AdMob ödüllü reklam sağlayıcısı (AdsManager bunu kullanır).
+// AdMob ödüllü reklam sağlayıcısı (AdsManager bunu kullanır). Her yer (AdPlacement)
+// için ayrı reklam birimi ve ayrı önceden yüklenmiş reklam tutulur.
 // Bu dosya Google Mobile Ads eklentisi kurulunca otomatik derlenir
 // (Editor/PluginDefines.cs, eklentiyi görünce ADMOB_INSTALLED tanımını ekler).
 #if ADMOB_INSTALLED
@@ -37,12 +53,38 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
     // hepsi bu kuyruğa girer ve Update'te (Unity ana iş parçacığında) çalışır.
     private readonly ConcurrentQueue<Action> mainThread = new ConcurrentQueue<Action>();
 
-    private RewardedAd ad;
-    private bool loading;
+    class Slot
+    {
+        public AdPlacement placement;
+        public RewardedAd ad;
+        public bool loading;
+        public bool Ready => ad != null && ad.CanShowAd();
+    }
+
+    private Slot[] slots;
+    private Slot showing;
+    private bool initialized;
     private bool rewardEarned;
     private Action<bool> onFinished;
 
-    public bool IsReady => ad != null && ad.CanShowAd();
+    // Bu yerin reklamı yoksa başka bir yerin hazır reklamı gösterilir (oyuncu beklemesin)
+    public bool IsReadyFor(AdPlacement placement) => Pick(placement) != null;
+
+    Slot Pick(AdPlacement placement)
+    {
+        if (slots == null)
+            return null;
+
+        foreach (Slot slot in slots)
+            if (slot.placement == placement && slot.Ready)
+                return slot;
+
+        foreach (Slot slot in slots)
+            if (slot.Ready)
+                return slot;
+
+        return null;
+    }
 
     void OnMain(Action action) => mainThread.Enqueue(action);
 
@@ -58,6 +100,12 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
         DontDestroyOnLoad(go);
 
         AdMobRewardedAd provider = go.AddComponent<AdMobRewardedAd>();
+        provider.slots = new Slot[]
+        {
+            new Slot { placement = AdPlacement.Continue },
+            new Slot { placement = AdPlacement.DoubleGold },
+            new Slot { placement = AdPlacement.Gold }
+        };
         provider.RequestConsentAndInitialize();
 
         return provider;
@@ -67,6 +115,10 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
     // İzin alınabiliyorsa ya da gerekmiyorsa reklamlar başlatılır.
     void RequestConsentAndInitialize()
     {
+        // Daha önce izin alındıysa form sonucunu beklemeden başla
+        if (ConsentInformation.CanRequestAds())
+            InitializeAds();
+
         ConsentInformation.Update(new ConsentRequestParameters(), updateError => OnMain(() =>
         {
             if (updateError != null)
@@ -91,42 +143,52 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
 
     void InitializeAds()
     {
-        MobileAds.Initialize(_ => OnMain(LoadAd));
-    }
-
-    void LoadAd()
-    {
-        if (loading || ad != null)
+        if (initialized)
             return;
 
-        loading = true;
-
-        RewardedAd.Load(AdMobConfig.ActiveRewardedAdUnitId, new AdRequest(), (loadedAd, error) => OnMain(() =>
+        initialized = true;
+        MobileAds.Initialize(_ => OnMain(() =>
         {
-            loading = false;
-
-            if (error != null || loadedAd == null)
-            {
-                Debug.LogWarning("AdMob: reklam yüklenemedi: " + (error != null ? error.GetMessage() : "boş"));
-                StartCoroutine(RetryLater());
-                return;
-            }
-
-            ad = loadedAd;
-            ad.OnAdFullScreenContentClosed += () => OnMain(OnAdClosed);
-            ad.OnAdFullScreenContentFailed += _ => OnMain(OnAdClosed);
+            foreach (Slot slot in slots)
+                Load(slot);
         }));
     }
 
-    IEnumerator RetryLater()
+    void Load(Slot slot)
     {
-        yield return new WaitForSecondsRealtime(RetryDelay);
-        LoadAd();
+        if (slot.loading || slot.ad != null)
+            return;
+
+        slot.loading = true;
+
+        RewardedAd.Load(AdMobConfig.UnitId(slot.placement, AdMobConfig.UseTestAds), new AdRequest(), (loadedAd, error) => OnMain(() =>
+        {
+            slot.loading = false;
+
+            if (error != null || loadedAd == null)
+            {
+                Debug.LogWarning("AdMob: " + slot.placement + " reklamı yüklenemedi: " + (error != null ? error.GetMessage() : "boş"));
+                StartCoroutine(RetryLater(slot));
+                return;
+            }
+
+            slot.ad = loadedAd;
+            slot.ad.OnAdFullScreenContentClosed += () => OnMain(() => OnAdClosed(slot));
+            slot.ad.OnAdFullScreenContentFailed += _ => OnMain(() => OnAdClosed(slot));
+        }));
     }
 
-    public void Show(string rewardLabel, Action<bool> onFinished)
+    IEnumerator RetryLater(Slot slot)
     {
-        if (!IsReady)
+        yield return new WaitForSecondsRealtime(RetryDelay);
+        Load(slot);
+    }
+
+    public void Show(AdPlacement placement, string rewardLabel, Action<bool> onFinished)
+    {
+        Slot slot = Pick(placement);
+
+        if (slot == null)
         {
             onFinished?.Invoke(false);
             return;
@@ -134,21 +196,26 @@ public class AdMobRewardedAd : MonoBehaviour, IRewardedAdProvider
 
         this.onFinished = onFinished;
         rewardEarned = false;
+        showing = slot;
 
-        ad.Show(_ => OnMain(() => rewardEarned = true));
+        slot.ad.Show(_ => OnMain(() => rewardEarned = true));
     }
 
-    void OnAdClosed()
+    void OnAdClosed(Slot slot)
     {
-        if (ad != null)
+        if (slot.ad != null)
         {
-            ad.Destroy();
-            ad = null;
+            slot.ad.Destroy();
+            slot.ad = null;
         }
 
         // Bir sonraki reklamı hazırla.
-        LoadAd();
+        Load(slot);
 
+        if (showing != slot)
+            return;
+
+        showing = null;
         StartCoroutine(FinishAfterGrace());
     }
 

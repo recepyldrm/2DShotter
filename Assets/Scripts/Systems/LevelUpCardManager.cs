@@ -712,6 +712,8 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.Vortex, "GİRDAP", UpgradeCardData.UpgradeType.FreezeBullet, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.Airstrike, "HAVA DESTEĞİ", UpgradeCardData.UpgradeType.ExplosiveBullet, 5);
         AddRuntimeCard(UpgradeCardData.UpgradeType.Focus, "ODAK", UpgradeCardData.UpgradeType.FireRate, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.RepulseCooldown, "HIZLI DALGA", UpgradeCardData.UpgradeType.FireRate, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.RepulseDamage, "SARSICI DALGA", UpgradeCardData.UpgradeType.ExplosiveBullet, 5);
 
         // Lanetli kartlar (tek seviye)
         AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGlassCannon, "CAM TOP", UpgradeCardData.UpgradeType.Damage, 1);
@@ -935,6 +937,8 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Vortex: return playerLevel >= 6;
             case UpgradeCardData.UpgradeType.Airstrike: return playerLevel >= 7;
             case UpgradeCardData.UpgradeType.Focus: return playerLevel >= 2;
+            case UpgradeCardData.UpgradeType.RepulseCooldown: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.RepulseDamage: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.CurseGlassCannon: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.CurseFrenzy: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.CurseGreed: return playerLevel >= 5;
@@ -1834,6 +1838,22 @@ public class LevelUpCardManager : MonoBehaviour
                 return L("Altın " + Percent(0.6f * rarity) + ", tecrübe " + Percent(0.3f * rarity) + " artar.\n", "Gold +" + Percent(0.6f * rarity) + ", XP +" + Percent(0.3f * rarity) + ".\n") +
                        Downside("Aldığın hasar " + Percent(PlayerStats.GreedDamageTaken - 1f) + " artar.", "Damage taken +" + Percent(PlayerStats.GreedDamageTaken - 1f) + ".");
 
+            case UpgradeCardData.UpgradeType.RepulseCooldown:
+            {
+                float after = RepulseAbility.CooldownFor(stats.repulseCooldownBonus + PlayerStats.RepulseCooldownStep * rarity, PermanentUpgrades.RepulseCooldownReduction);
+                return L("İtme dalgasının bekleme süresi " + Number(after) + " saniyeye iner.",
+                         "Repulse cooldown drops to " + Number(after) + " seconds.");
+            }
+
+            case UpgradeCardData.UpgradeType.RepulseDamage:
+            {
+                bool first = stats.repulseDamageLevel == 0;
+                int damage = stats.repulseDamage + Mathf.RoundToInt((first ? PlayerStats.RepulseFirstDamage : PlayerStats.RepulseLevelDamage) * rarity);
+                float radius = RepulseAbility.Radius + stats.repulseRadiusBonus + PlayerStats.RepulseRadiusStep;
+                return L("İtme dalgası savurduğu her düşmana " + damage + " hasar verir; alanı " + Number(radius) + " birime çıkar.",
+                         "Repulse deals " + damage + " damage to every enemy it knocks back; its radius grows to " + Number(radius) + " units.");
+            }
+
             case UpgradeCardData.UpgradeType.Focus:
             {
                 float bonus = Mathf.Min(PlayerStats.MaxFocus, stats.focusMax + 0.15f * rarity);
@@ -2231,6 +2251,14 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Focus:
                 stats.UpgradeFocus(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.RepulseCooldown:
+                stats.UpgradeRepulseCooldown(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.RepulseDamage:
+                stats.UpgradeRepulseDamage(rarityMultiplier);
                 break;
 
             case UpgradeCardData.UpgradeType.CurseGlassCannon:

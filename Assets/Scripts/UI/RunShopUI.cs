@@ -299,13 +299,13 @@ public class RunShopUI : MonoBehaviour
     // Ödüllü reklam: her ziyarette bir kez, seviyeye göre altın
     void WatchAdForGold()
     {
-        if (adGoldUsed || !AdsManager.IsRewardedReady)
+        if (adGoldUsed || !AdsManager.IsRewardedReady(AdPlacement.Gold))
             return;
 
         UIBuilder.PlayClick();
         int amount = ShopAdGold(PlayerLevel);
 
-        AdsManager.ShowRewarded("+" + amount + " " + L("ALTIN", "GOLD"), rewarded =>
+        AdsManager.ShowRewarded(AdPlacement.Gold, "+" + amount + " " + L("ALTIN", "GOLD"), rewarded =>
         {
             GameAnalytics.AdWatched("run_shop_gold", rewarded);
 
@@ -424,7 +424,7 @@ public class RunShopUI : MonoBehaviour
             (curseRemoved ? L("KALDIRILDI", "LIFTED") : curses == 0 ? L("LANETİN YOK", "NO CURSE") : cursePrice + " " + L("ALTIN", "GOLD")) + "</size>");
 
         // Reklam altını
-        SetButton(adGoldButton, adGoldText, !adGoldUsed && AdsManager.IsRewardedReady,
+        SetButton(adGoldButton, adGoldText, !adGoldUsed && AdsManager.IsRewardedReady(AdPlacement.Gold),
             UIBuilder.ColorTag(GoldColor, "+" + ShopAdGold(PlayerLevel) + " " + L("ALTIN", "GOLD")) + "\n<size=60%>" +
             (adGoldUsed ? L("ALINDI", "CLAIMED") : L("reklam izle", "watch ad")) + "</size>");
 

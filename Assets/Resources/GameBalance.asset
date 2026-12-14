@@ -76,7 +76,7 @@ MonoBehaviour:
   newPlayerEnemyHealth: 0.7
   newPlayerEnemyDamage: 0.4
   newPlayerXpBonus: 0.3
-  newPlayerSpawnRate: 0.8
+  newPlayerSpawnRate: 0.7
   adaptiveEnabled: 1
   adaptiveStartDelay: 45
   adaptiveCheckInterval: 12

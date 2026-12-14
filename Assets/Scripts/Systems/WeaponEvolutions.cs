@@ -216,6 +216,14 @@ public static class WeaponEvolutions
             "BIÇAK KASIRGASI", "BLADE CYCLONE",
             "2 bıçak daha döner; bıçaklar %40 fazla hasar verir, %30 hızlı ve daha geniş döner.",
             "2 more blades orbit you; blades deal 40% more damage, spin 30% faster and wider."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoShockBurst,
+            UpgradeCardData.UpgradeType.RepulseDamage,
+            UpgradeCardData.UpgradeType.RepulseCooldown,
+            "ŞOK PATLAMASI", "SHOCK BURST",
+            "İtme dalgasının hasarı iki katına çıkar, alanı genişler, savrulanlar iki kat uzun sersemler ve tutuşur; canın %30'un altına inince dalga hazırsa kendiliğinden patlar.",
+            "Repulse damage doubles and its radius grows; knocked-back enemies are stunned twice as long and set ablaze; it fires on its own when you drop below 30% health."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)

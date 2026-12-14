@@ -54,4 +54,29 @@ public static class PlayerPower
     // Düşman çıkma sıklığı: yeni oyuncuda seyrek, toplam güç arttıkça sıklaşır
     public static float SpawnRateMultiplier =>
         Active ? Mathf.Max(0.2f, B.powerBaseSpawnRate) * Mathf.Pow(Offense * Defense, B.powerSpawnExponent * 0.5f) : 1f;
+
+    // Oyun içinde uygulanan değerler. Simülasyonda tüm geliştirmeleri olan oyuncu
+    // çok hızlı seviye atlayıp ilk dakikada 2-3. boss'a varıyor ve 6 oyunun
+    // 2'sinde orada ölüyordu: geliştirmelere göre gelen artış (yeni oyuncu
+    // değerinin üstündeki kısım) EarlyShare ile başlar, ilk RampBosses boss
+    // boyunca tamamına çıkar. Geliştirmesi olmayan oyuncu için değişmez.
+    public const float EarlyShare = 0.5f;
+
+    public static float EarlyEaseFor(float multiplier, float baseValue, int bossKills)
+    {
+        if (multiplier <= baseValue)
+            return multiplier;
+
+        float share = Mathf.Lerp(EarlyShare, 1f, Mathf.Clamp01((float)bossKills / AscensionLevels.RampBosses));
+        return baseValue + (multiplier - baseValue) * share;
+    }
+
+    static int CurrentBossKills =>
+        GameManager.Instance != null ? GameManager.Instance.BossKillsThisRun : AscensionLevels.RampBosses;
+
+    public static float InRunEnemyDamageMultiplier =>
+        Active ? EarlyEaseFor(EnemyDamageMultiplier, B.powerBaseEnemyDamage, CurrentBossKills) : 1f;
+
+    public static float InRunSpawnRateMultiplier =>
+        Active ? EarlyEaseFor(SpawnRateMultiplier, Mathf.Max(0.2f, B.powerBaseSpawnRate), CurrentBossKills) : 1f;
 }

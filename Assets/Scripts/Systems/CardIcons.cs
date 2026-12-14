@@ -408,6 +408,23 @@ public static class CardIcons
                         ? (Line(x, y, 0.05f, 0.05f, 0.05f, 0.75f, 0.05f) || Line(x, y, 0.05f, -0.05f, 0.75f, -0.05f, 0.05f) ? White : Steel)
                         : Clear;
 
+            case UpgradeCardData.UpgradeType.RepulseCooldown:
+                // Mavi dalga halkası ve saat ibresi
+                return (x, y) =>
+                    Line(x, y, 0f, 0f, 0f, 0.38f, 0.07f) || Line(x, y, 0f, 0f, 0.28f, -0.12f, 0.07f) ? White
+                    : Circle(x, y, 0f, 0f, 0.1f) ? Outline
+                    : Ring(x, y, 0f, 0f, 0.55f, 0.1f) ? Cyan
+                    : Ring(x, y, 0f, 0f, 0.8f, 0.07f) ? Blue
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.RepulseDamage:
+                // İç içe dalgalar, ortada patlama yıldızı
+                return (x, y) =>
+                    Star(x, y, 0.32f, 5, 0.45f) ? Orange
+                    : Ring(x, y, 0f, 0f, 0.5f, 0.08f) ? Cyan
+                    : Ring(x, y, 0f, 0f, 0.75f, 0.08f) ? Blue
+                    : Clear;
+
             case UpgradeCardData.UpgradeType.Mines:
                 // Yassı mayın, üstünde kırmızı ışık
                 return (x, y) =>

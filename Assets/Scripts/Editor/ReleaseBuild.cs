@@ -56,8 +56,26 @@ public static class ReleaseBuild
     }
 
     // Sorun yoksa null, varsa kullanıcıya gösterilecek açıklama
+    public const string AdMobSettingsPath = "Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset";
+
+    // AdMob eklentisi kuruluysa Android uygulama kimliği girilmiş olmalı: boşken
+    // Google'ın reklam kütüphanesi uygulamayı açılışta kapatır.
+    public static bool AdMobAppIdMissing()
+    {
+        if (!File.Exists(AdMobSettingsPath))
+            return false;
+
+        System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(
+            File.ReadAllText(AdMobSettingsPath), @"adMobAndroidAppId:[ \t]*(\S*)");
+        return !match.Success || !match.Groups[1].Value.StartsWith("ca-app-pub-");
+    }
+
     public static string CheckSigning()
     {
+        if (AdMobAppIdMissing())
+            return "AdMob uygulama kimliği girilmemiş (uygulama açılışta kapanır). Assets > Google Mobile Ads > Settings > " +
+                   "Android App ID alanına AdMob panelindeki 'ca-app-pub-...~...' kimliğini yaz.";
+
         if (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(PlayerSettings.Android.keystoreName))
             return "Yayın anahtarı seçilmemiş. Player Settings > Android > Publishing Settings > Keystore Manager ile " +
                    "bir keystore oluştur ya da seç (kurulum_rehberi.md, 'Yayın anahtarı' bölümü).";

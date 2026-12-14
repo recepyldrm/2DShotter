@@ -475,6 +475,18 @@ public class PlayerStats : MonoBehaviour
     public float focusMax = 0f;
     public float focusBuildTime = 5f;
 
+    // İTME DALGASI kartları (RepulseAbility okur). Kart takasında sıfırlansın diye public.
+    public const float RepulseCooldownStep = 1.5f;
+    public const int RepulseFirstDamage = 40;
+    public const int RepulseLevelDamage = 25;
+    public const float RepulseRadiusStep = 0.5f;
+    public int repulseCooldownLevel = 0;
+    public float repulseCooldownBonus = 0f;   // saniye
+    public int repulseDamageLevel = 0;
+    public int repulseDamage = 0;
+    public float repulseRadiusBonus = 0f;
+    public bool shockBurst = false;           // ŞOK PATLAMASI evrimi
+
     // LANETLİ KARTLAR
     public const int GlassCannonHealthLoss = 50;
     public const float FrenzyHealing = 0.5f;
@@ -722,6 +734,20 @@ public class PlayerStats : MonoBehaviour
         }
 
         airstrikeTimer = Mathf.Min(airstrikeTimer, 2f);
+    }
+
+    public void UpgradeRepulseCooldown(float rarity)
+    {
+        repulseCooldownLevel++;
+        repulseCooldownBonus += RepulseCooldownStep * rarity;
+    }
+
+    public void UpgradeRepulseDamage(float rarity)
+    {
+        bool first = repulseDamageLevel == 0;
+        repulseDamageLevel++;
+        repulseDamage += Mathf.RoundToInt((first ? RepulseFirstDamage : RepulseLevelDamage) * rarity);
+        repulseRadiusBonus += RepulseRadiusStep;
     }
 
     public void UpgradeFocus(float rarity)
@@ -1687,6 +1713,12 @@ public class PlayerStats : MonoBehaviour
                 poisonDamage = Mathf.RoundToInt(poisonDamage * 1.3f);
                 break;
 
+            case UpgradeCardData.UpgradeType.EvoShockBurst:
+                shockBurst = true;
+                repulseDamage *= 2;
+                repulseRadiusBonus += 1f;
+                break;
+
             case UpgradeCardData.UpgradeType.EvoMinefield:
                 minefield = true;
                 mineInterval *= 0.5f;
@@ -2175,6 +2207,12 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.Focus:
                 return focusLevel;
+
+            case UpgradeCardData.UpgradeType.RepulseCooldown:
+                return repulseCooldownLevel;
+
+            case UpgradeCardData.UpgradeType.RepulseDamage:
+                return repulseDamageLevel;
 
             case UpgradeCardData.UpgradeType.CurseGlassCannon:
                 return curseGlassCannon ? 1 : 0;

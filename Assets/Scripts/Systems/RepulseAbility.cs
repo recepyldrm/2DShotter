@@ -13,7 +13,10 @@ using UnityEngine.InputSystem;
 // Sağdaki düğme ya da klavyede Boşluk. GameManager oyun başında oluşturur.
 public class RepulseAbility : MonoBehaviour
 {
-    public const float Cooldown = 15f;
+    // Taban bekleme süresi; HIZLI DALGA kartı ve DALGA ÇEKİRDEĞİ yükseltmesi kısaltır.
+    // (15 sn'de simülasyonda ilk boss kalabalığında yalnızca 2-3 kez kullanılabiliyordu.)
+    public const float BaseCooldown = 12f;
+    public const float MinCooldown = 5f;
     public const float Radius = 5f;
     public const float PushDistance = 3.5f;
     public const float BossPushDistance = 2f;
@@ -21,6 +24,12 @@ public class RepulseAbility : MonoBehaviour
     public const float StunSeconds = 1.2f;
     public const float BossStunSeconds = 0.8f;
     public const float Invulnerability = 0.6f;
+
+    // ŞOK PATLAMASI evrimi
+    public const float BurstStunMultiplier = 2f;
+    public const float BurstAutoHealth = 0.3f;
+    public const float BurstBurnDuration = 3f;
+    public const float BurstBurnTick = 0.5f;
 
     // Düğme "kullan" diye parlasın: bu kadar düşman yakındaysa (ya da boss)
     public const int CrowdWarning = 3;
@@ -42,8 +51,20 @@ public class RepulseAbility : MonoBehaviour
 
     public bool IsReady => Time.time >= readyAt;
 
+    public static float CooldownFor(float cardBonus, float permanentBonus) =>
+        Mathf.Max(MinCooldown, BaseCooldown - cardBonus - permanentBonus);
+
+    static PlayerStats Stats => PlayerStats.Instance;
+
+    public static float Cooldown =>
+        CooldownFor(Stats != null ? Stats.repulseCooldownBonus : 0f, PermanentUpgrades.RepulseCooldownReduction);
+
+    public static float CurrentRadius => Radius + (Stats != null ? Stats.repulseRadiusBonus : 0f);
+
+    private float lastCooldown = BaseCooldown;
+
     // 0 = yeni kullanıldı, 1 = hazır
-    public float Charge => Mathf.Clamp01(1f - (readyAt - Time.time) / Cooldown);
+    public float Charge => Mathf.Clamp01(1f - (readyAt - Time.time) / Mathf.Max(0.1f, lastCooldown));
 
     public static void Create()
     {
@@ -140,6 +161,10 @@ public class RepulseAbility : MonoBehaviour
         if (KeyPressed())
             Activate();
 
+        // ŞOK PATLAMASI: can azalınca dalga hazırsa kendiliğinden patlar
+        if (Stats != null && Stats.shockBurst && IsReady && PlayerHealth.Current.HealthFraction < BurstAutoHealth && Threat() > 0)
+            Activate();
+
         // İlk kez düşmanlar yaklaşınca nasıl kullanılacağı anlatılır
         if (IsReady && Threat() >= CrowdWarning)
             GameHints.ShowOnce("repulse", Loc.Pick("İTME DALGASI", "REPULSE"),
@@ -224,14 +249,16 @@ public class RepulseAbility : MonoBehaviour
         if (!IsReady || player == null || player.IsDead || game == null || game.IsGameOver || Time.timeScale <= 0f)
             return false;
 
-        readyAt = Time.time + Cooldown;
+        lastCooldown = Cooldown;
+        readyAt = Time.time + lastCooldown;
         Vector2 origin = player.transform.position;
-        int pushed = Push(origin);
-        EnemyProjectile.ClearNear(origin, Radius);
+        float radius = CurrentRadius;
+        int pushed = Push(origin, radius, Stats);
+        EnemyProjectile.ClearNear(origin, radius);
         player.GrantInvulnerability(Invulnerability);
 
         // Efekt: genişleyen mavi halka, sarsıntı, ses
-        ExplosionBlast.Play(player.transform.position, Radius, Color.white, WaveColor);
+        ExplosionBlast.Play(player.transform.position, radius, Color.white, Stats != null && Stats.shockBurst ? new Color(1f, 0.6f, 0.25f, 1f) : WaveColor);
         ScreenFX.Flash(WaveColor, 0.18f);
         if (CameraShake.Instance != null)
             CameraShake.Instance.Shake(0.18f, 0.2f);
@@ -248,11 +275,15 @@ public class RepulseAbility : MonoBehaviour
         return true;
     }
 
-    // Menzildeki düşmanları oyuncudan uzağa iter; uzaktakiler daha az savrulur
-    public static int Push(Vector2 origin)
+    // Menzildeki düşmanları oyuncudan uzağa iter; uzaktakiler daha az savrulur.
+    // SARSICI DALGA kartı hasar verir, ŞOK PATLAMASI uzun sersemletir ve yakar.
+    public static int Push(Vector2 origin, float radius, PlayerStats stats)
     {
         int pushed = 0;
-        float radiusSqr = Radius * Radius;
+        float radiusSqr = radius * radius;
+        int damage = stats != null ? stats.repulseDamage : 0;
+        bool burst = stats != null && stats.shockBurst;
+        float stunScale = burst ? BurstStunMultiplier : 1f;
 
         foreach (EnemyHealth enemy in new List<EnemyHealth>(EnemyHealth.Active))
         {
@@ -267,12 +298,19 @@ public class RepulseAbility : MonoBehaviour
             if (movement == null)
                 continue;
 
-            float falloff = 1f - 0.5f * offset.magnitude / Radius;
+            float falloff = 1f - 0.5f * offset.magnitude / radius;
             float direction = offset.x >= 0f ? 1f : -1f;
             float distance = (enemy.IsBoss ? BossPushDistance : PushDistance) * falloff;
 
-            movement.Knockback(new Vector2(direction * distance, 0f), PushDuration, enemy.IsBoss ? BossStunSeconds : StunSeconds);
+            movement.Knockback(new Vector2(direction * distance, 0f), PushDuration,
+                (enemy.IsBoss ? BossStunSeconds : StunSeconds) * stunScale);
             pushed++;
+
+            if (damage > 0)
+                enemy.TakeDamage(damage, DamageNumbers.Style.Explosion, RunStats.DamageSource.Repulse);
+
+            if (burst && !enemy.IsDead())
+                enemy.ApplyBurn(Mathf.Max(1, damage / 8), BurstBurnDuration, BurstBurnTick);
         }
 
         return pushed;

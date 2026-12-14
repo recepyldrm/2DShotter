@@ -86,6 +86,9 @@ public static class PermanentUpgrades
     public static readonly Upgrade BossSlayer =
         new Upgrade("boss_slayer", "DEV KIRAN", "+%{0} boss'lara hasar", 5, 300, 1.55f, 6f);
 
+    public static readonly Upgrade RepulseCore =
+        new Upgrade("repulse_core", "DALGA ÇEKİRDEĞİ", "-{0} sn itme dalgası bekleme süresi", 3, 400, 1.7f, 1f);
+
     public static readonly Upgrade[] All =
     {
         StartHealth,
@@ -105,7 +108,8 @@ public static class PermanentUpgrades
         StartGold,
         ShopDiscount,
         CardLuck,
-        BossSlayer
+        BossSlayer,
+        RepulseCore
     };
 
     public static Upgrade Find(string id)
@@ -157,6 +161,9 @@ public static class PermanentUpgrades
     public static int BonusMaxHealth => Mathf.RoundToInt(GetValue(StartHealth));
 
     // Çarpana eklenecek oran (0.15 = +%15)
+    // İtme dalgası bekleme süresinden düşülen saniye
+    public static float RepulseCooldownReduction => GetValue(RepulseCore);
+
     public static float BonusDamage => GetValue(Damage) / 100f;
     public static float BonusFireRate => GetValue(FireRate) / 100f;
 

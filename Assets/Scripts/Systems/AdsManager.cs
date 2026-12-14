@@ -1,16 +1,25 @@
 using System;
 
+// Reklamın gösterildiği yer: her birinin AdMob'da ayrı reklam birimi var
+// (hangi ödülün ne kadar izlendiği panelde ayrı görünür).
+public enum AdPlacement
+{
+    Continue,    // oyun sonu: kaldığın yerden devam
+    DoubleGold,  // oyun sonu: altını ikiye katla
+    Gold         // ana menü ve dükkan: ücretsiz altın
+}
+
 // Ödüllü reklamı gösteren taraf. Gerçek reklam ağı (LevelPlay, AdMob...)
 // eklendiğinde bu arayüzü uygulayan yeni bir sınıf yazılır ve
 // AdsManager.Provider'da FakeRewardedAd yerine o kullanılır.
 public interface IRewardedAdProvider
 {
-    bool IsReady { get; }
+    bool IsReadyFor(AdPlacement placement);
 
     // rewardLabel: oyuncuya gösterilecek ödül adı (örn. "CONTINUE").
     // Gerçek reklam ağları bunu kullanmayabilir.
     // onFinished(true) = reklam sonuna kadar izlendi, ödül verilmeli.
-    void Show(string rewardLabel, Action<bool> onFinished);
+    void Show(AdPlacement placement, string rewardLabel, Action<bool> onFinished);
 }
 
 // Oyunun geri kalanı reklamlara sadece buradan erişir.
@@ -40,12 +49,12 @@ public static class AdsManager
 
     public static bool IsShowing { get; private set; }
 
-    public static bool IsRewardedReady =>
-        !IsShowing && Provider.IsReady;
+    public static bool IsRewardedReady(AdPlacement placement) =>
+        !IsShowing && Provider.IsReadyFor(placement);
 
-    public static void ShowRewarded(string rewardLabel, Action<bool> onFinished)
+    public static void ShowRewarded(AdPlacement placement, string rewardLabel, Action<bool> onFinished)
     {
-        if (!IsRewardedReady)
+        if (!IsRewardedReady(placement))
         {
             onFinished?.Invoke(false);
             return;
@@ -53,7 +62,7 @@ public static class AdsManager
 
         IsShowing = true;
 
-        Provider.Show(rewardLabel, rewarded =>
+        Provider.Show(placement, rewardLabel, rewarded =>
         {
             IsShowing = false;
             onFinished?.Invoke(rewarded);

@@ -31,6 +31,11 @@ public class FakeRewardedAd : MonoBehaviour, IRewardedAdProvider
 
     public bool IsReady => !isPlaying;
 
+    public bool IsReadyFor(AdPlacement placement) => IsReady;
+
+    public void Show(AdPlacement placement, string rewardLabel, Action<bool> onFinished) =>
+        Show(rewardLabel, onFinished);
+
     public static FakeRewardedAd Create()
     {
         GameObject go = new GameObject("FakeRewardedAd");

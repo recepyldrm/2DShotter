@@ -30,7 +30,8 @@ public static class RunStats
         Poison,
         Flame,
         Vortex,
-        Airstrike
+        Airstrike,
+        Repulse
     }
 
     private static readonly Dictionary<DamageSource, long> damage = new Dictionary<DamageSource, long>();
@@ -163,6 +164,7 @@ public static class RunStats
             case DamageSource.Flame: return UpgradeCardData.UpgradeType.Flamethrower;
             case DamageSource.Vortex: return UpgradeCardData.UpgradeType.Vortex;
             case DamageSource.Airstrike: return UpgradeCardData.UpgradeType.Airstrike;
+            case DamageSource.Repulse: return UpgradeCardData.UpgradeType.RepulseDamage;
             default: return null;
         }
     }

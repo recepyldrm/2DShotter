@@ -74,10 +74,12 @@ Google hesabına kaydedilir ve telefon değişse de geri gelir.
    Kod, eklentinin **v11.7.0** sürümüyle derlenip denetlendi; daha yeni bir sürüm de büyük ihtimalle çalışır.
 4. Unity'de **Assets > Google Mobile Ads > Settings**: **Android App ID** alanına AdMob'daki
    uygulama kimliğini (`ca-app-pub-...~...`) yapıştır.
-5. Önce test et: kod varsayılan olarak Google'ın **test reklam birimini** kullanır.
-   Telefonda "Test Ad" yazan reklam görürsen her şey çalışıyor demektir.
-6. Yayından önce kendi reklam biriminin kimliğini (`ca-app-pub-.../...`)
-   `Assets/Scripts/Systems/AdMobRewardedAd.cs` içinde `RewardedAdUnitId = ""` satırına yapıştır.
+   **Bu alan boşken uygulama telefonda açılışta kapanır**; yayın derleme aracı da boşsa derlemeyi durdurur.
+5. **Reklam birimleri bağlı** (`Assets/Scripts/Systems/AdMobRewardedAd.cs`, `AdMobConfig`):
+   oyun sonu devam = *Revive*, altını ikiye katla = *DoubleScore*, menü ve dükkan altını = *Odullu_1*.
+   Development Build'de (ve Editor'da) her zaman Google'ın **test reklamı** gösterilir; yayın derlemesinde
+   (Tools > Mağaza > Android Yayın Derlemesi) gerçek reklamlar. Telefonda "Test Ad" yazan reklam görürsen her şey çalışıyor.
+6. Bir yerin reklamı henüz yüklenmediyse başka bir yerin hazır reklamı gösterilir (oyuncu beklemez).
 7. **Gizlilik izni (AB kullanıcıları):** AdMob > **Gizlilik ve mesajlaşma** > **GDPR mesajı oluştur**.
    Kod bu mesajı gerektiğinde otomatik gösterir.
 

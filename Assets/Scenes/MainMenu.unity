@@ -1238,7 +1238,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'EN YÜKSEK SKOR: 0'
+  m_Text: "EN Y\xDCKSEK SKOR: 0"
 --- !u!222 &911614521
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1466,9 +1466,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'ÇIKIŞ
-
-'
+  m_Text: "\xC7IKI\u015E\n"
 --- !u!222 &1051946674
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1511,7 +1509,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -7.9816284, y: -14.367}
+  m_AnchoredPosition: {x: -7.9816895, y: -14.366943}
   m_SizeDelta: {x: 47.8898, y: 28.7339}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1090151331
@@ -1664,12 +1662,6 @@ MonoBehaviour:
   defaultPreviewSprite: {fileID: 6349693479121914129, guid: 1e1fb535c275e184d98e6a8ad320923a, type: 3}
   font: {fileID: 11400000, guid: b39f0986aa14201469468aa388e91735, type: 2}
   dimColor: {r: 0, g: 0, b: 0, a: 0.75}
-  panelColor: {r: 0.08, g: 0.08, b: 0.1, a: 0.97}
-  rowColor: {r: 1, g: 1, b: 1, a: 0.06}
-  buyColor: {r: 0.95, g: 0.7, b: 0.15, a: 1}
-  selectColor: {r: 0.25, g: 0.6, b: 1, a: 1}
-  selectedColor: {r: 0.3, g: 0.75, b: 0.35, a: 1}
-  lockedColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
 --- !u!4 &1140012622
 Transform:
   m_ObjectHideFlags: 0
@@ -1755,9 +1747,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'MÜZİK
-
-'
+  m_Text: "M\xDCZ\u0130K\n"
 --- !u!222 &1179826332
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2602,8 +2592,22 @@ MonoBehaviour:
   upgradePurchaseVolume: 1
   buttonClickClip: {fileID: 8300000, guid: 3b168ad25dec3dd4fa7568784112cd1a, type: 3}
   buttonClickVolume: 1
+  shotgunShotClip: {fileID: 0}
+  minigunShotClip: {fileID: 0}
+  laserShotClip: {fileID: 0}
+  sniperShotClip: {fileID: 0}
+  rocketShotClip: {fileID: 0}
+  weaponShotVolume: 0.55
+  shieldHitClip: {fileID: 0}
+  shieldBreakClip: {fileID: 0}
+  rewardClip: {fileID: 0}
+  questCompleteClip: {fileID: 0}
+  rewardVolume: 0.7
+  skillVolume: 0.55
   backgroundMusic: {fileID: 8300000, guid: 4626aa52a3ae0ac4db51a4f4c883de60, type: 3}
   musicVolume: 0.45
+  bossMusic: {fileID: 0}
+  bossMusicFade: 1.2
 --- !u!4 &1486747578
 Transform:
   m_ObjectHideFlags: 0

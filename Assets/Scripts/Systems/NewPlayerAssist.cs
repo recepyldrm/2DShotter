@@ -33,7 +33,8 @@ public static class NewPlayerAssist
     // Simülasyonda yeni oyuncu ilk boss gelmeden (seviye 4-6) ekranda 23-25
     // düşmanla boğuluyordu. Destek sürerken sahadaki düşman sayısı sınırlanır;
     // destek azaldıkça sınır genel sınıra (EnemySpawner.MaxEnemies) yükselir.
-    public const int EnemyCap = 15;
+    // 15 ile de ilk oyunların yarısı 1-2. dakikada 14-15 düşmanın temasıyla bitiyordu.
+    public const int EnemyCap = 12;
     public const int EnemyCapAtWeakAssist = 30;
 
     public static int EnemyCapFor(float strength) =>

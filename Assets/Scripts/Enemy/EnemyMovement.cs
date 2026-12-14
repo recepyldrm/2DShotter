@@ -309,7 +309,7 @@ public class EnemyMovement : MonoBehaviour
         globalDamageMultiplier *= NewPlayerAssist.EnemyDamageMultiplier;
 
         // Oyuncu gücü: can / zırh geliştirmeleri arttıkça düşman hasarı da artar
-        globalDamageMultiplier *= PlayerPower.EnemyDamageMultiplier;
+        globalDamageMultiplier *= PlayerPower.InRunEnemyDamageMultiplier;
 
         // ==============================
         // ENEMY TYPE SCALING

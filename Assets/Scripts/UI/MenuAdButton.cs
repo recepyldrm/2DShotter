@@ -45,7 +45,7 @@ public class MenuAdButton : MonoBehaviour
         }
 
         // Reklam hazır olunca (yükleme bitince) buton açılsın
-        bool interactable = MenuAdReward.CanClaim && AdsManager.IsRewardedReady;
+        bool interactable = MenuAdReward.CanClaim && AdsManager.IsRewardedReady(AdPlacement.Gold);
         if (button.interactable != interactable)
             Refresh();
     }
@@ -65,7 +65,7 @@ public class MenuAdButton : MonoBehaviour
     void Refresh()
     {
         bool can = MenuAdReward.CanClaim;
-        bool ready = AdsManager.IsRewardedReady;
+        bool ready = AdsManager.IsRewardedReady(AdPlacement.Gold);
 
         button.interactable = can && ready;
         theme.ApplyButton(button, (Image)button.targetGraphic, true);
@@ -90,13 +90,13 @@ public class MenuAdButton : MonoBehaviour
 
     void OnClicked()
     {
-        if (!MenuAdReward.CanClaim || !AdsManager.IsRewardedReady)
+        if (!MenuAdReward.CanClaim || !AdsManager.IsRewardedReady(AdPlacement.Gold))
             return;
 
         UIBuilder.PlayClick();
         int amount = MenuAdReward.Gold;
 
-        AdsManager.ShowRewarded("+" + amount + " " + Loc.Pick("ALTIN", "GOLD"), rewarded =>
+        AdsManager.ShowRewarded(AdPlacement.Gold, "+" + amount + " " + Loc.Pick("ALTIN", "GOLD"), rewarded =>
         {
             GameAnalytics.AdWatched("main_menu_gold", rewarded);
 

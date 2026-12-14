@@ -78,6 +78,7 @@ public class RunBriefingUI : MonoBehaviour
                 UpgradeCardData.UpgradeType.WoundedHunter, UpgradeCardData.UpgradeType.Execute, UpgradeCardData.UpgradeType.Vulnerability,
                 UpgradeCardData.UpgradeType.Stun, UpgradeCardData.UpgradeType.ComboMaster, UpgradeCardData.UpgradeType.BossHunter,
                 UpgradeCardData.UpgradeType.ShieldBreaker, UpgradeCardData.UpgradeType.SplitStopper,
+                UpgradeCardData.UpgradeType.RepulseCooldown, UpgradeCardData.UpgradeType.RepulseDamage,
             }
         },
         new Category

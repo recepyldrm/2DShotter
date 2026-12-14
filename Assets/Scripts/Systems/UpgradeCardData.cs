@@ -110,7 +110,12 @@ public class UpgradeCardData : ScriptableObject
 
         // Yeni evrimler (3): yetenek kartları
         EvoMinefield,
-        EvoBladeCyclone
+        EvoBladeCyclone,
+
+        // İtme dalgası kartları ve evrimi
+        RepulseCooldown,
+        RepulseDamage,
+        EvoShockBurst
     }
 
     public enum Rarity
