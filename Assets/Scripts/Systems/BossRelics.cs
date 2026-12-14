@@ -56,7 +56,14 @@ public class BossRelics : MonoBehaviour
     public static bool Busy => pendingOffers > 0 || IsOpen;
     public static bool IsOpen => instance != null && instance.root != null && instance.root.activeSelf;
 
-    public static bool Enabled => RunSave.Eligible;
+    public static bool Enabled => RunSave.Eligible && !DisabledForSimulation;
+
+    // Denge ölçümü: editörde SIM_NO_RELICS=1 ise kalıntı çıkmaz (derlemede hep false)
+#if UNITY_EDITOR
+    static bool DisabledForSimulation => System.Environment.GetEnvironmentVariable("SIM_NO_RELICS") == "1";
+#else
+    const bool DisabledForSimulation = false;
+#endif
 
     // Yeni oyun: kalıntılar sıfırlanır (GameManager çağırır)
     public static void ResetRun()

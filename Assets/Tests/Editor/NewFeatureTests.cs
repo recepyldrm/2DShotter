@@ -283,4 +283,17 @@ public class NewFeatureTests
             BossRelics.ResetRun();
         }
     }
+
+    // ---------- Zafer şifası ----------
+
+    [Test]
+    public void VictoryHeal_IsLargerForFirstTwoBosses_AndOffInModes()
+    {
+        Assert.AreEqual(BossWaveManager.EarlyVictoryHeal, BossWaveManager.VictoryHealFraction(1, false));
+        Assert.AreEqual(BossWaveManager.EarlyVictoryHeal, BossWaveManager.VictoryHealFraction(2, false));
+        Assert.AreEqual(BossWaveManager.VictoryHeal, BossWaveManager.VictoryHealFraction(3, false));
+        Assert.Greater(BossWaveManager.EarlyVictoryHeal, BossWaveManager.VictoryHeal);
+        Assert.AreEqual(0f, BossWaveManager.VictoryHealFraction(1, true), "modlarda (Boss Rush vb.) yok");
+        Assert.AreEqual(0f, BossWaveManager.VictoryHealFraction(0, false));
+    }
 }

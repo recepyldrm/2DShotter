@@ -40,6 +40,15 @@ public class BossWaveManager : MonoBehaviour
     // ölüyordu. İlk iki boss sırasında herkese düşmanlar biraz seyrek gelir.
     public const float EarlyBossSpawnSlowdown = 1.4f;
 
+    // ZAFER ŞİFASI: simülasyonda erken ölümlerin çoğu, ilk bosstan yarı canla çıkan
+    // oyuncunun ikinci boss sırasında kalabalığa ölmesiydi (boss sırasında düşman
+    // sıklığını azaltmak yetmemişti). Boss yenilince can dolar; ilk iki bossta daha çok.
+    public const float EarlyVictoryHeal = 0.35f;
+    public const float VictoryHeal = 0.15f;
+
+    public static float VictoryHealFraction(int bossNumber, bool modeActive) =>
+        modeActive || bossNumber <= 0 ? 0f : bossNumber <= NewPlayerEasedBosses ? EarlyVictoryHeal : VictoryHeal;
+
     // Boss sırasındaki düşman çıkış aralığı bu katla çarpılır
     public static float BossSpawnEase(int bossNumber, bool classic, float assistStrength) =>
         classic && bossNumber >= 1 && bossNumber <= NewPlayerEasedBosses
@@ -1930,6 +1939,8 @@ public class BossWaveManager : MonoBehaviour
         boss = null;
         EndBossFight();
 
+        GrantVictoryHeal();
+
         BossDeathCinematic.Play(center, size, ArchetypeColors[(int)archetype]);
         ShowBanner(Loc.T(ArchetypeTitles[(int)archetype]) + Loc.Pick(" YENİLDİ!", " DEFEATED!"), 2.5f);
         PlaySound(audio => audio.PlayExplosion());
@@ -1944,6 +1955,22 @@ public class BossWaveManager : MonoBehaviour
         // Klasik oyun: boss sonrası önce kalıntı seçimi, sonra dükkan
         BossRelics.OfferAfterBoss();
         RunShopUI.OfferAfterBoss();
+    }
+
+    void GrantVictoryHeal()
+    {
+        PlayerHealth health = PlayerHealth.Current;
+        float fraction = VictoryHealFraction(bossCount, GameModes.IsActive);
+
+        if (health == null || fraction <= 0f || health.IsFullHealth)
+            return;
+
+        int amount = Mathf.Max(1, Mathf.RoundToInt(health.maxHealth * fraction));
+        health.Heal(amount);
+
+        if (RewardPopupManager.Instance != null)
+            RewardPopupManager.Instance.ShowReward(Loc.Pick("ZAFER ŞİFASI +", "VICTORY HEAL +") + amount,
+                                                   health.transform.position + Vector3.up * 1.4f, new Color(0.45f, 1f, 0.55f, 1f));
     }
 
     void EndBossFight()
