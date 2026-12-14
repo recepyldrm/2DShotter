@@ -214,6 +214,7 @@ public class SaveSnapshot
             PlayerPrefs.SetInt(GameKeys.Ascension, Math.Min(ascensionSelected, AscensionLevels.Unlocked));
 
         PlayerPrefs.SetString(GameKeys.ProgressModifiedAt, modifiedAtUtc.ToString(CultureInfo.InvariantCulture));
+        SaveGuard.Sign();
         PlayerPrefs.Save();
 
         PlayerProgress.NotifyAllChanged();

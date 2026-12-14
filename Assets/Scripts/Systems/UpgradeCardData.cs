@@ -115,7 +115,18 @@ public class UpgradeCardData : ScriptableObject
         // İtme dalgası kartları ve evrimi
         RepulseCooldown,
         RepulseDamage,
-        EvoShockBurst
+        EvoShockBurst,
+
+        // Füzyonlar: iki evrimin birleşimi
+        FusInferno,
+        FusTempest,
+        FusSingularity,
+        FusWarMachine,
+
+        // Yeni lanetli kartlar
+        CurseGambler,
+        CurseHorde,
+        CurseBloodPact
     }
 
     public enum Rarity

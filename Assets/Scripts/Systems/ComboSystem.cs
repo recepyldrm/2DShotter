@@ -71,6 +71,9 @@ public class ComboSystem : MonoBehaviour
         instance.timer = Window;
         instance.pulse = 1f;
         instance.CheckMilestone();
+
+        // KOMBO MUSKASI kalıntısı
+        BossRelics.OnCombo(Current);
     }
 
     void Start()

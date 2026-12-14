@@ -130,6 +130,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.CurseGlassCannon: return Loc.Pick("CAM TOP", "GLASS CANNON");
             case UpgradeCardData.UpgradeType.CurseFrenzy: return Loc.Pick("ÇILGIN TETİK", "FRENZY");
             case UpgradeCardData.UpgradeType.CurseGreed: return Loc.Pick("AÇGÖZLÜLÜK", "GREED");
+            case UpgradeCardData.UpgradeType.CurseGambler: return Loc.Pick("KUMARBAZ", "GAMBLER");
+            case UpgradeCardData.UpgradeType.CurseHorde: return Loc.Pick("KALABALIK ÇAĞRISI", "CALL OF THE HORDE");
+            case UpgradeCardData.UpgradeType.CurseBloodPact: return Loc.Pick("KAN PAKTI", "BLOOD PACT");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
@@ -201,6 +204,9 @@ public static class CardCatalog
             case UpgradeCardData.UpgradeType.CurseGlassCannon: return Loc.Pick("Lanetli: çok daha fazla hasar, ama maksimum can düşer.", "Cursed: much more damage, but lower max health.");
             case UpgradeCardData.UpgradeType.CurseFrenzy: return Loc.Pick("Lanetli: ateş hızı artar, ama iyileşme yarıya iner.", "Cursed: faster fire rate, but healing is halved.");
             case UpgradeCardData.UpgradeType.CurseGreed: return Loc.Pick("Lanetli: daha çok altın ve tecrübe, ama daha çok hasar alırsın.", "Cursed: more gold and XP, but you take more damage.");
+            case UpgradeCardData.UpgradeType.CurseGambler: return Loc.Pick("Lanetli: kritik vuruşlar çok güçlenir, ama kritik olmayan mermiler zayıflar.", "Cursed: critical hits get much stronger, but normal bullets get weaker.");
+            case UpgradeCardData.UpgradeType.CurseHorde: return Loc.Pick("Lanetli: daha çok tecrübe ve altın, ama düşmanlar daha sık gelir.", "Cursed: more XP and gold, but enemies come more often.");
+            case UpgradeCardData.UpgradeType.CurseBloodPact: return Loc.Pick("Lanetli: hasar ve ateş hızı artar, ama canın yavaşça erir.", "Cursed: more damage and fire rate, but your health slowly drains.");
         }
 
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);

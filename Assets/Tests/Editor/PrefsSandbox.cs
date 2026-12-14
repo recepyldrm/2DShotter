@@ -73,6 +73,11 @@ public class PrefsSandbox
         List<string> keys = new List<string>
         {
             GameKeys.TotalGold,
+            GameKeys.HighScore,
+            GameKeys.SaveSignature,
+            GameKeys.SaveTampered,
+            GameKeys.SupporterPack,
+            GameKeys.SupporterGoldGiven,
             GameKeys.ProgressModifiedAt,
             GameKeys.OwnedWeapons,
             GameKeys.SelectedWeapon,

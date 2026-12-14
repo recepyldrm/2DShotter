@@ -109,6 +109,27 @@ public class EnemySpawner : MonoBehaviour
     // Test menüsü için de kullanılır. forcedAffixes >= 0 ise ek sayısı seviyeden bağımsız.
     public void SpawnElite() => SpawnElite(-1);
 
+    // ALTIN KAÇAĞI olayı: bombacı olmayan rastgele bir düşman türünden
+    public GoldRunner SpawnGoldRunner()
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            EnemySpawnData candidate = GetRandomEnemyData();
+
+            if (candidate == null || candidate.prefab == null)
+                continue;
+
+            EnemyType type = candidate.prefab.GetComponent<EnemyType>();
+
+            if (type != null && type.IsBomber())
+                continue;
+
+            return GoldRunner.Spawn(candidate.prefab, transform.position);
+        }
+
+        return null;
+    }
+
     public void SpawnElite(int forcedAffixes)
     {
         EnemySpawnData data = null;
@@ -277,6 +298,10 @@ public class EnemySpawner : MonoBehaviour
 
         // Zorluk kademesi 8: daha sık düşman
         finalInterval /= AscensionLevels.SpawnRateMultiplier;
+
+        // KALABALIK ÇAĞRISI laneti: daha sık düşman
+        if (PlayerStats.Instance != null)
+            finalInterval /= PlayerStats.Instance.curseSpawnRateMultiplier;
 
         // Boss sahadayken normal düşmanlar daha seyrek gelir.
         if (BossWaveManager.IsBossActive)

@@ -49,6 +49,7 @@ public class SkinShopUI : MonoBehaviour
 
     private readonly List<SkinRow> skinRows = new List<SkinRow>();
     private readonly List<GoldPackRow> goldPackRows = new List<GoldPackRow>();
+    private ActionButton supporterAction;
 
     private UITheme theme;
     private CompanionSkinDatabase database;
@@ -302,6 +303,14 @@ public class SkinShopUI : MonoBehaviour
 
         bool storeReady = IAPManager.Instance != null && IAPManager.Instance.IsReady;
 
+        if (supporterAction != null)
+        {
+            if (SupporterPack.Owned)
+                SetAction(supporterAction, Loc.Pick("ALINDI", "OWNED"), ButtonStyle.Selected);
+            else
+                SetAction(supporterAction, GetPriceLabel(SupporterPack.ProductId, storeReady), storeReady ? ButtonStyle.Buy : ButtonStyle.Locked);
+        }
+
         foreach (GoldPackRow row in goldPackRows)
         {
             SetAction(
@@ -540,6 +549,10 @@ public class SkinShopUI : MonoBehaviour
         // Kaydırılabilir liste
         RectTransform content = CreateScrollList(window);
 
+        // Destekçi paketi (tek seferlik)
+        CreateSectionHeader(content, SupporterPack.Title);
+        CreateSupporterRow(content);
+
         // Gold paketleri
         if (StoreCatalog.GoldPacks.Length > 0)
         {
@@ -638,6 +651,26 @@ public class SkinShopUI : MonoBehaviour
         theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
         rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
         return rowRect;
+    }
+
+    void CreateSupporterRow(RectTransform content)
+    {
+        RectTransform rowRect = CreateRowBackground(content, "Pack_" + SupporterPack.ProductId, 130f);
+
+        TextMeshProUGUI text = CreateText("Description", rowRect, SupporterPack.Description, 36f, TextAlignmentOptions.MidlineLeft, theme.mainWhite);
+        Stretch(text.rectTransform);
+        text.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
+        text.rectTransform.offsetMax = new Vector2(-RowTextRight, -UITheme.NoticeInsetTop);
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 24f;
+        text.fontSizeMax = 36f;
+
+        supporterAction = CreateRowButton(rowRect);
+        supporterAction.button.onClick.AddListener(() =>
+        {
+            PlayClick();
+            PurchaseWithRealMoney(SupporterPack.ProductId);
+        });
     }
 
     void CreateGoldPackRow(RectTransform content, StoreCatalog.GoldPack pack)

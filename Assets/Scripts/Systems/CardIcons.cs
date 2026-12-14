@@ -25,12 +25,19 @@ public static class CardIcons
         WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
         if (painter == null && evolution != null)
         {
-            Painter basePainter = PainterFor(evolution.primary);
+            // Füzyonun ana "kartı" bir evrimdir: o evrimin ana kartına inilir
+            UpgradeCardData.UpgradeType baseType = evolution.primary;
+            WeaponEvolutions.Evolution inner = WeaponEvolutions.Find(baseType);
+            if (inner != null)
+                baseType = inner.primary;
+
+            Painter basePainter = PainterFor(baseType);
+            bool fusion = WeaponEvolutions.IsFusion(type);
 
             if (basePainter != null)
             {
                 painter = (x, y) =>
-                    Star(x - 0.62f, y - 0.62f, 0.42f, 5, 0.45f) ? Gold
+                    Star(x - 0.62f, y - 0.62f, 0.42f, 5, 0.45f) ? (fusion ? FusionStar : Gold)
                     : Star(x - 0.62f, y - 0.62f, 0.56f, 5, 0.45f) ? Clear
                     : basePainter(x * 1.12f + 0.1f, y * 1.12f + 0.1f);
             }
@@ -49,6 +56,7 @@ public static class CardIcons
     static readonly Color DarkRed = new Color(0.55f, 0.08f, 0.1f);
     static readonly Color Green = new Color(0.35f, 0.9f, 0.4f);
     static readonly Color Gold = new Color(1f, 0.8f, 0.2f);
+    static readonly Color FusionStar = new Color(0.35f, 0.9f, 1f);   // füzyon kartı: camgöbeği yıldız
     static readonly Color DarkGold = new Color(0.75f, 0.5f, 0.1f);
     static readonly Color Steel = new Color(0.7f, 0.75f, 0.82f);
     static readonly Color Blue = new Color(0.35f, 0.65f, 1f);
@@ -465,6 +473,33 @@ public static class CardIcons
                     : Box(x, y, -0.4f, 0.32f, 0.4f, 0.58f) && Circle(x, y, 0f, 0.45f, 0.42f) ? Purple
                     : Box(x, y, -0.65f, -0.75f, 0.65f, -0.5f) || Box(x, y, -0.5f, -0.45f, 0.5f, -0.2f) || Box(x, y, -0.35f, -0.15f, 0.35f, 0.1f)
                         ? (Box(x, y, -0.6f, -0.62f, 0.6f, -0.58f) || Box(x, y, -0.45f, -0.32f, 0.45f, -0.28f) ? DarkGold : Gold)
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.CurseGambler:
+                // Beyaz zar, mor noktalar ve mor lanet halesi
+                return (x, y) =>
+                    Circle(x, y, -0.25f, 0.25f, 0.1f) || Circle(x, y, 0f, 0f, 0.1f) || Circle(x, y, 0.25f, -0.25f, 0.1f) ? Purple
+                    : Box(x, y, -0.5f, -0.5f, 0.5f, 0.5f) ? White
+                    : Box(x, y, -0.58f, -0.58f, 0.58f, 0.58f) ? Outline
+                    : Ring(x, y, 0f, 0f, 0.8f, 0.07f) ? Purple
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.CurseHorde:
+                // Üç kırmızı göz çifti, üstte mor boynuzlu silüet
+                return (x, y) =>
+                    Circle(x, y, -0.5f, 0.35f, 0.08f) || Circle(x, y, -0.3f, 0.35f, 0.08f) ||
+                    Circle(x, y, 0.3f, 0.35f, 0.08f) || Circle(x, y, 0.5f, 0.35f, 0.08f) ||
+                    Circle(x, y, -0.1f, -0.25f, 0.08f) || Circle(x, y, 0.1f, -0.25f, 0.08f) ? Red
+                    : Circle(x, y, -0.4f, 0.3f, 0.28f) || Circle(x, y, 0.4f, 0.3f, 0.28f) || Circle(x, y, 0f, -0.3f, 0.28f) ? Outline
+                    : Ring(x, y, 0f, 0f, 0.82f, 0.07f) ? Purple
+                    : Clear;
+
+            case UpgradeCardData.UpgradeType.CurseBloodPact:
+                // Kan damlası, ortasında mor çatlak
+                return (x, y) =>
+                    Line(x, y, 0f, 0.05f, -0.12f, -0.25f, 0.05f) || Line(x, y, -0.12f, -0.25f, 0.08f, -0.5f, 0.05f) ? Purple
+                    : Circle(x, y, 0f, -0.25f, 0.42f) || Polygon(x, y, -0.36f, -0.05f, 0.36f, -0.05f, 0f, 0.75f)
+                        ? (Circle(x, y, -0.15f, -0.15f, 0.1f) ? Red : DarkRed)
                     : Clear;
 
             case UpgradeCardData.UpgradeType.Poison:

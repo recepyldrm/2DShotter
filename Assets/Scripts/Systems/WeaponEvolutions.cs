@@ -244,6 +244,55 @@ public static class WeaponEvolutions
         }
     }
 
+    // FÜZYONLAR: iki evrimi de yapmış oyuncuya çıkan, ikisini birleştiren kart.
+    // Tarifi iki evrimdir (seviye yok). Kart, ekran ve kodeks evrimlerle aynı
+    // yolu kullanır (IsEvolution füzyonlar için de true).
+    public static readonly Evolution[] Fusions =
+    {
+        new Evolution(
+            UpgradeCardData.UpgradeType.FusInferno,
+            UpgradeCardData.UpgradeType.EvoNapalm,
+            UpgradeCardData.UpgradeType.EvoMissileStorm,
+            "CEHENNEM", "INFERNO",
+            "+1 roket ve roket hasarı %30 artar; yanma hasarı %50, patlama hasarı %30 artar.",
+            "+1 rocket and rocket damage +30%; burn damage +50% and explosion damage +30%."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.FusTempest,
+            UpgradeCardData.UpgradeType.EvoStorm,
+            UpgradeCardData.UpgradeType.EvoApocalypse,
+            "SONSUZ FIRTINA", "ENDLESS TEMPEST",
+            "Yıldırım 2 düşmana daha sıçrar ve daha uzağa ulaşır; gökten yıldırım %30 sık ve %30 güçlü düşer.",
+            "Lightning jumps to 2 more enemies and reaches further; sky lightning strikes 30% more often and 30% harder."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.FusSingularity,
+            UpgradeCardData.UpgradeType.EvoRailgun,
+            UpgradeCardData.UpgradeType.EvoPiercingRain,
+            "TEKİLLİK", "SINGULARITY",
+            "Hasar %25 artar, mermiler 3 düşmanı daha deler ve kritik hasarı +0,3 kat.",
+            "Damage +25%, bullets pierce 3 more enemies and critical damage +0.3x."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.FusWarMachine,
+            UpgradeCardData.UpgradeType.EvoGatling,
+            UpgradeCardData.UpgradeType.EvoBomberFleet,
+            "SAVAŞ MAKİNESİ", "WAR MACHINE",
+            "Taret %30 hızlı ateş eder ve %30 fazla hasar verir; hava desteği 2 bomba fazla atar ve %20 sık gelir.",
+            "The turret fires 30% faster for 30% more damage; airstrikes drop 2 more bombs and come 20% more often."),
+    };
+
+    public static bool IsFusion(UpgradeCardData.UpgradeType type)
+    {
+        foreach (Evolution fusion in Fusions)
+        {
+            if (fusion.type == type)
+                return true;
+        }
+
+        return false;
+    }
+
     public static Evolution Find(UpgradeCardData.UpgradeType type)
     {
         foreach (Evolution evolution in All)
@@ -252,14 +301,27 @@ public static class WeaponEvolutions
                 return evolution;
         }
 
+        foreach (Evolution fusion in Fusions)
+        {
+            if (fusion.type == type)
+                return fusion;
+        }
+
         return null;
     }
+
+    // Kartta / ekranlarda etiket
+    public static string Label(UpgradeCardData.UpgradeType type) =>
+        IsFusion(type) ? Loc.Pick("FÜZYON", "FUSION") : Loc.Pick("EVRİM", "EVOLUTION");
 
     public static bool IsEvolution(UpgradeCardData.UpgradeType type) => Find(type) != null;
 
     // Tarif metni (Codex ve kart açıklaması için): "YAKICI MERMİ (SV.5) + PATLAYICI MERMİ (SV.3)"
     public static string Recipe(Evolution evolution, int primaryMaxLevel)
     {
+        if (IsFusion(evolution.type))
+            return CardName(evolution.primary) + " + " + CardName(evolution.secondary) + Loc.Pick(" (evrimler)", " (evolutions)");
+
         return CardName(evolution.primary) + " (" + Loc.T("SV. ") + primaryMaxLevel + ") + " +
                CardName(evolution.secondary) + " (" + Loc.T("SV. ") + SecondaryLevel + ")";
     }

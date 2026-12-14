@@ -125,8 +125,14 @@ public class GameManager : MonoBehaviour
         if (!resuming && RunBriefingUI.ShouldShow)
             RunBriefingUI.Show();
 
+        // Boss kalıntıları: yeni oyun boş başlar (devam edilirse RunSave geri yükler)
+        BossRelics.ResetRun();
+
         // Ara sıra kısa olaylar (klasik oyun)
         RunEvents.Ensure();
+
+        // Gece-gündüz ve sis (klasik oyun)
+        AmbientCycle.Ensure();
 
         // Günlük meydan okuma: günün bölümüyle başla (kalıcı bonuslar kapalı).
         if (DailyChallenge.IsActive)
@@ -215,6 +221,7 @@ public class GameManager : MonoBehaviour
             return;
 
         PlayerPrefs.SetInt(GameKeys.HighScore, highScore);
+        SaveGuard.Sign();
         PlayerPrefs.Save();
         highScoreDirty = false;
     }
@@ -448,7 +455,7 @@ public class GameManager : MonoBehaviour
     {
         // ALTIN YAĞMURU olayı
         if (amount > 0)
-            amount = Mathf.RoundToInt(amount * RunEvents.GoldMultiplier);
+            amount = Mathf.RoundToInt(amount * RunEvents.GoldMultiplier * AmbientCycle.GoldMultiplier);
 
         gold += amount;
 
@@ -766,6 +773,8 @@ public class GameManager : MonoBehaviour
 
         if (PlayerStats.Instance != null)
             data.shopBoosts = PlayerStats.Instance.shopBoosts;
+
+        data.relics = BossRelics.Capture();
 
         RunSave.Save(data);
     }

@@ -206,12 +206,11 @@ public class PlayerStats : MonoBehaviour
         criticalDamageMultiplier += PermanentUpgrades.BonusCritDamage;
         bossDamageMultiplier += PermanentUpgrades.BonusBossDamage;
 
-        // Seçili pilot
-        Pilots.Pilot pilot = Pilots.Selected;
-        damageMultiplier = Mathf.Max(0.1f, damageMultiplier + pilot.bonusDamage + Pilots.ActiveMasteryDamageBonus);
-        fireRateMultiplier = Mathf.Max(0.1f, fireRateMultiplier + pilot.bonusFireRate);
-        criticalChance = Mathf.Clamp01(criticalChance + pilot.bonusCritChance);
-        criticalDamageMultiplier += pilot.bonusCritDamage;
+        // Seçili pilot ve uzmanlığı
+        damageMultiplier = Mathf.Max(0.1f, damageMultiplier + Pilots.ActiveBonusDamage + Pilots.ActiveMasteryDamageBonus);
+        fireRateMultiplier = Mathf.Max(0.1f, fireRateMultiplier + Pilots.ActiveBonusFireRate);
+        criticalChance = Mathf.Clamp01(criticalChance + Pilots.ActiveBonusCritChance);
+        criticalDamageMultiplier += Pilots.ActiveBonusCritDamage;
     }
 
     // ==================================
@@ -491,13 +490,24 @@ public class PlayerStats : MonoBehaviour
     public const int GlassCannonHealthLoss = 50;
     public const float FrenzyHealing = 0.5f;
     public const float GreedDamageTaken = 1.25f;
+    public const float GamblerNormalHitDamage = 0.7f;   // KUMARBAZ: kritik olmayan mermi hasarı
+    public const float HordeSpawnRate = 1.3f;           // KALABALIK ÇAĞRISI: düşman sıklığı
+    public const float BloodPactInterval = 3f;          // KAN PAKTI: kaç saniyede bir can erir
+    public const float BloodPactDrain = 0.02f;          // her seferinde maksimum canın bu kadarı
+    public const float BloodPactFloor = 0.25f;          // can bu oranın altına erimez
     // Elindeki lanetli kart sayısı ve açılmış sinerji sayısı (başarımlar için)
-    public int CurseCount => (curseGlassCannon ? 1 : 0) + (curseFrenzy ? 1 : 0) + (curseGreed ? 1 : 0);
+    public int CurseCount =>
+        (curseGlassCannon ? 1 : 0) + (curseFrenzy ? 1 : 0) + (curseGreed ? 1 : 0) +
+        (curseGambler ? 1 : 0) + (curseHorde ? 1 : 0) + (curseBloodPact ? 1 : 0);
     public int SynergyCount => appliedSynergies.Count;
 
     public bool curseGlassCannon = false;
     public bool curseFrenzy = false;
     public bool curseGreed = false;
+    public bool curseGambler = false;
+    public bool curseHorde = false;
+    public bool curseBloodPact = false;
+    public float curseSpawnRateMultiplier = 1f;  // KALABALIK ÇAĞRISI
     public float healingMultiplier = 1f;        // alınan iyileşme
     public float incomingDamageMultiplier = 1f; // zırhtan ayrı, alınan hasar
     public float greedXpBonus = 0f;
@@ -792,6 +802,40 @@ public class PlayerStats : MonoBehaviour
         runGoldMultiplier += 0.6f * rarity;
         greedXpBonus += 0.3f * rarity;
         incomingDamageMultiplier *= GreedDamageTaken;
+    }
+
+    // KUMARBAZ: kritik vuruşlar çok güçlenir, kritik olmayan mermiler zayıflar
+    public void UpgradeGambler(float rarity)
+    {
+        if (curseGambler)
+            return;
+
+        curseGambler = true;
+        criticalChance = Mathf.Clamp01(criticalChance + 0.15f * rarity);
+        criticalDamageMultiplier += 0.8f * rarity;
+    }
+
+    // KALABALIK ÇAĞRISI: daha çok tecrübe ve altın, ama düşmanlar daha sık gelir
+    public void UpgradeHorde(float rarity)
+    {
+        if (curseHorde)
+            return;
+
+        curseHorde = true;
+        greedXpBonus += 0.4f * rarity;
+        runGoldMultiplier += 0.25f * rarity;
+        curseSpawnRateMultiplier *= HordeSpawnRate;
+    }
+
+    // KAN PAKTI: hasar ve ateş hızı artar, ama can yavaşça erir (PlayerHealth)
+    public void UpgradeBloodPact(float rarity)
+    {
+        if (curseBloodPact)
+            return;
+
+        curseBloodPact = true;
+        damageMultiplier += 0.3f * rarity;
+        fireRateMultiplier += 0.15f * rarity;
     }
 
     // Oyuncu hasar aldı: ADRENALİN dolar, ODAK sıfırlanır
@@ -1739,6 +1783,30 @@ public class PlayerStats : MonoBehaviour
                 flameDamage = Mathf.RoundToInt(flameDamage * 1.2f);
                 break;
 
+            // Füzyonlar (iki evrimin üstüne)
+            case UpgradeCardData.UpgradeType.FusInferno:
+                rocketCount += 1;
+                rocketDamage = Mathf.RoundToInt(rocketDamage * 1.3f);
+                burnDamage = Mathf.RoundToInt(burnDamage * 1.5f);
+                explosionDamageMultiplier += 0.3f;
+                break;
+            case UpgradeCardData.UpgradeType.FusTempest:
+                chainCount += 2;
+                chainRange += 1f;
+                thunderInterval = Mathf.Max(1.5f, thunderInterval * 0.7f);
+                thunderDamage = Mathf.RoundToInt(thunderDamage * 1.3f);
+                break;
+            case UpgradeCardData.UpgradeType.FusSingularity:
+                damageMultiplier *= 1.25f;
+                piercing += 3;
+                criticalDamageMultiplier += 0.3f;
+                break;
+            case UpgradeCardData.UpgradeType.FusWarMachine:
+                turretInterval *= 0.7f;
+                turretDamage = Mathf.RoundToInt(turretDamage * 1.3f);
+                airstrikeBombs += 2;
+                airstrikeInterval *= 0.8f;
+                break;
             case UpgradeCardData.UpgradeType.EvoBulletFeast:
                 doubleTapChance = Mathf.Min(0.65f, doubleTapChance + 0.25f);
                 bloodlustMaxStacks = 25;
@@ -2223,6 +2291,15 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.CurseGreed:
                 return curseGreed ? 1 : 0;
 
+            case UpgradeCardData.UpgradeType.CurseGambler:
+                return curseGambler ? 1 : 0;
+
+            case UpgradeCardData.UpgradeType.CurseHorde:
+                return curseHorde ? 1 : 0;
+
+            case UpgradeCardData.UpgradeType.CurseBloodPact:
+                return curseBloodPact ? 1 : 0;
+
             case UpgradeCardData.UpgradeType.LongShot:
                 return longShotLevel;
 
@@ -2275,6 +2352,9 @@ public class PlayerStats : MonoBehaviour
 
         // Hâlâ geçerli sinerjiler yeniden (sessizce) uygulanır
         ApplyNewSynergies();
+
+        // Boss kalıntıları kartlara bağlı değil: statları geri gelir
+        BossRelics.ReapplyStats(this);
 
         // Anlık durumlar korunur (kalkan yeniden dolmasın)
         barrierReady = barrierLevel > 0 && wasBarrierReady;

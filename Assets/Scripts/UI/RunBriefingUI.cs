@@ -99,6 +99,7 @@ public class RunBriefingUI : MonoBehaviour
             cards = new[]
             {
                 UpgradeCardData.UpgradeType.CurseGlassCannon, UpgradeCardData.UpgradeType.CurseFrenzy, UpgradeCardData.UpgradeType.CurseGreed,
+                UpgradeCardData.UpgradeType.CurseGambler, UpgradeCardData.UpgradeType.CurseHorde, UpgradeCardData.UpgradeType.CurseBloodPact,
             }
         },
     };

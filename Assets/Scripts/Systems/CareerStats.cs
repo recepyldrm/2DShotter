@@ -21,6 +21,8 @@ public static class CareerStats
     public const string RepulseUses = "repulse_uses";
     public const string RepulseBestPush = "repulse_best_push";   // tek dalgada itilen en çok düşman
     public const string StageBossKills = "stage_boss_kills";
+    public const string GoldRunnerKills = "gold_runner_kills";
+    public const string RelicsTaken = "relics_taken";
 
     // Kart sistemleri (tek oyundaki en iyi değerler)
     public const string BestRunSynergies = "best_run_synergies";

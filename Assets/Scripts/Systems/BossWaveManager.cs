@@ -1941,7 +1941,8 @@ public class BossWaveManager : MonoBehaviour
             QueueBoss();
         }
 
-        // Klasik oyun: boss sonrası dükkan
+        // Klasik oyun: boss sonrası önce kalıntı seçimi, sonra dükkan
+        BossRelics.OfferAfterBoss();
         RunShopUI.OfferAfterBoss();
     }
 

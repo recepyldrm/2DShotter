@@ -106,8 +106,11 @@ aşağıdaki kimliklerle ürün oluştur (kimlikler birebir aynı olmalı):
 | `gold_500`, `gold_1500`, `gold_5000` | Tüketilebilir | Altın paketleri |
 | `skin_chopper`, `skin_jet` | Tüketilemez | Premium drone görünümleri |
 | `season_pass` | Tüketilebilir | O sezonun (30 gün) premium sezon bileti ödülleri |
+| `supporter_pack` | Tüketilemez | Destekçi paketi: +3000 altın (yalnız ilk satın almada) ve ödüllü reklam tekliflerinde reklam izlemeden ödül |
 
 > Sezon bileti her sezon yeniden satın alınabilir; bu yüzden tüketilebilir ürün olmalı.
+> Destekçi paketi önerilen fiyat: altın paketlerinin en büyüğüyle aynı ya da biraz üstü.
+> Ürün Play Console'da yokken dükkanda düğmesi "..." olarak bekler, oyun bozulmaz.
 
 ---
 
@@ -169,3 +172,15 @@ Play Store'a APK değil **AAB** yüklenir ve imzalı olmalıdır.
    derleme aracıyla kendiliğinden artar.
 
 Not: derleme yalnızca ARM64 içindir (Play'in istediği). Çok eski 32 bit telefonlar oyunu göremez.
+
+---
+
+## 10. Mağaza tanıtım videosu (10 dk)
+
+`StoreListing/Video/tanitim.mp4` oyundan otomatik kaydedilmiş, öne çıkan anlardan
+(boss girişi ve ölümü, evrim, itme dalgası) kurgulanmış 30 saniyelik yatay videodur.
+
+1. Videoyu YouTube'a yükle (görünürlük **Liste dışı** olabilir; reklamlar kapalı olmalı).
+2. Play Console > **Mağaza varlığı > Ana mağaza girişi > Video** alanına YouTube bağlantısını yapıştır.
+
+> Google Play videoyu yalnızca YouTube bağlantısı olarak kabul eder; dosya yüklenmez.

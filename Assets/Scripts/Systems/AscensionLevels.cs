@@ -29,6 +29,7 @@ public static class AscensionLevels
         set
         {
             PlayerPrefs.SetInt(GameKeys.AscensionUnlocked, Mathf.Clamp(value, 0, Max));
+            SaveGuard.Sign();
             PlayerPrefs.Save();
         }
     }
@@ -67,7 +68,7 @@ public static class AscensionLevels
 
     public static float EnemyHealthMultiplier => Combat(1, EnemyHealthBonus);
     public static float EnemyDamageMultiplier => Combat(2, EnemyDamageBonus) * EarlyDamageEase;
-    public static int ExtraEliteAffixes => Has(3) ? 1 : 0;
+    public static int ExtraEliteAffixes => ExtraEliteAffixesFor(Current, CurrentBossKills);
     public static float ShopPriceMultiplier => Has(4) ? 1f + ShopPriceBonus : 1f;
     public static float EnemySpeedMultiplier => Combat(5, EnemySpeedBonus);
     public static float BossHealthMultiplier => Combat(6, BossHealthBonus);
@@ -91,7 +92,8 @@ public static class AscensionLevels
     // Ekran sınırını düşürmek yetmedi: kademe 6-8'de oyunların çoğu yine
     // seviye 10-14'te, 18-28 düşmanla bitiyordu. Bu kademelerde düşman hasarı
     // erken oyunda azalır, ilk RampBosses boss boyunca normale döner.
-    public const float EarlyDamageScale = 0.8f;
+    // 0.8 ile kademe 6-7'de oyunların yarısı yine ilk 1-1,5 dakikada bitiyordu.
+    public const float EarlyDamageScale = 0.7f;
 
     public static float EarlyDamageEaseFor(int ascension, int bossKills) =>
         ascension < EarlyCapLevel
@@ -99,6 +101,12 @@ public static class AscensionLevels
             : Mathf.Lerp(EarlyDamageScale, 1f, Mathf.Clamp01((float)bossKills / RampBosses));
 
     static float EarlyDamageEase => EarlyDamageEaseFor(Current, CurrentBossKills);
+
+    // Kademe 3'ün ek elit özelliği ilk boss yenilince başlar: kademe 6-7'de
+    // ilk dakikadaki 3 özellikli elitler (kalkanlı + hızlı + ...) tek başına
+    // 15 saniyede 300 temas hasarı verip oyunu bitiriyordu.
+    public static int ExtraEliteAffixesFor(int ascension, int bossKills) =>
+        ascension >= 3 && bossKills >= 1 ? 1 : 0;
 
     static int CurrentBossKills => GameManager.Instance != null ? GameManager.Instance.BossKillsThisRun : RampBosses;
 

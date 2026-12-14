@@ -52,7 +52,7 @@ public class PlayerHealth : MonoBehaviour
         maxHealth += PermanentUpgrades.BonusMaxHealth;
 
         // Seçili pilot (Demir Yumruk +, Tüccar -)
-        maxHealth = Mathf.Max(1, maxHealth + Pilots.Selected.bonusMaxHealth);
+        maxHealth = Mathf.Max(1, maxHealth + Pilots.ActiveBonusMaxHealth);
 
         // Günlük meydan okuma "Cam Top" kuralı: yarım can
         maxHealth = Mathf.Max(1, Mathf.RoundToInt(maxHealth * DailyChallenge.PlayerHealthMultiplier));
@@ -61,6 +61,7 @@ public class PlayerHealth : MonoBehaviour
     // Kalıcı geliştirmeler: yenilenme ve ikinci şans
     private float regenTimer;
     private int secondChancesLeft;
+    private float bloodPactTimer;
 
     void Start()
     {
@@ -74,6 +75,8 @@ public class PlayerHealth : MonoBehaviour
     // YENİLENME: belirli aralıklarla biraz can (kalıcı geliştirme + oyun içi kart)
     void Update()
     {
+        TickBloodPact();
+
         int regen = PermanentUpgrades.RegenPerTick +
                     (PlayerStats.Instance != null ? PlayerStats.Instance.regenPerTick : 0);
 
@@ -87,6 +90,29 @@ public class PlayerHealth : MonoBehaviour
 
         regenTimer = PermanentUpgrades.RegenInterval;
         Heal(regen);
+    }
+
+    // KAN PAKTI laneti: can yavaşça erir ama belli bir oranın altına inmez (öldürmez)
+    void TickBloodPact()
+    {
+        if (isDead || PlayerStats.Instance == null || !PlayerStats.Instance.curseBloodPact)
+            return;
+
+        bloodPactTimer += Time.deltaTime;
+
+        if (bloodPactTimer < PlayerStats.BloodPactInterval)
+            return;
+
+        bloodPactTimer = 0f;
+
+        int floor = Mathf.CeilToInt(maxHealth * PlayerStats.BloodPactFloor);
+
+        if (currentHealth <= floor)
+            return;
+
+        int loss = Mathf.Max(1, Mathf.RoundToInt(maxHealth * PlayerStats.BloodPactDrain));
+        currentHealth = Mathf.Max(floor, currentHealth - loss);
+        UpdateUI();
     }
 
     // İKİNCİ ŞANS: ölümcül vuruşta bir kez canın bir kısmıyla geri dön

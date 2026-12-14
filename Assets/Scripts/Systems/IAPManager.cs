@@ -107,6 +107,9 @@ public class IAPManager : MonoBehaviour
             definitions.Add(new ProductDefinition(pack.productId, ProductType.Consumable));
         }
 
+        // Destekçi paketi: tek seferlik
+        definitions.Add(new ProductDefinition(SupporterPack.ProductId, ProductType.NonConsumable));
+
         // Sezon bileti: her sezon yeniden alınabilir
         definitions.Add(new ProductDefinition(SeasonPass.ProductId, ProductType.Consumable));
 
@@ -184,7 +187,7 @@ public class IAPManager : MonoBehaviour
                 if (product != null &&
                     product.definition.type == ProductType.NonConsumable)
                 {
-                    GrantProduct(product.definition.id);
+                    GrantProduct(product.definition.id, false);
                 }
             }
         }
@@ -224,7 +227,7 @@ public class IAPManager : MonoBehaviour
             // Onay yarıda kalıp aynı satın alma tekrar gelirse gold iki kez verilmez.
             if (firstTime || product.definition.type == ProductType.NonConsumable)
             {
-                GrantProduct(productId);
+                GrantProduct(productId, firstTime);
             }
 
             OnPurchaseSucceeded?.Invoke(productId);
@@ -265,8 +268,16 @@ public class IAPManager : MonoBehaviour
     // ÖDÜL
     // ==================================
 
-    void GrantProduct(string productId)
+    // purchasedNow: yeni ödeme (false = önceki satın almanın geri yüklenmesi)
+    void GrantProduct(string productId, bool purchasedNow)
     {
+        if (productId == SupporterPack.ProductId)
+        {
+            SupporterPack.Grant(purchasedNow);
+            GameLog.Log("IAP: Destekçi paketi açıldı.");
+            return;
+        }
+
         if (productId == SeasonPass.ProductId)
         {
             SeasonPass.UnlockPremium();

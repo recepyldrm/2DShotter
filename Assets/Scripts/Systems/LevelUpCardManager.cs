@@ -719,11 +719,20 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGlassCannon, "CAM TOP", UpgradeCardData.UpgradeType.Damage, 1);
         AddRuntimeCard(UpgradeCardData.UpgradeType.CurseFrenzy, "ÇILGIN TETİK", UpgradeCardData.UpgradeType.FireRate, 1);
         AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGreed, "AÇGÖZLÜLÜK", UpgradeCardData.UpgradeType.GoldRush, 1);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseGambler, "KUMARBAZ", UpgradeCardData.UpgradeType.Damage, 1);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseHorde, "KALABALIK ÇAĞRISI", UpgradeCardData.UpgradeType.GoldRush, 1);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.CurseBloodPact, "KAN PAKTI", UpgradeCardData.UpgradeType.Damage, 1);
 
         // Silah evrimleri: simgesini ana karttan alır, tek seviyelidir.
         foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
         {
             AddRuntimeCard(evolution.type, evolution.Title, evolution.primary, 1);
+        }
+
+        // Füzyonlar: simgesini ilk evriminden alır
+        foreach (WeaponEvolutions.Evolution fusion in WeaponEvolutions.Fusions)
+        {
+            AddRuntimeCard(fusion.type, fusion.Title, fusion.primary, 1);
         }
     }
 
@@ -751,6 +760,10 @@ public class LevelUpCardManager : MonoBehaviour
 
         if (evolution == null || stats == null || stats.HasEvolution(type))
             return false;
+
+        // Füzyon: iki evrim de yapılmış olmalı
+        if (WeaponEvolutions.IsFusion(type))
+            return stats.HasEvolution(evolution.primary) && stats.HasEvolution(evolution.secondary);
 
         return stats.GetUpgradeLevel(evolution.primary) >= MaxLevelOf(evolution.primary) &&
                stats.GetUpgradeLevel(evolution.secondary) >= WeaponEvolutions.SecondaryLevel;
@@ -794,6 +807,38 @@ public class LevelUpCardManager : MonoBehaviour
         }
     }
 
+    // Evrim yapılınca: bu evrimi kullanan bir füzyon varsa bir kerelik ipucu
+    void HintFusionProgress(UpgradeCardData.UpgradeType made)
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null || WeaponEvolutions.IsFusion(made))
+            return;
+
+        foreach (WeaponEvolutions.Evolution fusion in WeaponEvolutions.Fusions)
+        {
+            if (fusion.primary != made && fusion.secondary != made)
+                continue;
+
+            UpgradeCardData.UpgradeType other = fusion.primary == made ? fusion.secondary : fusion.primary;
+
+            if (stats.HasEvolution(other))
+            {
+                GameHints.ShowOnce("fusion_ready_" + fusion.type,
+                    Loc.Pick("FÜZYON HAZIR", "FUSION READY"),
+                    Loc.Pick(fusion.Title + " füzyonu bir sonraki kart ekranında çıkacak!",
+                             fusion.Title + " will appear on the next card screen!"));
+            }
+            else
+            {
+                GameHints.ShowOnce("fusion_near_" + fusion.type,
+                    Loc.Pick("FÜZYONA YAKIN", "FUSION CLOSE"),
+                    Loc.Pick(WeaponEvolutions.CardName(other) + " evrimini de yaparsan iki evrim " + fusion.Title + " füzyonunda birleşir.",
+                             "Also make " + WeaponEvolutions.CardName(other) + " and the two evolutions fuse into " + fusion.Title + "."));
+            }
+        }
+    }
+
     // Hazır evrim kartları listenin başına alınır: kart ekranında mutlaka görünür.
     void MoveEvolutionsToFront(List<UpgradeCardData> cardsList)
     {
@@ -819,6 +864,7 @@ public class LevelUpCardManager : MonoBehaviour
             return;
 
         Codex.Discover(evolution.CodexId);
+        HintFusionProgress(type);
         CareerStats.Add(CareerStats.EvolutionsMade, 1);
         QuestBoard.Increment(QuestBoard.QuestType.Evolutions, 1);
         RunStats.EvolutionMade(type);
@@ -942,6 +988,9 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.CurseGlassCannon: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.CurseFrenzy: return playerLevel >= 4;
             case UpgradeCardData.UpgradeType.CurseGreed: return playerLevel >= 5;
+            case UpgradeCardData.UpgradeType.CurseGambler: return playerLevel >= 5;
+            case UpgradeCardData.UpgradeType.CurseHorde: return playerLevel >= 6;
+            case UpgradeCardData.UpgradeType.CurseBloodPact: return playerLevel >= 6;
             default: return true;
         }
     }
@@ -996,14 +1045,17 @@ public class LevelUpCardManager : MonoBehaviour
     // LANETLİ KARTLAR
     // ==================================
 
-    public const float CurseOfferChance = 0.3f;
+    public const float CurseOfferChance = 0.2f;
     private static readonly Color CurseColor = new Color(0.8f, 0.45f, 1f);
     private static readonly Color CurseDownsideColor = new Color(1f, 0.4f, 0.4f);
 
     public static bool IsCurse(UpgradeCardData.UpgradeType type) =>
         type == UpgradeCardData.UpgradeType.CurseGlassCannon ||
         type == UpgradeCardData.UpgradeType.CurseFrenzy ||
-        type == UpgradeCardData.UpgradeType.CurseGreed;
+        type == UpgradeCardData.UpgradeType.CurseGreed ||
+        type == UpgradeCardData.UpgradeType.CurseGambler ||
+        type == UpgradeCardData.UpgradeType.CurseHorde ||
+        type == UpgradeCardData.UpgradeType.CurseBloodPact;
 
     static string Downside(string tr, string en) => UIBuilder.ColorTag(CurseDownsideColor, L(tr, en));
 
@@ -1388,7 +1440,7 @@ public class LevelUpCardManager : MonoBehaviour
                 );
 
             cardUI.levelText.text = WeaponEvolutions.IsEvolution(data.upgradeType)
-                ? Loc.Pick("EVRİM", "EVOLUTION")
+                ? WeaponEvolutions.Label(data.upgradeType)
                 : choice.swap
                     ? UIBuilder.ColorTag(SwapColor, Loc.Pick("TAKAS · ", "SWAP · ") + SwapCost + Loc.Pick(" ALTIN", " GOLD"))
                     : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
@@ -1408,7 +1460,7 @@ public class LevelUpCardManager : MonoBehaviour
         if (cardUI.rarityText != null)
         {
             cardUI.rarityText.text = WeaponEvolutions.IsEvolution(data.upgradeType)
-                ? Loc.Pick("EVRİM", "EVOLUTION")
+                ? WeaponEvolutions.Label(data.upgradeType)
                 : GetRarityName(choice.rarity);
 
             // Panel renkli olduğu için yazı beyaz.
@@ -1837,6 +1889,24 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.CurseGreed:
                 return L("Altın " + Percent(0.6f * rarity) + ", tecrübe " + Percent(0.3f * rarity) + " artar.\n", "Gold +" + Percent(0.6f * rarity) + ", XP +" + Percent(0.3f * rarity) + ".\n") +
                        Downside("Aldığın hasar " + Percent(PlayerStats.GreedDamageTaken - 1f) + " artar.", "Damage taken +" + Percent(PlayerStats.GreedDamageTaken - 1f) + ".");
+
+            case UpgradeCardData.UpgradeType.CurseGambler:
+                return L("Kritik şansı " + Percent(0.15f * rarity) + ", kritik hasar +" + Number(0.8f * rarity) + " kat artar.\n",
+                         "Crit chance +" + Percent(0.15f * rarity) + ", crit damage +" + Number(0.8f * rarity) + "x.\n") +
+                       Downside("Kritik olmayan mermiler " + Percent(1f - PlayerStats.GamblerNormalHitDamage) + " az vurur.",
+                                "Non-critical bullets deal " + Percent(1f - PlayerStats.GamblerNormalHitDamage) + " less damage.");
+
+            case UpgradeCardData.UpgradeType.CurseHorde:
+                return L("Tecrübe " + Percent(0.4f * rarity) + ", altın " + Percent(0.25f * rarity) + " artar.\n",
+                         "XP +" + Percent(0.4f * rarity) + ", gold +" + Percent(0.25f * rarity) + ".\n") +
+                       Downside("Düşmanlar " + Percent(PlayerStats.HordeSpawnRate - 1f) + " daha sık gelir.",
+                                "Enemies spawn " + Percent(PlayerStats.HordeSpawnRate - 1f) + " more often.");
+
+            case UpgradeCardData.UpgradeType.CurseBloodPact:
+                return L("Hasar " + Percent(0.3f * rarity) + ", ateş hızı " + Percent(0.15f * rarity) + " artar.\n",
+                         "Damage +" + Percent(0.3f * rarity) + ", fire rate +" + Percent(0.15f * rarity) + ".\n") +
+                       Downside("Her " + Number(PlayerStats.BloodPactInterval) + " saniyede canın " + Percent(PlayerStats.BloodPactDrain) + " erir (en fazla " + Percent(PlayerStats.BloodPactFloor) + "'e kadar).",
+                                "Lose " + Percent(PlayerStats.BloodPactDrain) + " max health every " + Number(PlayerStats.BloodPactInterval) + " seconds (down to " + Percent(PlayerStats.BloodPactFloor) + ").");
 
             case UpgradeCardData.UpgradeType.RepulseCooldown:
             {
@@ -2271,6 +2341,18 @@ public class LevelUpCardManager : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.CurseGreed:
                 stats.UpgradeGreed(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseGambler:
+                stats.UpgradeGambler(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseHorde:
+                stats.UpgradeHorde(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.CurseBloodPact:
+                stats.UpgradeBloodPact(rarityMultiplier);
                 break;
 
             case UpgradeCardData.UpgradeType.LongShot:

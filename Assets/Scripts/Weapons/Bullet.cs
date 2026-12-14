@@ -284,10 +284,18 @@ public class Bullet : MonoBehaviour
             frozenCrit = frozenCheck != null && frozenCheck.IsFrozen();
         }
 
-        if (frozenCrit || Random.value < critChance)
+        // KADER ZARI kalıntısı: her N. isabet kesin kritik
+        bool fatedCrit = BossRelics.ConsumeFatedHit();
+
+        if (frozenCrit || fatedCrit || Random.value < critChance)
         {
             isCritical = true;
             finalDamage = Mathf.RoundToInt(finalDamage * critMultiplier);
+        }
+        else if (PlayerStats.Instance != null && PlayerStats.Instance.curseGambler)
+        {
+            // KUMARBAZ laneti: kritik olmayan mermi zayıf
+            finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * PlayerStats.GamblerNormalHitDamage));
         }
 
         // ==================================

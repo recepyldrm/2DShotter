@@ -6,10 +6,13 @@ using UnityEngine.UI;
 //   ALTIN YAĞMURU: 20 sn boyunca kazanılan altın 2 katı.
 //   ELİT AKINI:    birkaç saniye arayla 3 elit düşman (her biri ödül sandığı bırakır).
 //   KARANLIK:      20 sn görüş oyuncunun çevresine daralır; tecrübe %50 fazla.
+//   ALTIN KAÇAĞI:  altın yüklü dayanıklı bir düşman gelir; kaçmadan vurulursa büyük altın.
 // Boss sahadayken ve ilk seviyelerde olay çıkmaz. Üstte süre çubuklu bir şerit gösterilir.
 public class RunEvents : MonoBehaviour
 {
-    public enum Kind { None, GoldRain, EliteRush, Darkness }
+    public enum Kind { None, GoldRain, EliteRush, Darkness, GoldRunner }
+
+    public const int KindCount = 4;   // None hariç
 
     public const int UnlockLevel = 4;
     public const float FirstDelay = 100f;
@@ -35,6 +38,7 @@ public class RunEvents : MonoBehaviour
     private float untilNext = FirstDelay;
     private int elitesLeft;
     private float eliteTimer;
+    private GoldRunner runner;
 
     private SpriteRenderer darkness;
     private CanvasGroup bannerGroup;
@@ -56,6 +60,7 @@ public class RunEvents : MonoBehaviour
             case Kind.GoldRain: return Loc.Pick("ALTIN YAĞMURU", "GOLD RAIN");
             case Kind.EliteRush: return Loc.Pick("ELİT AKINI", "ELITE RUSH");
             case Kind.Darkness: return Loc.Pick("KARANLIK", "DARKNESS");
+            case Kind.GoldRunner: return Loc.Pick("ALTIN KAÇAĞI", "GOLD RUNNER");
             default: return string.Empty;
         }
     }
@@ -67,6 +72,7 @@ public class RunEvents : MonoBehaviour
             case Kind.GoldRain: return Loc.Pick("Kazandığın altın 2 katı!", "Gold earned is doubled!");
             case Kind.EliteRush: return Loc.Pick("3 elit düşman geliyor: her biri ödül sandığı bırakır.", "3 elites incoming: each drops a reward chest.");
             case Kind.Darkness: return Loc.Pick("Görüşün daraldı ama tecrübe %50 fazla.", "Your vision shrinks, but XP is +50%.");
+            case Kind.GoldRunner: return Loc.Pick("Altın yüklü bir kaçak geldi: kaçmadan vur, büyük altın kazan!", "A gold-laden runner appeared: take it down before it escapes!");
             default: return string.Empty;
         }
     }
@@ -130,7 +136,7 @@ public class RunEvents : MonoBehaviour
 
         do
         {
-            kind = (Kind)Random.Range(1, 4);
+            kind = (Kind)Random.Range(1, KindCount + 1);
         }
         while (kind == last);
 
@@ -151,6 +157,20 @@ public class RunEvents : MonoBehaviour
             elitesLeft = EliteRushCount;
             eliteTimer = 0f;
             timeLeft = EliteRushCount * EliteRushGap;
+        }
+
+        if (kind == Kind.GoldRunner)
+        {
+            EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
+            runner = spawner != null ? spawner.SpawnGoldRunner() : null;
+
+            if (runner == null)
+            {
+                End();
+                return;
+            }
+
+            timeLeft = GoldRunner.WindowSeconds;
         }
 
         bannerTitle.text = Title(kind);
@@ -198,7 +218,14 @@ public class RunEvents : MonoBehaviour
             darkness.enabled = true;
         }
 
-        float total = current == Kind.EliteRush ? EliteRushCount * EliteRushGap : Duration;
+        // Kaçak öldü ya da kaçtı: olay biter
+        if (current == Kind.GoldRunner && runner == null)
+            timeLeft = 0f;
+        else if (current == Kind.GoldRunner)
+            timeLeft = Mathf.Max(timeLeft, 0.01f);   // kaçarken de şerit görünsün
+
+        float total = current == Kind.EliteRush ? EliteRushCount * EliteRushGap :
+                      current == Kind.GoldRunner ? GoldRunner.WindowSeconds : Duration;
         barFill.anchorMax = new Vector2(Mathf.Clamp01(timeLeft / total), 1f);
         bannerGroup.alpha = Mathf.Clamp01(timeLeft / 0.5f) * (TimeScaleController.IsPaused ? 0f : 1f);
 
@@ -214,6 +241,7 @@ public class RunEvents : MonoBehaviour
         current = Kind.None;
         timeLeft = 0f;
         elitesLeft = 0;
+        runner = null;
         darkness.enabled = false;
         bannerGroup.gameObject.SetActive(false);
     }
@@ -224,6 +252,7 @@ public class RunEvents : MonoBehaviour
         {
             case Kind.GoldRain: return new Color(1f, 0.8f, 0.25f, 1f);
             case Kind.EliteRush: return new Color(1f, 0.45f, 0.3f, 1f);
+            case Kind.GoldRunner: return GoldRunner.Tint;
             default: return new Color(0.6f, 0.55f, 1f, 1f);
         }
     }

@@ -20,7 +20,8 @@ public class RunSimulationTests
     // Ortam değişkenleriyle değiştirilebilir: SIM_SPEED, SIM_RUNS, SIM_REAL_SECONDS, SIM_STAGE,
     // SIM_REPULSE (0 = bot itme dalgasını hiç kullanmaz)
     public static bool UseRepulse => EnvFloat("SIM_REPULSE", 1f) > 0.5f;
-    public static float GameSpeed => EnvFloat("SIM_SPEED", 6f);
+    public static float GameSpeed => speedOverride > 0f ? speedOverride : EnvFloat("SIM_SPEED", 6f);
+    private static float speedOverride;
     public const float MaxRunSeconds = 25f * 60f;   // oyun içi süre sınırı
     public static double MaxRealSeconds => EnvFloat("SIM_REAL_SECONDS", 360f);   // gerçek süre sınırı (oyun başına)
     // Her oyun sabit bir rastgelelik tohumuyla başlar (tohum + oyun sırası):
@@ -66,6 +67,7 @@ public class RunSimulationTests
         public bool died;
         public int ascension;
         public int repulses;   // kullanılan itme dalgası
+        public int relics;     // alınan boss kalıntısı
         public string deathContext = "-";   // ölürken sahadaki boss / elit
         public string deathDamage = "-";    // ölmeden önceki 15 sn'de hasar kaynakları
         public string runDamage = "-";      // bütün oyunda en çok hasar veren kaynaklar
@@ -488,6 +490,10 @@ public class RunSimulationTests
             RepulseAbility.Threat() >= RepulseAbility.CrowdWarning && repulse.Activate())
             result.repulses++;
 
+        // Boss kalıntısı: bot rastgele birini alır
+        if (BossRelics.IsOpen && BossRelics.Choose(UnityEngine.Random.Range(0, BossRelics.OfferCount)))
+            result.relics++;
+
         bool shopOpen = RunShopUI.IsOpen;
         if (shopOpen && !shopWasOpen)
             result.shops.Add(Shop(game));
@@ -644,7 +650,7 @@ public class RunSimulationTests
     static string F(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     static string Describe(RunResult r) =>
-        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses +
+        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses + " kalinti=" + r.relics +
         " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu [" + r.deathContext + "]" : " sure");
 
     // Elit özelliklerine göre: kaç elit, ortalama öldürme süresi, öldürülemeyen.
@@ -730,6 +736,195 @@ public class RunSimulationTests
             }
         }
 
+        return sb.ToString();
+    }
+
+    // ==================================
+    // PERFORMANS ÖLÇÜMÜ
+    // ==================================
+
+    // Bot tüm yükseltmeli profille, ölümsüz ve gerçek hızda (PERF_SPEED, varsayılan 1)
+    // PERF_SECONDS saniye oynar; oyun akarken (kart / dükkan ekranı dışında)
+    // her karenin süresi, oyun döngüsünün süresi ve bellek tahsisi ölçülür.
+    // Editördeki süreler telefondakinden farklıdır; amaç değişikliklerden sonra
+    // aynı ölçümü tekrarlayıp yavaşlamayı ve çöp üretimindeki artışı yakalamak.
+    // Rapor: PERF_REPORT ortam değişkeni, yoksa Logs/Performance.md
+    [System.Serializable]
+    private class PerfResult
+    {
+        public List<float> frameMs = new List<float>();
+        public List<float> loopMs = new List<float>();
+        public List<long> allocBytes = new List<long>();
+        public int gcCollections;
+        public int maxEnemies;
+        public float enemySum;
+        public float gameSeconds;
+        public int level;
+        public bool done;
+    }
+
+    private const string PerfKey = "RunSimulationTests.Perf";
+
+    [UnityTest]
+    [Timeout(3600000)]
+    public IEnumerator Measure_Performance()
+    {
+        LogAssert.ignoreFailingMessages = true;
+
+        if (!SessionState.GetBool(PerfKey + ".Started", false))
+        {
+            State start = new State { adaptiveWas = AdaptiveDifficulty.Enabled };
+            BackupPrefs(start);
+            SaveState(start);
+            SessionState.SetBool(PerfKey + ".Started", true);
+            SessionState.SetString(PerfKey, JsonUtility.ToJson(new PerfResult()));
+        }
+
+        if (!JsonUtility.FromJson<PerfResult>(SessionState.GetString(PerfKey, "{}")).done)
+        {
+            SetProfile(1);
+            EditorSceneManager.OpenScene("Assets/Scenes/" + GameKeys.FirstLevelScene + ".unity");
+            yield return new EnterPlayMode();
+            yield return Wait(1.0);
+
+            PerfResult perf = new PerfResult();
+            Random.InitState(Seed);
+            PlayerHealth.GodMode = true;
+            speedOverride = EnvFloat("PERF_SPEED", 1f);
+            TimeScaleController.SetDebugSpeed(speedOverride);
+
+            UnityEngine.Profiling.Recorder loop = UnityEngine.Profiling.Recorder.Get("PlayerLoop");
+            loop.enabled = true;
+            UnityEngine.Profiling.Recorder gcAlloc = UnityEngine.Profiling.Recorder.Get("GC.Alloc");
+            gcAlloc.enabled = true;
+
+            RunResult dummy = new RunResult { profile = "perf" };
+            bool shopWasOpen = false;
+            double end = EditorApplication.timeSinceStartup + EnvFloat("PERF_SECONDS", 120f);
+            int gcStart = System.GC.CollectionCount(0);
+            int warmup = 30;
+
+            while (EditorApplication.timeSinceStartup < end && !Step(dummy, ref shopWasOpen))
+            {
+                // Oyunun kare sınırı ölçümü bozmasın
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+
+                bool playing = Time.timeScale > 0f && GameManager.Instance != null && !GameManager.Instance.IsGameOver;
+
+                if (playing && warmup-- <= 0)
+                {
+                    perf.frameMs.Add(Time.unscaledDeltaTime * 1000f);
+                    if (loop.isValid && loop.elapsedNanoseconds > 0)
+                        perf.loopMs.Add(loop.elapsedNanoseconds / 1000000f);
+                    // Önceki karedeki bellek tahsisi sayısı (GC.Alloc örnekleri)
+                    perf.allocBytes.Add(gcAlloc.isValid ? gcAlloc.sampleBlockCount : -1);
+
+                    int enemies = EnemyHealth.ActiveCount;
+                    perf.maxEnemies = Mathf.Max(perf.maxEnemies, enemies);
+                    perf.enemySum += enemies;
+                }
+
+                yield return null;
+            }
+
+            loop.enabled = false;
+            gcAlloc.enabled = false;
+            speedOverride = 0f;
+            perf.gcCollections = System.GC.CollectionCount(0) - gcStart;
+            perf.gameSeconds = GameManager.RunSeconds;
+            perf.level = LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 0;
+            perf.done = true;
+            PlayerHealth.GodMode = false;
+            TimeScaleController.SetDebugSpeed(1f);
+            SessionState.SetString(PerfKey, JsonUtility.ToJson(perf));
+
+            yield return new ExitPlayMode();
+        }
+
+        PerfResult result = JsonUtility.FromJson<PerfResult>(SessionState.GetString(PerfKey, "{}"));
+        State final = LoadState();
+        AdaptiveDifficulty.Enabled = final.adaptiveWas;
+        RunSave.Clear();
+        RestorePrefs(final);
+        SessionState.EraseString(StateKey);
+        SessionState.EraseString(PerfKey);
+        SessionState.EraseBool(PerfKey + ".Started");
+
+        string report = BuildPerfReport(result);
+        string env = System.Environment.GetEnvironmentVariable("PERF_REPORT");
+        string path = string.IsNullOrEmpty(env)
+            ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "Logs", "Performance.md")
+            : env;
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+        System.IO.File.WriteAllText(path, report);
+        Debug.Log("PERF_REPORT " + path + System.Environment.NewLine + report);
+
+        Assert.Greater(result.frameMs.Count, 100, "ölçülecek kadar kare oynanmadı");
+    }
+
+    public static float Percentile(List<float> values, float p)
+    {
+        if (values.Count == 0)
+            return 0f;
+
+        List<float> sorted = new List<float>(values);
+        sorted.Sort();
+        int index = Mathf.Clamp(Mathf.CeilToInt(p * sorted.Count) - 1, 0, sorted.Count - 1);
+        return sorted[index];
+    }
+
+    static string BuildPerfReport(PerfResult r)
+    {
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        int frames = r.frameMs.Count;
+        float avg = 0f, slow = 0f;
+        foreach (float ms in r.frameMs) { avg += ms; if (ms > 33.4f) slow++; }
+        avg = frames > 0 ? avg / frames : 0f;
+
+        float loopAvg = 0f;
+        foreach (float ms in r.loopMs) loopAvg += ms;
+        loopAvg = r.loopMs.Count > 0 ? loopAvg / r.loopMs.Count : 0f;
+
+        long allocSum = 0, allocMax = 0;
+        foreach (long bytes in r.allocBytes) { allocSum += bytes; allocMax = System.Math.Max(allocMax, bytes); }
+        float allocAvg = r.allocBytes.Count > 0 ? allocSum / (float)r.allocBytes.Count : 0f;
+
+        string line =
+            "PERF kare=" + frames +
+            " ort=" + avg.ToString("0.00", inv) + "ms" +
+            " p50=" + Percentile(r.frameMs, 0.5f).ToString("0.00", inv) +
+            " p95=" + Percentile(r.frameMs, 0.95f).ToString("0.00", inv) +
+            " p99=" + Percentile(r.frameMs, 0.99f).ToString("0.00", inv) +
+            " en_kotu=" + Percentile(r.frameMs, 1f).ToString("0.00", inv) +
+            " dongu_ort=" + loopAvg.ToString("0.00", inv) + "ms" +
+            " dongu_p95=" + Percentile(r.loopMs, 0.95f).ToString("0.00", inv) +
+            " yavas(>33ms)=%" + (frames > 0 ? 100f * slow / frames : 0f).ToString("0.0", inv) +
+            " tahsis_ort=" + allocAvg.ToString("0.0", inv) + "/kare" +
+            " tahsis_max=" + allocMax +
+            " gc=" + r.gcCollections +
+            " dusman_ort=" + (frames > 0 ? r.enemySum / frames : 0f).ToString("0.0", inv) +
+            " dusman_max=" + r.maxEnemies +
+            " sv=" + r.level +
+            " sn=" + r.gameSeconds.ToString("0", inv);
+
+        Debug.Log(line);
+
+        StringBuilder sb = new StringBuilder();
+        sb.AppendLine("# Performans ölçümü");
+        sb.AppendLine();
+        sb.AppendLine("Bot tüm yükseltmeli profille, ölümsüz oynar; yalnızca oyunun aktığı kareler ölçülür (editörde, kare sınırı kapalı). Toplu çalıştırmada (batchmode) çizim yapılmaz: süreler oyun kodunun ve fiziğin maliyetidir.");
+        sb.AppendLine();
+        sb.AppendLine("| Ölçü | Değer |");
+        sb.AppendLine("|---|---|");
+        sb.AppendLine("| Ölçülen kare | " + frames + " |");
+        sb.AppendLine("| Kare süresi ort / p50 / p95 / p99 / en kötü | " + avg.ToString("0.00", inv) + " / " + Percentile(r.frameMs, 0.5f).ToString("0.00", inv) + " / " + Percentile(r.frameMs, 0.95f).ToString("0.00", inv) + " / " + Percentile(r.frameMs, 0.99f).ToString("0.00", inv) + " / " + Percentile(r.frameMs, 1f).ToString("0.00", inv) + " ms |");
+        sb.AppendLine("| Oyun döngüsü ort / p95 | " + loopAvg.ToString("0.00", inv) + " / " + Percentile(r.loopMs, 0.95f).ToString("0.00", inv) + " ms |");
+        sb.AppendLine("| 33 ms üstü kare | %" + (frames > 0 ? 100f * slow / frames : 0f).ToString("0.0", inv) + " |");
+        sb.AppendLine("| Kare başına bellek tahsisi (adet) ort / en çok | " + allocAvg.ToString("0.0", inv) + " / " + allocMax + " |");
+        sb.AppendLine("| Çöp toplama (GC) | " + r.gcCollections + " |");
+        sb.AppendLine("| Düşman ort / en çok | " + (frames > 0 ? r.enemySum / frames : 0f).ToString("0.0", inv) + " / " + r.maxEnemies + " |");
+        sb.AppendLine("| Ulaşılan seviye / oyun süresi | " + r.level + " / " + r.gameSeconds.ToString("0", inv) + " sn |");
         return sb.ToString();
     }
 }

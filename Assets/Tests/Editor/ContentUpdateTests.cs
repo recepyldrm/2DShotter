@@ -2055,4 +2055,13 @@ public class ContentUpdateTests
         Assert.AreEqual(1.5f, full, 0.0001f);
         Assert.AreEqual(1.5f, PlayerPower.EarlyEaseFor(1.5f, 0.7f, 10), 0.0001f, "sonra tam güç");
     }
+
+    [Test]
+    public void Ascension_ExtraEliteAffixStartsAfterFirstBoss()
+    {
+        Assert.AreEqual(0, AscensionLevels.ExtraEliteAffixesFor(2, 5), "kademe 3'ten önce yok");
+        Assert.AreEqual(0, AscensionLevels.ExtraEliteAffixesFor(7, 0), "ilk boss'tan önce yok");
+        Assert.AreEqual(1, AscensionLevels.ExtraEliteAffixesFor(3, 1));
+        Assert.AreEqual(1, AscensionLevels.ExtraEliteAffixesFor(8, 4));
+    }
 }

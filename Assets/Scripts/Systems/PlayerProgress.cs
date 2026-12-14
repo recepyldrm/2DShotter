@@ -43,6 +43,7 @@ public static class PlayerProgress
     static void SetTotalGold(int value)
     {
         PlayerPrefs.SetInt(GameKeys.TotalGold, Mathf.Max(0, value));
+        SaveGuard.Sign();
         Touch();
         PlayerPrefs.Save();
 
@@ -122,6 +123,7 @@ public static class PlayerProgress
         if (levelReached > BestLevel)
         {
             PlayerPrefs.SetInt(GameKeys.StatBestLevel, levelReached);
+            SaveGuard.Sign();
         }
 
         QuestBoard.RecordAll(kills, goldEarned, levelReached, countRun, bossKills);

@@ -186,12 +186,17 @@ public static class CrashReporter
             " difficulty=" + Difficulty.Current +
             (DailyChallenge.IsActive ? " challenge" : string.Empty) +
             (GameModes.IsActive ? " mode=" + GameModes.Current : string.Empty) +
-            " boss=" + BossWaveManager.IsBossActive;
+            " boss=" + BossWaveManager.IsBossActive +
+            " stage=" + StageThemes.CurrentThemeIndex +
+            " ascension=" + AscensionLevels.Current;
 
 #if FIREBASE_CRASHLYTICS
         Crashlytics.SetCustomKey("scene", SceneManager.GetActiveScene().name);
         Crashlytics.SetCustomKey("level", level.ToString());
         Crashlytics.SetCustomKey("weapon", WeaponCatalog.Selected.id);
+        Crashlytics.SetCustomKey("stage", StageThemes.CurrentThemeIndex.ToString());
+        Crashlytics.SetCustomKey("ascension", AscensionLevels.Current.ToString());
+        Crashlytics.SetCustomKey("boss", BossWaveManager.IsBossActive ? "1" : "0");
 #endif
     }
 

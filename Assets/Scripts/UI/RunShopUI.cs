@@ -104,6 +104,7 @@ public class RunShopUI : MonoBehaviour
 
         // Kart ekranı, sinematik ya da duraklatma kapansın; yeni boss gelmişse beklesin
         while (TimeScaleController.IsPaused || BossWaveManager.IsBossActive || IsOpen || BossDeathCinematic.IsPlaying
+               || BossRelics.Busy
                || (LevelUpCardManager.Instance != null && LevelUpCardManager.Instance.HasDeferredCards))
         {
             if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
@@ -164,6 +165,9 @@ public class RunShopUI : MonoBehaviour
     private Button adGoldButton;
     private TextMeshProUGUI adGoldText;
     private bool adGoldUsed;
+    private Button adRerollButton;
+    private TextMeshProUGUI adRerollText;
+    private bool adRerollUsed;
 
     public int Visits => visits;
 
@@ -193,6 +197,7 @@ public class RunShopUI : MonoBehaviour
         healBought = false;
         curseRemoved = false;
         adGoldUsed = false;
+        adRerollUsed = false;
         RollOffers();
 
         root.SetActive(true);
@@ -321,6 +326,30 @@ public class RunShopUI : MonoBehaviour
         });
     }
 
+    // Ödüllü reklam: her ziyarette bir kez kartlar ücretsiz yenilenir
+    // (altınla yenileme fiyatı artmaz).
+    void WatchAdForReroll()
+    {
+        if (adRerollUsed || offers.Count == 0 || !AdsManager.IsRewardedReady(AdPlacement.ShopReroll))
+            return;
+
+        UIBuilder.PlayClick();
+
+        AdsManager.ShowRewarded(AdPlacement.ShopReroll, L("KARTLARI YENİLE", "REROLL CARDS"), rewarded =>
+        {
+            GameAnalytics.AdWatched("run_shop_reroll", rewarded);
+
+            if (rewarded && !adRerollUsed && root != null && root.activeSelf)
+            {
+                adRerollUsed = true;
+                RollOffers();
+            }
+
+            if (root != null && root.activeSelf)
+                Refresh();
+        });
+    }
+
     static bool Spend(int price) =>
         GameManager.Instance != null && GameManager.Instance.TrySpendGold(price);
 
@@ -428,6 +457,11 @@ public class RunShopUI : MonoBehaviour
             UIBuilder.ColorTag(GoldColor, "+" + ShopAdGold(PlayerLevel) + " " + L("ALTIN", "GOLD")) + "\n<size=60%>" +
             (adGoldUsed ? L("ALINDI", "CLAIMED") : L("reklam izle", "watch ad")) + "</size>");
 
+        // Reklamla ücretsiz yenile
+        SetButton(adRerollButton, adRerollText, !adRerollUsed && offers.Count > 0 && AdsManager.IsRewardedReady(AdPlacement.ShopReroll),
+            L("ÜCRETSİZ YENİLE", "FREE REROLL") + "\n<size=60%>" +
+            (adRerollUsed ? L("KULLANILDI", "USED") : L("reklam izle", "watch ad")) + "</size>");
+
         // Yenile
         int rerollPrice = RerollPrice(rerolls, PlayerLevel, Discount);
         SetButton(rerollButton, rerollText, gold >= rerollPrice && offers.Count > 0,
@@ -503,6 +537,10 @@ public class RunShopUI : MonoBehaviour
         adGoldButton = UIBuilder.CreateButton(theme, window, "AdGold", string.Empty, false, out adGoldText);
         UIBuilder.Place((RectTransform)adGoldButton.transform, new Vector2(0.5f, 0f), new Vector2(-470f, 35f), new Vector2(380f, 90f));
         adGoldButton.onClick.AddListener(WatchAdForGold);
+
+        adRerollButton = UIBuilder.CreateButton(theme, window, "AdReroll", string.Empty, false, out adRerollText);
+        UIBuilder.Place((RectTransform)adRerollButton.transform, new Vector2(0.5f, 0f), new Vector2(470f, 35f), new Vector2(380f, 90f));
+        adRerollButton.onClick.AddListener(WatchAdForReroll);
     }
 
     Tile CreateTile(RectTransform row, float x0, float x1, int index)

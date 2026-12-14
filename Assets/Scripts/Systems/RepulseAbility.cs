@@ -57,7 +57,8 @@ public class RepulseAbility : MonoBehaviour
     static PlayerStats Stats => PlayerStats.Instance;
 
     public static float Cooldown =>
-        CooldownFor(Stats != null ? Stats.repulseCooldownBonus : 0f, PermanentUpgrades.RepulseCooldownReduction);
+        CooldownFor(Stats != null ? Stats.repulseCooldownBonus : 0f, PermanentUpgrades.RepulseCooldownReduction) *
+        BossRelics.RepulseCooldownMultiplier;
 
     public static float CurrentRadius => Radius + (Stats != null ? Stats.repulseRadiusBonus : 0f);
 

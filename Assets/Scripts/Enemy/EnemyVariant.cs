@@ -74,6 +74,12 @@ public class EnemyVariant : MonoBehaviour
     private static readonly Color HealerGlow = new Color(0.35f, 1f, 0.5f, 0.55f);
     private static readonly Color DasherGlow = new Color(1f, 0.8f, 0.2f, 0.55f);
     private static readonly Color ShieldColor = new Color(0.55f, 0.8f, 1f, 0.75f);
+    private static readonly Color ChildGlow = new Color(0.75f, 0.35f, 1f, 0.35f);
+
+    // Şifacı iyileştirmeden bu kadar önce parlamaya başlar (uyarı)
+    private const float HealTelegraph = 0.8f;
+    private float glowBaseSize;
+    private float spawnFlash;
 
     // ==================================
     // DURUM
@@ -296,6 +302,12 @@ public class EnemyVariant : MonoBehaviour
                 ShowGlow(SplitterGlow);
                 break;
 
+            case Kind.SplitChild:
+                // Bölünmeden doğan yavru: soluk mor hale, ilk anda beyaz parlar
+                ShowGlow(ChildGlow);
+                spawnFlash = 0.25f;
+                break;
+
             case Kind.Healer:
                 ShowGlow(HealerGlow);
                 healTimer = HealInterval * Random.Range(0.5f, 1f);
@@ -393,6 +405,7 @@ public class EnemyVariant : MonoBehaviour
         }
 
         float size = GetBodySize() * 1.6f;
+        glowBaseSize = size;
         glow.transform.localPosition = GetBodyCenterLocal();
         SetWorldSize(glow.transform, size, size);
         glow.color = color;
@@ -597,6 +610,8 @@ public class EnemyVariant : MonoBehaviour
             TickHealer();
         else if (CurrentKind == Kind.Dasher)
             TickDasher();
+        else if (CurrentKind == Kind.Splitter || CurrentKind == Kind.SplitChild)
+            TickSplitterGlow();
 
         // Süreli kalkan bitti: sessizce kaybolur.
         if (temporaryShieldTimer > 0f)
@@ -632,6 +647,16 @@ public class EnemyVariant : MonoBehaviour
 
         healTimer -= Time.deltaTime;
 
+        // Uyarı: iyileştirmeden önce hale büyüyüp beyaza doğru nabız gibi atar
+        if (glow != null && glowBaseSize > 0f)
+        {
+            float warn = healTimer < HealTelegraph ? 1f - Mathf.Clamp01(healTimer / HealTelegraph) : 0f;
+            float pulse = warn > 0f ? Mathf.PingPong(Time.time * 8f, 1f) * warn : 0f;
+            glow.color = Color.Lerp(HealerGlow, new Color(0.85f, 1f, 0.85f, 0.9f), pulse);
+            float size = glowBaseSize * (1f + 0.35f * warn);
+            SetWorldSize(glow.transform, size, size);
+        }
+
         if (healTimer > 0f)
             return;
 
@@ -654,12 +679,42 @@ public class EnemyVariant : MonoBehaviour
                 continue;
 
             if (target.HealFraction(HealFraction) > 0)
+            {
                 healed++;
+                HealBeam.Play(glow != null ? glow.transform.position : transform.position,
+                              target.GetComponent<Collider2D>() != null ? target.GetComponent<Collider2D>().bounds.center : target.transform.position,
+                              HealerGlow);
+            }
         }
 
         if (healed > 0)
         {
             ExplosionBlast.Play(transform.position, HealRadius * 0.6f, new Color(0.7f, 1f, 0.75f, 1f), HealerGlow);
+        }
+    }
+
+    // Bölünen nefes alır gibi büyüyüp küçülür; yavru doğunca kısa beyaz parlar
+    void TickSplitterGlow()
+    {
+        if (glow == null || glowBaseSize <= 0f || (health != null && health.IsDead()))
+            return;
+
+        Color baseColor = CurrentKind == Kind.Splitter ? SplitterGlow : ChildGlow;
+
+        if (spawnFlash > 0f)
+        {
+            spawnFlash -= Time.deltaTime;
+            glow.color = Color.Lerp(baseColor, Color.white, Mathf.Clamp01(spawnFlash / 0.25f));
+        }
+        else if (CurrentKind == Kind.Splitter)
+        {
+            float breath = 1f + 0.18f * Mathf.Sin(Time.time * 3f + GetInstanceID());
+            SetWorldSize(glow.transform, glowBaseSize * breath, glowBaseSize * breath);
+            glow.color = baseColor;
+        }
+        else
+        {
+            glow.color = baseColor;
         }
     }
 
@@ -756,5 +811,65 @@ public class EnemyVariant : MonoBehaviour
 
         child.transform.SetPositionAndRotation(position, Quaternion.identity);
         Apply(child, Kind.SplitChild);
+    }
+}
+
+// Şifacıdan iyileştirdiği düşmana uzanan kısa yeşil ışın (kendini yok eder)
+public class HealBeam : MonoBehaviour
+{
+    private const float Duration = 0.4f;
+    private const float Thickness = 0.09f;
+
+    private SpriteRenderer beam;
+    private Color color;
+    private float remaining;
+
+    public static void Play(Vector3 from, Vector3 to, Color beamColor)
+    {
+        HealBeam effect = new GameObject("HealBeam").AddComponent<HealBeam>();
+        effect.Draw(from, to, beamColor);
+    }
+
+    void Draw(Vector3 from, Vector3 to, Color beamColor)
+    {
+        from.z = 0f;
+        to.z = 0f;
+        Vector3 delta = to - from;
+
+        beam = gameObject.AddComponent<SpriteRenderer>();
+        beam.sprite = RuntimeSprites.Square;
+        beam.sortingOrder = 55;
+
+        UITheme theme = UITheme.Load();
+        if (theme != null && theme.unlitEffectMaterial != null)
+            beam.sharedMaterial = theme.unlitEffectMaterial;
+
+        // Square sprite 1 birim kabul edilir; boyu ışın uzunluğu kadar uzatılır
+        Vector2 spriteSize = beam.sprite != null ? (Vector2)beam.sprite.bounds.size : Vector2.one;
+        transform.position = (from + to) * 0.5f;
+        transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+        transform.localScale = new Vector3(
+            delta.magnitude / Mathf.Max(0.0001f, spriteSize.x),
+            Thickness / Mathf.Max(0.0001f, spriteSize.y),
+            1f);
+
+        color = new Color(beamColor.r, beamColor.g, beamColor.b, 0.9f);
+        beam.color = color;
+        remaining = Duration;
+    }
+
+    void Update()
+    {
+        remaining -= Time.deltaTime;
+
+        if (remaining <= 0f)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Color faded = color;
+        faded.a = color.a * (remaining / Duration);
+        beam.color = faded;
     }
 }

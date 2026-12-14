@@ -6,7 +6,8 @@ public enum AdPlacement
 {
     Continue,    // oyun sonu: kaldığın yerden devam
     DoubleGold,  // oyun sonu: altını ikiye katla
-    Gold         // ana menü ve dükkan: ücretsiz altın
+    Gold,        // ana menü ve dükkan: ücretsiz altın
+    ShopReroll   // dükkan: kartları ücretsiz yenile (ayrı birim yoksa altın biriminden gösterilir)
 }
 
 // Ödüllü reklamı gösteren taraf. Gerçek reklam ağı (LevelPlay, AdMob...)
@@ -49,14 +50,23 @@ public static class AdsManager
 
     public static bool IsShowing { get; private set; }
 
+    // Destekçi paketi alındıysa reklam gösterilmeden ödül verilir.
+    public static bool AdFree => SupporterPack.Owned;
+
     public static bool IsRewardedReady(AdPlacement placement) =>
-        !IsShowing && Provider.IsReadyFor(placement);
+        !IsShowing && (AdFree || Provider.IsReadyFor(placement));
 
     public static void ShowRewarded(AdPlacement placement, string rewardLabel, Action<bool> onFinished)
     {
         if (!IsRewardedReady(placement))
         {
             onFinished?.Invoke(false);
+            return;
+        }
+
+        if (AdFree)
+        {
+            onFinished?.Invoke(true);
             return;
         }
 

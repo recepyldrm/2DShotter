@@ -287,8 +287,8 @@ public class ProfileUI : MonoBehaviour
     void BuildPilots()
     {
         AddTextRow(Dim(Loc.Pick(
-            "Pilotlar hesap seviyesiyle açılır. Bir pilotla oynadıkça ustalığı artar ve küçük bir hasar bonusu kazanır. Seçim bir sonraki oyunda geçerli olur (meydan okumalar hariç).",
-            "Pilots unlock with account level. Playing a pilot raises its mastery for a small damage bonus. Your pick applies from the next run (except challenges).")), 26f);
+            "Pilotlar hesap seviyesiyle açılır. Bir pilotla oynadıkça ustalığı artar ve küçük bir hasar bonusu kazanır; ustalık " + Pilots.SpecMastery + "'de iki uzmanlıktan birini seçersin. Seçim bir sonraki oyunda geçerli olur (meydan okumalar hariç).",
+            "Pilots unlock with account level. Playing a pilot raises its mastery for a small damage bonus; at mastery " + Pilots.SpecMastery + " you pick one of two specialties. Your pick applies from the next run (except challenges).")), 26f);
 
         Pilots.Pilot selected = Pilots.Selected;
 
@@ -329,6 +329,50 @@ public class ProfileUI : MonoBehaviour
                     Rebuild();
                 });
             }
+
+            if (unlocked && pilot.specs.Length > 0)
+                BuildSpecRow(pilot);
+        }
+    }
+
+    // Uzmanlık satırı: ustalık yetince iki seçenekten biri (istenince değiştirilir)
+    void BuildSpecRow(Pilots.Pilot pilot)
+    {
+        if (!Pilots.SpecUnlocked(pilot))
+        {
+            AddTextRow(Dim(Loc.Pick("   UZMANLIK: ustalık " + Pilots.SpecMastery + "'de açılır (" + pilot.specs[0].Title + " / " + pilot.specs[1].Title + ")",
+                                    "   SPECIALTY: unlocks at mastery " + Pilots.SpecMastery + " (" + pilot.specs[0].Title + " / " + pilot.specs[1].Title + ")")), 24f, false);
+            return;
+        }
+
+        int current = Pilots.SpecIndex(pilot);
+        RectTransform row = CreateRow(130f, false);
+
+        for (int i = 0; i < pilot.specs.Length && i < 2; i++)
+        {
+            Pilots.Spec spec = pilot.specs[i];
+            bool chosen = i == current;
+
+            Button button = UIBuilder.CreateButton(theme, row, "Spec" + i, string.Empty, !chosen, out TextMeshProUGUI label);
+            RectTransform rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(i * 0.5f, 0f);
+            rect.anchorMax = new Vector2(i * 0.5f + 0.5f, 1f);
+            rect.offsetMin = new Vector2(i == 0 ? 40f : 10f, 8f);
+            rect.offsetMax = new Vector2(i == 0 ? -10f : -40f, -8f);
+
+            label.text = (chosen ? Accent(spec.Title) + Loc.Pick("  (SEÇİLİ)", "  (ACTIVE)") : spec.Title) + "\n<size=65%>" + Dim(spec.Description) + "</size>";
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 16f;
+            label.fontSizeMax = 30f;
+            button.interactable = !chosen;
+
+            int index = i;
+            button.onClick.AddListener(() =>
+            {
+                UIBuilder.PlayClick();
+                Pilots.SelectSpec(pilot, index);
+                Rebuild();
+            });
         }
     }
 
@@ -459,6 +503,12 @@ public class ProfileUI : MonoBehaviour
         {
             if (evolution.CodexId == codexId)
                 return evolution;
+        }
+
+        foreach (WeaponEvolutions.Evolution fusion in WeaponEvolutions.Fusions)
+        {
+            if (fusion.CodexId == codexId)
+                return fusion;
         }
 
         return null;

@@ -123,7 +123,7 @@ public static class Codex
                 string.IsNullOrEmpty(ruleEn) ? "The starting zone; no special rule." : ruleEn));
         }
 
-        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+        foreach (WeaponEvolutions.Evolution evolution in AllEvolutionsAndFusions())
         {
             list.Add(new Entry(
                 evolution.CodexId,
@@ -135,6 +135,15 @@ public static class Codex
         }
 
         return list;
+    }
+
+    static System.Collections.Generic.IEnumerable<WeaponEvolutions.Evolution> AllEvolutionsAndFusions()
+    {
+        foreach (WeaponEvolutions.Evolution evolution in WeaponEvolutions.All)
+            yield return evolution;
+
+        foreach (WeaponEvolutions.Evolution fusion in WeaponEvolutions.Fusions)
+            yield return fusion;
     }
 
     static string LocEnglishOr(string turkish) =>

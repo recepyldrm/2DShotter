@@ -111,7 +111,7 @@ public static class AchievementCatalog
         // Kart sistemleri
         new Achievement("synergy_5", "SİNERJİ USTASI", "Bir oyunda 5 sinerji aç", CareerStats.BestRunSynergies, 5, 800),
         new Achievement("evo_run_2", "EVRİM ZİNCİRİ", "Bir oyunda 2 evrim yap", CareerStats.BestRunEvolutions, 2, 800),
-        new Achievement("curse_3", "LANETLER EFENDİSİ", "Bir oyunda 3 lanetli kartın hepsini al", CareerStats.BestRunCurses, 3, 700),
+        new Achievement("curse_3", "LANETLER EFENDİSİ", "Bir oyunda 3 lanetli kart al", CareerStats.BestRunCurses, 3, 700),
         new Achievement("cursed_boss", "LANETLİ ZAFER", "Elinde lanetli kart varken bir boss öldür", CareerStats.CursedBossKills, 1, 600),
         new Achievement("airstrike_10", "GÖKTEN ÖLÜM", "Tek hava desteğiyle 10 düşman öldür", CareerStats.AirstrikeBestKills, 10, 700),
         new Achievement("vortex_8", "OLAY UFKU", "Tek girdapla 8 düşman öldür", CareerStats.VortexBestKills, 8, 700),

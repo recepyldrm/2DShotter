@@ -57,7 +57,8 @@ public static class Leaderboards
 
     public static void ReportScore(long score, LeaderboardKind kind)
     {
-        if (score > 0 && IsAvailable)
+        // Kayıt dışarıdan değiştirildiyse skor gönderilmez (SaveGuard)
+        if (score > 0 && IsAvailable && !SaveGuard.Tampered)
         {
             Provider.ReportScore(score, kind);
         }

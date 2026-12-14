@@ -212,7 +212,7 @@ public class DebugMenu : MonoBehaviour
     void StartRunEvent()
     {
         RunEvents.StartEvent((RunEvents.Kind)nextEvent);
-        nextEvent = nextEvent % 3 + 1;
+        nextEvent = nextEvent % RunEvents.KindCount + 1;
     }
 
     void SpawnElite()
@@ -261,6 +261,7 @@ public class DebugMenu : MonoBehaviour
         if (PlayerProgress.BestLevel < needed)
         {
             PlayerPrefs.SetInt(GameKeys.StatBestLevel, needed);
+            SaveGuard.Sign();
             PlayerPrefs.Save();
         }
     }

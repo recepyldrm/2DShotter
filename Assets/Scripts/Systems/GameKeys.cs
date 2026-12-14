@@ -33,6 +33,11 @@ public static class GameKeys
     public const string DailyLastClaimIndex = "DailyLastClaimIndex";
     public const string MenuAdDate = "MenuAdDate";
     public const string MenuAdCount = "MenuAdCount";
+    public const string SupporterPack = "SupporterPack";
+    public const string SupporterGoldGiven = "SupporterGoldGiven";
+    public const string SaveSignature = "SaveSig";
+    public const string SaveTampered = "SaveTampered";
+    public const string PilotSpecPrefix = "PilotSpec_";
     public const string QuestDate = "QuestDate";
     public const string QuestProgressPrefix = "QuestProgress_";
     public const string QuestClaimedPrefix = "QuestClaimed_";

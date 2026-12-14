@@ -25,6 +25,16 @@ public static class RuntimeSprites
             return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.2f, d));
         });
 
+    // Gece / akşam renk perdesi: düz kare
+    private static Sprite square;
+    public static Sprite Square =>
+        square != null ? square : square = Create(8, (x, y) => 1f);
+
+    // Sis: solda saydam, sağa doğru koyulaşır (düşmanlar sağdan gelir)
+    private static Sprite fogRight;
+    public static Sprite FogRight =>
+        fogRight != null ? fogRight : fogRight = Create(128, (x, y) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.2f, 0.85f, x)));
+
     // Kenarı hafif yumuşatılmış dolu daire (mermi)
     public static Sprite SolidCircle =>
         solidCircle != null ? solidCircle : solidCircle = Create(32, (x, y) =>

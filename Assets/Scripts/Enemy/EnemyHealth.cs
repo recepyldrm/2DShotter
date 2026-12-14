@@ -91,6 +91,25 @@ public class EnemyHealth : MonoBehaviour
 
     public bool IsElite => eliteHealthMultiplier > 1f;
 
+    // ALTIN KAÇAĞI: dayanıklı ama elit sayılmaz (sandık, elit görevi yok)
+    private float runnerHealthMultiplier = 1f;
+
+    public bool IsRunner => runnerHealthMultiplier > 1f;
+
+    public void ConfigureAsRunner(float healthMultiplier, Color tint)
+    {
+        runnerHealthMultiplier = Mathf.Max(1.01f, healthMultiplier);
+        poolKey = null;
+
+        if (spriteRenderer != null)
+        {
+            originalColor = tint;
+            spriteRenderer.color = tint;
+        }
+
+        ApplyHealthScaling();
+    }
+
     float SpecialRewardMultiplier => bossRewardMultiplier * eliteRewardMultiplier;
 
     // Tecrübe için: boss ve elit sabit kat (seviye atlama çok hızlanmasın)
@@ -445,6 +464,7 @@ public class EnemyHealth : MonoBehaviour
                 bossHealthMultiplier *
                 (IsBoss ? AscensionLevels.BossHealthMultiplier : 1f) *
                 eliteHealthMultiplier *
+                runnerHealthMultiplier *
                 VariantHealthMultiplier
             )
         );
@@ -864,6 +884,10 @@ public class EnemyHealth : MonoBehaviour
 
         RunStats.RegisterKill(Variant != null ? Variant.CurrentKind : EnemyVariant.Kind.None, IsBoss);
 
+        // VAMPİR DİŞİ kalıntısı
+        if (IsBoss || IsElite)
+            BossRelics.OnEliteOrBossKilled();
+
         // Başarım: lanetli kartla boss
         if (IsBoss && PlayerStats.Instance != null && PlayerStats.Instance.CurseCount > 0)
             CareerStats.Add(CareerStats.CursedBossKills, 1);
@@ -1226,7 +1250,7 @@ public class EnemyHealth : MonoBehaviour
         multiplier *= GameModes.XpMultiplier;
 
         // Pilot (Bilge)
-        multiplier *= Pilots.Selected.xpMultiplier;
+        multiplier *= Pilots.ActiveXpMultiplier;
 
         // BİLGELİK kartı
         if (PlayerStats.Instance != null)
@@ -1240,6 +1264,9 @@ public class EnemyHealth : MonoBehaviour
 
         // KARANLIK olayı
         multiplier *= RunEvents.XpMultiplier;
+
+        // Gece: tecrübe artar
+        multiplier *= AmbientCycle.XpMultiplier;
 
         int finalXP =
             Mathf.Max(
@@ -1350,7 +1377,7 @@ public class EnemyHealth : MonoBehaviour
         multiplier *= GameModes.GoldMultiplier;
 
         // Pilot (Tüccar)
-        multiplier *= Pilots.Selected.goldMultiplier;
+        multiplier *= Pilots.ActiveGoldMultiplier;
 
         // Uyarlanabilir zorluk karşılığı
         multiplier *= AdaptiveDifficulty.RewardMultiplier;
