@@ -46,10 +46,24 @@ public class Bullet : MonoBehaviour
     private float weaponExplosionRadius;
     private float weaponCritBonus;
 
+    // TESLA: isabette sıçrayan yıldırım
+    private int weaponChainTargets;
+    private float weaponChainRange;
+    private float weaponChainDamage;
+
+    // BUMERANG: ileri gider, sonra oyuncuya döner (dönüşte de vurur)
+    private const float ReturnSpinSpeed = 900f;
+    private const float ReturnCatchDistance = 0.6f;
+    private float returnAfter;
+    private float returnTimer;
+    private bool returning;
+    private Vector3 travelDirection;
+
     // Havuzdan gelen mermi her atışta silaha göre boyanıp boyutlandırılır.
     private SpriteRenderer spriteRenderer;
     private Vector3 defaultScale;
     private Color defaultColor = Color.white;
+    private Sprite defaultSprite;
 
     void Awake()
     {
@@ -59,6 +73,7 @@ public class Bullet : MonoBehaviour
         if (spriteRenderer != null)
         {
             defaultColor = spriteRenderer.color;
+            defaultSprite = spriteRenderer.sprite;
         }
     }
 
@@ -74,6 +89,14 @@ public class Bullet : MonoBehaviour
         weaponExplosionRadius = weapon.explosionRadius;
         weaponCritBonus = weapon.bonusCritChance;
         remainingPiercing += weapon.extraPierce;
+        weaponChainTargets = weapon.chainTargets;
+        weaponChainRange = weapon.chainRange;
+        weaponChainDamage = weapon.chainDamage;
+
+        returnAfter = weapon.returnAfter;
+        returnTimer = returnAfter;
+        returning = false;
+        travelDirection = transform.right;
 
         // Menzil = ömür
         CancelInvoke(nameof(ReturnToPool));
@@ -92,6 +115,10 @@ public class Bullet : MonoBehaviour
         {
             // Mermi görünümü seçiliyse onun rengi, değilse silahın rengi
             spriteRenderer.color = defaultColor * (tintOverride ?? weapon.tint);
+
+            // Bumerang atar: mermi yerine dönen bumerang görünür
+            if (returnAfter > 0f)
+                spriteRenderer.sprite = Boomerang.BoomerangSprite;
         }
     }
 
@@ -120,11 +147,15 @@ public class Bullet : MonoBehaviour
         weaponSpeedMultiplier = 1f;
         weaponExplosionRadius = 0f;
         weaponCritBonus = 0f;
+        weaponChainTargets = 0;
+        returnAfter = 0f;
+        returning = false;
         transform.localScale = defaultScale;
 
         if (spriteRenderer != null)
         {
             spriteRenderer.color = defaultColor;
+            spriteRenderer.sprite = defaultSprite;
         }
 
         if (PlayerStats.Instance != null)
@@ -168,11 +199,49 @@ public class Bullet : MonoBehaviour
                     .bulletSpeedMultiplier;
         }
 
+        // BUMERANG: dönerek ilerler, süre dolunca oyuncuya geri döner
+        if (returnAfter > 0f)
+        {
+            MoveBoomerang(finalSpeed);
+            return;
+        }
+
         // Merminin baktığı yöne git (pompalının saçmaları yelpaze şeklinde dağılır).
         transform.position +=
             transform.right *
             finalSpeed *
             Time.deltaTime;
+    }
+
+    void MoveBoomerang(float finalSpeed)
+    {
+        returnTimer -= Time.deltaTime;
+
+        if (!returning && returnTimer <= 0f)
+        {
+            returning = true;
+
+            // Dönüş yolu uzun sürebilir: ömür yenilenir (oyuncuya ulaşınca biter)
+            CancelInvoke(nameof(ReturnToPool));
+            Invoke(nameof(ReturnToPool), returnAfter * 3f);
+        }
+
+        if (returning && PlayerHealth.Current != null)
+        {
+            Vector3 toPlayer = PlayerHealth.Current.transform.position - transform.position;
+            toPlayer.z = 0f;
+
+            if (toPlayer.magnitude <= ReturnCatchDistance)
+            {
+                ReturnToPool();
+                return;
+            }
+
+            travelDirection = toPlayer.normalized;
+        }
+
+        transform.position += travelDirection * finalSpeed * Time.deltaTime;
+        transform.Rotate(0f, 0f, ReturnSpinSpeed * Time.deltaTime);
     }
 
     // ==================================
@@ -418,7 +487,22 @@ public class Bullet : MonoBehaviour
         {
             ChainLightning(
                 enemyHealth,
-                finalDamage
+                finalDamage,
+                PlayerStats.Instance.chainCount,
+                PlayerStats.Instance.chainRange,
+                PlayerStats.Instance.chainDamageMultiplier
+            );
+        }
+
+        // TESLA TÜFEĞİ: her isabette yakın düşmanlara sıçrar
+        if (weaponChainTargets > 0)
+        {
+            ChainLightning(
+                enemyHealth,
+                finalDamage,
+                weaponChainTargets,
+                weaponChainRange,
+                weaponChainDamage
             );
         }
 
@@ -549,23 +633,16 @@ public class Bullet : MonoBehaviour
 
     void ChainLightning(
         EnemyHealth firstTarget,
-        int mainDamage
+        int mainDamage,
+        int maxChains,
+        float range,
+        float damageMultiplier
     )
     {
-        if (PlayerStats.Instance == null)
-            return;
-
-        int maxChains =
-            PlayerStats.Instance.chainCount;
-
-        float range =
-            PlayerStats.Instance.chainRange;
-
         int chainDamage =
             Mathf.RoundToInt(
                 mainDamage *
-                PlayerStats.Instance
-                    .chainDamageMultiplier
+                damageMultiplier
             );
 
         if (maxChains <= 0)

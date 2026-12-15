@@ -144,6 +144,15 @@ public class PrefsSandbox
             keys.Add(GameKeys.PermanentUpgradePrefix + upgrade.id);
         }
 
+        // Pilot uzmanlık ve yetenek seçimleri
+        foreach (Pilots.Pilot pilot in Pilots.All)
+        {
+            keys.Add(GameKeys.PilotSpecPrefix + pilot.id);
+
+            for (int i = 0; i < PilotTalents.BranchCount; i++)
+                keys.Add(PilotTalents.Key(pilot, (PilotTalents.Branch)i));
+        }
+
         return keys;
     }
 }

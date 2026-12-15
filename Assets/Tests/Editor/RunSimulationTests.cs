@@ -458,6 +458,12 @@ public class RunSimulationTests
         RunBriefingUI.Hidden = true;
         AdaptiveDifficulty.Enabled = false;
         RunSave.Clear();
+
+        // SIM_WEAPON=tesla gibi: o silahla oynanır (varsayılan tüfek)
+        string weaponId = System.Environment.GetEnvironmentVariable("SIM_WEAPON");
+        if (!string.IsNullOrEmpty(weaponId) && WeaponCatalog.Find(weaponId) != null)
+            PlayerProgress.UnlockWeapon(weaponId);
+        PlayerProgress.SelectedWeapon = string.IsNullOrEmpty(weaponId) ? string.Empty : weaponId;
     }
 
     // Bir kare: ekranları kapatır, kart seçer, dükkanı kullanır. Oyun bittiyse true.
@@ -650,7 +656,7 @@ public class RunSimulationTests
     static string F(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     static string Describe(RunResult r) =>
-        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses + " kalinti=" + r.relics +
+        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses + " kalinti=" + r.relics + " silah=" + WeaponCatalog.Selected.id +
         " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu [" + r.deathContext + "]" : " sure");
 
     // Elit özelliklerine göre: kaç elit, ortalama öldürme süresi, öldürülemeyen.

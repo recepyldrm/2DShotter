@@ -242,13 +242,14 @@ public static class Pilots
     }
 
     // Pilot + uzmanlık toplamı (oyundaki bütün kullanım bunlardan)
-    public static int ActiveBonusMaxHealth => Selected.bonusMaxHealth + (ActiveSpec?.bonusMaxHealth ?? 0);
-    public static float ActiveBonusDamage => Selected.bonusDamage + (ActiveSpec?.bonusDamage ?? 0f);
-    public static float ActiveBonusFireRate => Selected.bonusFireRate + (ActiveSpec?.bonusFireRate ?? 0f);
-    public static float ActiveBonusCritChance => Selected.bonusCritChance + (ActiveSpec?.bonusCritChance ?? 0f);
+    // Pilot + uzmanlık + yetenek ağacı (PilotTalents)
+    public static int ActiveBonusMaxHealth => Selected.bonusMaxHealth + (ActiveSpec?.bonusMaxHealth ?? 0) + PilotTalents.ActiveMaxHealth;
+    public static float ActiveBonusDamage => Selected.bonusDamage + (ActiveSpec?.bonusDamage ?? 0f) + PilotTalents.ActiveDamage;
+    public static float ActiveBonusFireRate => Selected.bonusFireRate + (ActiveSpec?.bonusFireRate ?? 0f) + PilotTalents.ActiveFireRate;
+    public static float ActiveBonusCritChance => Selected.bonusCritChance + (ActiveSpec?.bonusCritChance ?? 0f) + PilotTalents.ActiveCritChance;
     public static float ActiveBonusCritDamage => Selected.bonusCritDamage + (ActiveSpec?.bonusCritDamage ?? 0f);
-    public static float ActiveXpMultiplier => Selected.xpMultiplier * (ActiveSpec?.xpMultiplier ?? 1f);
-    public static float ActiveGoldMultiplier => Selected.goldMultiplier * (ActiveSpec?.goldMultiplier ?? 1f);
+    public static float ActiveXpMultiplier => Selected.xpMultiplier * (ActiveSpec?.xpMultiplier ?? 1f) * PilotTalents.ActiveXp;
+    public static float ActiveGoldMultiplier => Selected.goldMultiplier * (ActiveSpec?.goldMultiplier ?? 1f) * PilotTalents.ActiveGold;
 
     public static void Select(Pilot pilot)
     {

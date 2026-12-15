@@ -287,8 +287,8 @@ public class ProfileUI : MonoBehaviour
     void BuildPilots()
     {
         AddTextRow(Dim(Loc.Pick(
-            "Pilotlar hesap seviyesiyle açılır. Bir pilotla oynadıkça ustalığı artar ve küçük bir hasar bonusu kazanır; ustalık " + Pilots.SpecMastery + "'de iki uzmanlıktan birini seçersin. Seçim bir sonraki oyunda geçerli olur (meydan okumalar hariç).",
-            "Pilots unlock with account level. Playing a pilot raises its mastery for a small damage bonus; at mastery " + Pilots.SpecMastery + " you pick one of two specialties. Your pick applies from the next run (except challenges).")), 26f);
+            "Pilotlar hesap seviyesiyle açılır. Bir pilotla oynadıkça ustalığı artar ve küçük bir hasar bonusu kazanır; ustalık " + Pilots.SpecMastery + "'de iki uzmanlıktan birini seçersin. Her " + PilotTalents.RunsPerPoint + " oyunda bir YETENEK PUANI kazanır, SALDIRI / SAVUNMA / DESTEK dallarına harcarsın. Seçimler bir sonraki oyunda geçerli olur (meydan okumalar hariç).",
+            "Pilots unlock with account level. Playing a pilot raises its mastery for a small damage bonus; at mastery " + Pilots.SpecMastery + " you pick one of two specialties. Every " + PilotTalents.RunsPerPoint + " runs earns a TALENT POINT to spend on ATTACK / DEFENSE / SUPPORT. Choices apply from the next run (except challenges).")), 26f);
 
         Pilots.Pilot selected = Pilots.Selected;
 
@@ -332,6 +332,83 @@ public class ProfileUI : MonoBehaviour
 
             if (unlocked && pilot.specs.Length > 0)
                 BuildSpecRow(pilot);
+
+            if (unlocked)
+                BuildTalentRows(pilot);
+        }
+    }
+
+    // Yetenek ağacı: üç dal, her dokunuşta sıradaki düğüm açılır; puanlar sıfırlanabilir
+    void BuildTalentRows(Pilots.Pilot pilot)
+    {
+        int points = PilotTalents.Points(pilot);
+        int spent = PilotTalents.Spent(pilot);
+        int available = PilotTalents.Available(pilot);
+
+        if (points == 0 && spent == 0)
+        {
+            AddTextRow(Dim(Loc.Pick("   YETENEKLER: bu pilotla her " + PilotTalents.RunsPerPoint + " oyunda 1 yetenek puanı kazanırsın.",
+                                    "   TALENTS: earn 1 talent point every " + PilotTalents.RunsPerPoint + " runs with this pilot.")), 24f, false);
+            return;
+        }
+
+        RectTransform header = CreateRow(70f, false);
+        TextMeshProUGUI info = CreateRowText(header,
+            Loc.Pick("   YETENEK PUANI: ", "   TALENT POINTS: ") + (available > 0 ? Accent(available + Loc.Pick(" boş", " free")) : Dim("0" + Loc.Pick(" boş", " free"))) +
+            Dim("  ·  " + spent + "/" + points + Loc.Pick(" kullanıldı", " used") +
+                (points < PilotTalents.MaxPoints ? Loc.Pick("  (her " + PilotTalents.RunsPerPoint + " oyunda 1)", "  (1 per " + PilotTalents.RunsPerPoint + " runs)") : string.Empty)),
+            26f, TextAlignmentOptions.MidlineLeft);
+        info.rectTransform.offsetMax = new Vector2(-260f, 0f);
+
+        if (spent > 0)
+        {
+            Button reset = UIBuilder.CreateButton(theme, header, "ResetTalents", Loc.Pick("SIFIRLA", "RESET"), false, out TextMeshProUGUI resetLabel);
+            UIBuilder.Place((RectTransform)reset.transform, new Vector2(1f, 0.5f), new Vector2(-150f, 0f), new Vector2(220f, 58f));
+            resetLabel.fontSizeMax = 24f;
+            reset.onClick.AddListener(() =>
+            {
+                UIBuilder.PlayClick();
+                PilotTalents.ResetAll(pilot);
+                Rebuild();
+            });
+        }
+
+        RectTransform row = CreateRow(130f, false);
+
+        for (int i = 0; i < PilotTalents.BranchCount; i++)
+        {
+            PilotTalents.Branch branch = (PilotTalents.Branch)i;
+            int rank = PilotTalents.Rank(pilot, branch);
+            bool canLearn = PilotTalents.CanLearn(pilot, branch);
+
+            Button button = UIBuilder.CreateButton(theme, row, "Talent" + i, string.Empty, canLearn, out TextMeshProUGUI label);
+            RectTransform rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(i / 3f, 0f);
+            rect.anchorMax = new Vector2((i + 1) / 3f, 1f);
+            rect.offsetMin = new Vector2(i == 0 ? 40f : 8f, 8f);
+            rect.offsetMax = new Vector2(i == 2 ? -40f : -8f, -8f);
+
+            string next = rank < PilotTalents.Depth
+                ? (canLearn ? Loc.Pick("AL: ", "LEARN: ") : Loc.Pick("Sıradaki: ", "Next: ")) + PilotTalents.NodeText(branch, rank)
+                : Loc.Pick("TAMAMLANDI", "COMPLETE");
+
+            label.text = (rank > 0 ? Accent(PilotTalents.BranchTitle(branch)) : PilotTalents.BranchTitle(branch)) +
+                         "  " + rank + "/" + PilotTalents.Depth + "\n<size=62%>" + Dim(next) + "</size>";
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14f;
+            label.fontSizeMax = 28f;
+            button.interactable = canLearn;
+
+            button.onClick.AddListener(() =>
+            {
+                if (PilotTalents.Learn(pilot, branch))
+                {
+                    UIBuilder.PlayClick();
+                    Haptics.Light();
+                }
+
+                Rebuild();
+            });
         }
     }
 

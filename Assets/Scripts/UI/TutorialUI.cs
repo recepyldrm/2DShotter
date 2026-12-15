@@ -85,7 +85,7 @@ public class TutorialUI : MonoBehaviour
         ),
         new Page(
             "PİLOT UZMANLIKLARI",
-            "Bir pilotla 15 oyun oynayınca (ustalık 2) iki UZMANLIK'tan birini seçersin: örneğin DEMİR YUMRUK için KALE (+30 can) ya da SAVAŞÇI (ateş hızı cezası kalkar).\n\nSeçim PROFİL > PİLOTLAR'da, istediğin zaman değişir; bir sonraki oyunda geçerli olur."
+            "Bir pilotla 15 oyun oynayınca (ustalık 2) iki UZMANLIK'tan birini seçersin: örneğin DEMİR YUMRUK için KALE (+30 can) ya da SAVAŞÇI (ateş hızı cezası kalkar).\n\nHer 5 oyunda bir YETENEK PUANI kazanır, SALDIRI / SAVUNMA / DESTEK dallarına harcarsın (sıfırlamak ücretsiz). Hepsi PROFİL > PİLOTLAR'da; bir sonraki oyunda geçerli olur."
         ),
         new Page(
             "HER GÜN GEL",

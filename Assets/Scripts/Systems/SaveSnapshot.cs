@@ -62,6 +62,9 @@ public class SaveSnapshot
 
     public string selectedPilot;
 
+    // Pilot uzmanlık ve yetenek seçimleri "anahtar:değer"; en son değişen kayıt geçerli
+    public List<string> pilotChoices = new List<string>();
+
     // Oyunlar arası zorluk: sonraki klasik oyunun başlangıcı (0 = kayıt yok); en son değişen
     public float playerSkillStart;
 
@@ -129,10 +132,33 @@ public class SaveSnapshot
             modeBests = CaptureModeBests(),
             codexSeen = Codex.SeenList(),
             selectedPilot = PlayerPrefs.GetString(GameKeys.SelectedPilot, string.Empty),
+            pilotChoices = CapturePilotChoices(),
             playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f,
             ascensionUnlocked = AscensionLevels.Unlocked,
             ascensionSelected = PlayerPrefs.HasKey(GameKeys.Ascension) ? AscensionLevels.Selected : -1
         };
+    }
+
+    static List<string> CapturePilotChoices()
+    {
+        List<string> list = new List<string>();
+
+        foreach (Pilots.Pilot pilot in Pilots.All)
+        {
+            string spec = GameKeys.PilotSpecPrefix + pilot.id;
+            if (PlayerPrefs.HasKey(spec))
+                list.Add(spec + ":" + PlayerPrefs.GetInt(spec, -1).ToString(CultureInfo.InvariantCulture));
+
+            for (int i = 0; i < PilotTalents.BranchCount; i++)
+            {
+                string talent = PilotTalents.Key(pilot, (PilotTalents.Branch)i);
+                if (PlayerPrefs.HasKey(talent))
+                    list.Add(talent + ":" + PlayerPrefs.GetInt(talent, 0).ToString(CultureInfo.InvariantCulture));
+            }
+        }
+
+        list.Sort(StringComparer.Ordinal);
+        return list;
     }
 
     static List<string> CaptureModeBests()
@@ -202,6 +228,13 @@ public class SaveSnapshot
             PlayerPrefs.SetString(GameKeys.SelectedPilot, selectedPilot);
         }
 
+        foreach (KeyValuePair<string, int> choice in ParseUpgrades(pilotChoices))
+        {
+            if (choice.Key.StartsWith(GameKeys.PilotSpecPrefix, StringComparison.Ordinal) ||
+                choice.Key.StartsWith(GameKeys.PilotTalentPrefix, StringComparison.Ordinal))
+                PlayerPrefs.SetInt(choice.Key, choice.Value);
+        }
+
         if (playerSkillStart > 0f)
         {
             PlayerPrefs.SetFloat(GameKeys.PlayerSkillStart, playerSkillStart);
@@ -259,6 +292,8 @@ public class SaveSnapshot
             codexSeen = Union(a.codexSeen, b.codexSeen),
             selectedPilot = !string.IsNullOrEmpty(newer.selectedPilot) ? newer.selectedPilot :
                             (a == newer ? b.selectedPilot : a.selectedPilot),
+            pilotChoices = newer.pilotChoices != null && newer.pilotChoices.Count > 0 ? newer.pilotChoices :
+                           (a == newer ? b.pilotChoices : a.pilotChoices),
             playerSkillStart = newer.playerSkillStart > 0f ? newer.playerSkillStart :
                                (a == newer ? b.playerSkillStart : a.playerSkillStart),
             ascensionUnlocked = Math.Max(a.ascensionUnlocked, b.ascensionUnlocked),

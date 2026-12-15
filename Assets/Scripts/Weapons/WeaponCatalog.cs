@@ -41,6 +41,14 @@ public static class WeaponCatalog
         // > 0 ise mermi çarptığı yerde bu yarıçapta tam hasarlı patlama yapar
         public float explosionRadius;
 
+        // > 0 ise her isabette yıldırım bu kadar yakın düşmana sıçrar (TESLA)
+        public int chainTargets;
+        public float chainRange = 3f;
+        public float chainDamage = 0.6f;   // sıçrayan yıldırımın hasar oranı
+
+        // > 0 ise mermi bu kadar saniye sonra oyuncuya geri döner ve dönüşte de vurur (BUMERANG)
+        public float returnAfter;
+
         // Mermi görünümü
         public Color tint = Color.white;
         public Vector2 scale = Vector2.one;
@@ -190,6 +198,42 @@ public static class WeaponCatalog
         synthSound = SynthSounds.Sound.Laser
     };
 
+    public static readonly Weapon Tesla = new Weapon
+    {
+        id = "tesla",
+        title = "TESLA TÜFEĞİ",
+        description = "Her isabette yıldırım 2 yakın düşmana sıçrar. Kalabalığa karşı çok etkili.",
+        price = 3500,
+        fireIntervalMultiplier = 1.25f,
+        damageMultiplier = 0.75f,
+        speedMultiplier = 1.6f,
+        chainTargets = 2,
+        chainRange = 3.2f,
+        chainDamage = 0.6f,
+        tint = new Color(0.55f, 0.85f, 1f, 1f),
+        scale = new Vector2(1.3f, 0.45f),
+        soundPitch = 1.7f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Laser
+    };
+
+    public static readonly Weapon BoomerangLauncher = new Weapon
+    {
+        id = "boomerang",
+        title = "BUMERANG ATAR",
+        description = "Dönen bıçaklar ileri gidip geri döner; gidişte ve dönüşte toplam 8 düşmanı keser.",
+        price = 2800,
+        fireIntervalMultiplier = 1.9f,
+        damageMultiplier = 0.8f,
+        speedMultiplier = 0.85f,
+        extraPierce = 7,   // ilk isabet + 7 delme = atış başına 8 düşman
+        returnAfter = 0.55f,
+        lifetimeMultiplier = 1f,
+        tint = new Color(1f, 0.92f, 0.8f, 1f),
+        scale = new Vector2(1.1f, 1.1f),
+        soundPitch = 0.8f
+    };
+
     public static readonly Weapon[] All =
     {
         Rifle,
@@ -199,7 +243,9 @@ public static class WeaponCatalog
         Laser,
         Sniper,
         PlasmaCannon,
-        Rocket
+        Rocket,
+        BoomerangLauncher,
+        Tesla
     };
 
     public static Weapon Find(string id)

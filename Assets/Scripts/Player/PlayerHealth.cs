@@ -175,7 +175,8 @@ public class PlayerHealth : MonoBehaviour
 
         // ZIRH KAPLAMA (kalıcı) ve ZIRH (kart): alınan hasar azalır (en az 1)
         float armor = PermanentUpgrades.DamageTakenMultiplier *
-                      (PlayerStats.Instance != null ? PlayerStats.Instance.damageTakenMultiplier * PlayerStats.Instance.incomingDamageMultiplier : 1f);
+                      (PlayerStats.Instance != null ? PlayerStats.Instance.damageTakenMultiplier * PlayerStats.Instance.incomingDamageMultiplier : 1f) *
+                      PilotTalents.ActiveDamageTaken;
         damage = Mathf.Max(1, Mathf.RoundToInt(damage * armor));
 
         // Hardcore modu: her vuruş öldürür.
@@ -230,6 +231,10 @@ public class PlayerHealth : MonoBehaviour
         // ÇILGIN TETİK laneti: iyileşme azalır
         if (PlayerStats.Instance != null && PlayerStats.Instance.healingMultiplier < 1f && amount > 0)
             amount = Mathf.Max(1, Mathf.RoundToInt(amount * PlayerStats.Instance.healingMultiplier));
+
+        // Pilot yeteneği (SAVUNMA): iyileşme artar
+        if (PilotTalents.ActiveHealing > 1f && amount > 0)
+            amount = Mathf.RoundToInt(amount * PilotTalents.ActiveHealing);
 
         // Zorluk kademesi 7: iyileşme azalır
         if (AscensionLevels.HealingMultiplier < 1f && amount > 0)
