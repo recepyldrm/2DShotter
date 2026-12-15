@@ -51,19 +51,48 @@ public class Bullet : MonoBehaviour
     private float weaponChainRange;
     private float weaponChainDamage;
 
-    // BUMERANG: ileri gider, sonra oyuncuya döner (dönüşte de vurur)
-    private const float ReturnSpinSpeed = 900f;
-    private const float ReturnCatchDistance = 0.6f;
-    private float returnAfter;
-    private float returnTimer;
-    private bool returning;
-    private Vector3 travelDirection;
+    // DONDURUCU TÜFEK: yavaşlatır, kısa sürede N isabet alan donar
+    public const float ChillWindow = 2.5f;
+    public const float FreezeSlow = 0.95f;
+    public const float FreezeDuration = 1f;
+    private float weaponChillSlow;
+    private float weaponChillDuration;
+    private int weaponChillFreezeHits;
+    private struct ChillState { public int hits; public float lastHit; public float frozenUntil; }
+    private static readonly Dictionary<EnemyHealth, ChillState> chill = new Dictionary<EnemyHealth, ChillState>();
+
+    // KIZIŞAN TÜFEK: aynı hedefe art arda isabet hasarı artırır
+    private float weaponRampPerHit;
+    private float weaponRampMax;
+    private static EnemyHealth rampTarget;
+    private static int rampStacks;
+    public static int RampStacks => rampStacks;
+    private static readonly Color HotTint = new Color(1f, 0.45f, 0.25f, 1f);
+
+    // VAMPİR TÜFEĞİ: hasarın bir kısmı can olur (saniyelik üst sınırla)
+    public const float VampireHealCap = 0.025f;   // saniyede en fazla can oranı
+    private float weaponLifesteal;
+    private static float vampireCarry;
+    private static float vampireWindowStart = -10f;
+    private static float vampireHealedInWindow;
+
+    // PARÇA TABANCASI
+    private int weaponShardCount;
+    private float weaponShardRange;
+    private float weaponShardDamage;
 
     // Havuzdan gelen mermi her atışta silaha göre boyanıp boyutlandırılır.
     private SpriteRenderer spriteRenderer;
     private Vector3 defaultScale;
     private Color defaultColor = Color.white;
     private Sprite defaultSprite;
+
+    // Mermi ekranın sonuna kadar gider: ekrandan çıkınca havuza döner.
+    // Ömür yalnızca güvenlik sınırı (yavaş mermiler de ekranı geçebilsin).
+    private const float MinLifetime = 10f;
+    private const float OffscreenMargin = 1f;
+    private static int boundsFrame = -1;
+    private static Rect viewBounds;
 
     void Awake()
     {
@@ -90,17 +119,22 @@ public class Bullet : MonoBehaviour
         weaponCritBonus = weapon.bonusCritChance;
         remainingPiercing += weapon.extraPierce;
         weaponChainTargets = weapon.chainTargets;
+        weaponChillSlow = weapon.chillSlow;
+        weaponChillDuration = weapon.chillDuration;
+        weaponChillFreezeHits = weapon.chillFreezeHits;
+        weaponRampPerHit = weapon.rampPerHit;
+        weaponRampMax = weapon.rampMax;
+        weaponLifesteal = weapon.lifesteal;
+        weaponShardCount = weapon.shardCount;
+        weaponShardRange = weapon.shardRange;
+        weaponShardDamage = weapon.shardDamage;
         weaponChainRange = weapon.chainRange;
         weaponChainDamage = weapon.chainDamage;
 
-        returnAfter = weapon.returnAfter;
-        returnTimer = returnAfter;
-        returning = false;
-        travelDirection = transform.right;
-
         // Menzil = ömür
         CancelInvoke(nameof(ReturnToPool));
-        Invoke(nameof(ReturnToPool), lifetime * weapon.lifetimeMultiplier);
+        float life = Mathf.Max(lifetime * weapon.lifetimeMultiplier, MinLifetime);
+        Invoke(nameof(ReturnToPool), life);
 
         // İRİ MERMİ kartı: görünüm ve isabet alanı büyür
         float size = PlayerStats.Instance != null ? PlayerStats.Instance.bulletSizeMultiplier : 1f;
@@ -114,11 +148,20 @@ public class Bullet : MonoBehaviour
         if (spriteRenderer != null)
         {
             // Mermi görünümü seçiliyse onun rengi, değilse silahın rengi
-            spriteRenderer.color = defaultColor * (tintOverride ?? weapon.tint);
+            Color tint = tintOverride ?? weapon.tint;
+            spriteRenderer.color = defaultColor * tint;
 
-            // Bumerang atar: mermi yerine dönen bumerang görünür
-            if (returnAfter > 0f)
-                spriteRenderer.sprite = Boomerang.BoomerangSprite;
+            // Silahın kendi çizilmiş mermisi (kendi renkleriyle; mermi görünümü seçiliyse o renge boyanır)
+            Sprite drawn = WeaponBulletSprites.For(weapon);
+            if (drawn != null)
+            {
+                spriteRenderer.sprite = drawn;
+                spriteRenderer.color = tint == weapon.tint ? Color.white : Color.Lerp(Color.white, tint, 0.75f);
+            }
+
+            // KIZIŞAN: mermi ısındıkça kızarır
+            if (weaponRampPerHit > 0f && weaponRampMax > 0f)
+                spriteRenderer.color *= Color.Lerp(Color.white, HotTint, Mathf.Clamp01(rampStacks * weaponRampPerHit / weaponRampMax));
         }
     }
 
@@ -148,8 +191,10 @@ public class Bullet : MonoBehaviour
         weaponExplosionRadius = 0f;
         weaponCritBonus = 0f;
         weaponChainTargets = 0;
-        returnAfter = 0f;
-        returning = false;
+        weaponChillSlow = 0f;
+        weaponRampPerHit = 0f;
+        weaponLifesteal = 0f;
+        weaponShardCount = 0;
         transform.localScale = defaultScale;
 
         if (spriteRenderer != null)
@@ -192,6 +237,13 @@ public class Bullet : MonoBehaviour
     {
         float finalSpeed = speed * weaponSpeedMultiplier;
 
+        // Ekrandan çıkan mermi biter
+        if (IsOffscreen(transform.position))
+        {
+            ReturnToPool();
+            return;
+        }
+
         if (PlayerStats.Instance != null)
         {
             finalSpeed *=
@@ -199,49 +251,130 @@ public class Bullet : MonoBehaviour
                     .bulletSpeedMultiplier;
         }
 
-        // BUMERANG: dönerek ilerler, süre dolunca oyuncuya geri döner
-        if (returnAfter > 0f)
-        {
-            MoveBoomerang(finalSpeed);
-            return;
-        }
-
-        // Merminin baktığı yöne git (pompalının saçmaları yelpaze şeklinde dağılır).
+        // Merminin baktığı yöne düz git
         transform.position +=
             transform.right *
             finalSpeed *
             Time.deltaTime;
     }
 
-    void MoveBoomerang(float finalSpeed)
+    // KIZIŞAN: aynı hedefe art arda isabette yığın artar, hedef değişince sıfırlanır
+    public static float RampMultiplier(EnemyHealth target, float perHit, float max)
     {
-        returnTimer -= Time.deltaTime;
-
-        if (!returning && returnTimer <= 0f)
+        if (target != null && target == rampTarget && !target.IsDead())
         {
-            returning = true;
-
-            // Dönüş yolu uzun sürebilir: ömür yenilenir (oyuncuya ulaşınca biter)
-            CancelInvoke(nameof(ReturnToPool));
-            Invoke(nameof(ReturnToPool), returnAfter * 3f);
+            rampStacks = Mathf.Min(rampStacks + 1, Mathf.RoundToInt(max / perHit));
+        }
+        else
+        {
+            rampTarget = target;
+            rampStacks = 0;
         }
 
-        if (returning && PlayerHealth.Current != null)
-        {
-            Vector3 toPlayer = PlayerHealth.Current.transform.position - transform.position;
-            toPlayer.z = 0f;
+        return 1f + rampStacks * perHit;
+    }
 
-            if (toPlayer.magnitude <= ReturnCatchDistance)
+    // Vampir: küsurat birikir; bir saniyelik pencerede en fazla VampireHealCap * can
+    public static int Lifesteal(float amount)
+    {
+        PlayerHealth player = PlayerHealth.Current;
+        if (player == null || amount <= 0f)
+            return 0;
+
+        float now = Time.time;
+        if (now - vampireWindowStart >= 1f)
+        {
+            vampireWindowStart = now;
+            vampireHealedInWindow = 0f;
+        }
+
+        float room = player.maxHealth * VampireHealCap - vampireHealedInWindow;
+        vampireCarry += Mathf.Min(amount, Mathf.Max(0f, room));
+        int heal = Mathf.FloorToInt(vampireCarry);
+
+        if (heal <= 0)
+            return 0;
+
+        vampireCarry -= heal;
+        vampireHealedInWindow += heal;
+
+        if (!player.IsFullHealth)
+            player.Heal(heal);
+
+        return heal;
+    }
+
+    public static void ResetWeaponStates()
+    {
+        vampireCarry = 0f;
+        vampireHealedInWindow = 0f;
+        vampireWindowStart = -10f;
+        rampTarget = null;
+        rampStacks = 0;
+        chill.Clear();
+    }
+
+    // DONDURUCU: yavaşlatır; pencere içinde yeterli isabet alan (boss değilse) donar
+    public static bool ApplyChill(EnemyHealth enemy, float slow, float duration, int freezeHits)
+    {
+        if (enemy == null)
+            return false;
+
+        EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+        if (movement == null)
+            movement = enemy.GetComponentInParent<EnemyMovement>();
+
+        float now = Time.time;
+        chill.TryGetValue(enemy, out ChillState state);
+
+        if (now - state.lastHit > ChillWindow)
+            state.hits = 0;
+
+        state.hits++;
+        state.lastHit = now;
+        bool froze = false;
+
+        if (!enemy.IsBoss && freezeHits > 0 && state.hits >= freezeHits)
+        {
+            state.hits = 0;
+            state.frozenUntil = now + FreezeDuration;
+            froze = true;
+
+            if (movement != null)
+                movement.ApplyFreeze(FreezeSlow, FreezeDuration);
+        }
+        else if (now >= state.frozenUntil && movement != null)
+        {
+            // Donmuşken zayıf yavaşlatma donmayı kısaltmasın
+            movement.ApplyFreeze(slow, duration);
+        }
+
+        chill[enemy] = state;
+        return froze;
+    }
+
+    // Kameranın gördüğü alan (her karede bir kez hesaplanır)
+    static bool IsOffscreen(Vector3 position)
+    {
+        if (boundsFrame != Time.frameCount)
+        {
+            boundsFrame = Time.frameCount;
+            Camera cam = Camera.main;
+
+            if (cam == null || !cam.orthographic)
             {
-                ReturnToPool();
-                return;
+                viewBounds = Rect.zero;
             }
-
-            travelDirection = toPlayer.normalized;
+            else
+            {
+                float h = cam.orthographicSize;
+                float w = h * cam.aspect;
+                Vector3 c = cam.transform.position;
+                viewBounds = new Rect(c.x - w - OffscreenMargin, c.y - h - OffscreenMargin, (w + OffscreenMargin) * 2f, (h + OffscreenMargin) * 2f);
+            }
         }
 
-        transform.position += travelDirection * finalSpeed * Time.deltaTime;
-        transform.Rotate(0f, 0f, ReturnSpinSpeed * Time.deltaTime);
+        return viewBounds.width > 0f && !viewBounds.Contains(position);
     }
 
     // ==================================
@@ -289,6 +422,10 @@ public class Bullet : MonoBehaviour
 
         // Seçili silahın mermi başı hasarı (örn. pompalı saçması zayıf, roket güçlü)
         multiplier *= weaponDamageMultiplier;
+
+        // KIZIŞAN TÜFEK: aynı düşmana art arda isabet
+        if (weaponRampPerHit > 0f)
+            multiplier *= RampMultiplier(enemyHealth, weaponRampPerHit, weaponRampMax);
 
         // Günlük meydan okuma "Cam Top" kuralı
         multiplier *= DailyChallenge.PlayerDamageMultiplier;
@@ -376,6 +513,15 @@ public class Bullet : MonoBehaviour
             isCritical ? DamageNumbers.Style.Critical : DamageNumbers.Style.Normal
         );
 
+        // VAMPİR TÜFEĞİ: hasarın bir kısmı can olarak döner
+        if (weaponLifesteal > 0f)
+            Lifesteal(finalDamage * weaponLifesteal);
+
+        // PARÇA TABANCASI: öldürülen düşman parçalara ayrılır
+        if (weaponShardCount > 0 && enemyHealth.IsDead())
+            ShardBurst.Burst(enemyHealth.transform.position, enemyHealth, weaponShardCount, weaponShardRange,
+                             Mathf.Max(1, Mathf.RoundToInt(finalDamage * weaponShardDamage)));
+
         // ==================================
         // BURN BULLET
         // ==================================
@@ -419,6 +565,10 @@ public class Bullet : MonoBehaviour
                 );
             }
         }
+
+        // DONDURUCU TÜFEK
+        if (weaponChillSlow > 0f)
+            ApplyChill(enemyHealth, weaponChillSlow, weaponChillDuration, weaponChillFreezeHits);
 
         // ==================================
         // KIRILGANLIK KARTI

@@ -139,6 +139,10 @@ public class PrefsSandbox
             keys.Add(GameKeys.WeaponLevelPrefix + weapon.id);
         }
 
+        for (int difficulty = 0; difficulty < 3; difficulty++)
+            for (int ascension = 0; ascension <= AscensionLevels.Max; ascension++)
+                keys.Add(GhostRecord.Key(difficulty, ascension));
+
         foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
         {
             keys.Add(GameKeys.PermanentUpgradePrefix + upgrade.id);

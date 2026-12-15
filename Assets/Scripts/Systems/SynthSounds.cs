@@ -30,7 +30,16 @@ public static class SynthSounds
         Boomerang,   // bumerang: dönen "vuuv"
         Plane,       // hava desteği: pervane motoru, yaklaşıp uzaklaşan
         BombWhistle, // düşen bomba: alçalan ıslık
-        Curse        // lanetli kart: uğursuz alçak akor
+        Curse,       // lanetli kart: uğursuz alçak akor
+
+        // Silah sesleri (devam)
+        Pistol,      // çift tabanca: kısa, keskin "pat"
+        Plasma,      // plazma: dalgalı, tok "bvuum"
+        Tesla,       // tesla: cızırtılı elektrik çatlaması
+        Cryo,        // dondurucu: kristal "tın" + buzlu fısıltı
+        Heat,        // kızışan: tok, cızırtılı ateş patlaması
+        Vampire,     // vampir: boğuk vuruş + emme sesi
+        Shard        // parça: cam kırılması gibi keskin çatlama
     }
 
     private const int SampleRate = 22050;
@@ -76,6 +85,13 @@ public static class SynthSounds
             case Sound.Plane: return Build("Plane", 1.9f, Plane);
             case Sound.BombWhistle: return Build("BombWhistle", 0.45f, BombWhistle);
             case Sound.Curse: return Build("Curse", 1f, Curse);
+            case Sound.Pistol: return Build("Pistol", 0.1f, Pistol);
+            case Sound.Plasma: return Build("Plasma", 0.32f, Plasma);
+            case Sound.Tesla: return Build("Tesla", 0.22f, Tesla);
+            case Sound.Cryo: return Build("Cryo", 0.26f, Cryo);
+            case Sound.Heat: return Build("Heat", 0.16f, Heat);
+            case Sound.Vampire: return Build("Vampire", 0.24f, Vampire);
+            case Sound.Shard: return Build("Shard", 0.18f, Shard);
             default: return Build("QuestComplete", 0.42f, QuestComplete);
         }
     }
@@ -310,6 +326,71 @@ public static class SynthSounds
         float wobble = 1f + 0.02f * Sine(6f, t);
         float chord = Sine(110f * wobble, t) * 0.35f + Sine(155.6f * wobble, t) * 0.25f + Sine(233f, t) * 0.15f;
         return (chord + Noise() * 0.08f) * Mathf.Exp(-p * 2.5f) * Mathf.Min(1f, p * 20f) * 0.8f;
+    }
+
+    // Tabanca: keskin çatlama + kısa, tiz gövde
+    static float Pistol(float t, float p)
+    {
+        float crack = Noise() * Mathf.Exp(-t * 110f) * 0.9f;
+        float snap = Sine(Mathf.Lerp(1500f, 500f, Mathf.Sqrt(p)), t) * 0.3f * Mathf.Exp(-p * 9f);
+        float body = Sine(Mathf.Lerp(220f, 140f, p), t) * 0.5f * Mathf.Exp(-p * 7f);
+        return crack + snap + body;
+    }
+
+    // Plazma: alçalan, titreşen tok ton + kısa yükselen şarj
+    static float Plasma(float t, float p)
+    {
+        float charge = t < 0.04f ? Sine(Mathf.Lerp(300f, 900f, t / 0.04f), t) * 0.25f : 0f;
+        float wobble = 1f + 0.12f * Sine(28f, t);
+        float tone = Sine(Mathf.Lerp(190f, 70f, p) * wobble, t) * 0.55f + Sine(Mathf.Lerp(380f, 140f, p) * wobble, t) * 0.2f;
+        float fizz = Noise() * 0.08f * (1f - p);
+        return (charge + (tone + fizz) * Mathf.Exp(-p * 3f) * Mathf.Min(1f, t * 60f)) * 0.75f;
+    }
+
+    // Tesla: elektrik vızıltısı (kesik kare dalga) + rastgele çatırtı + tiz zap
+    static float Tesla(float t, float p)
+    {
+        float buzz = Mathf.Sign(Sine(110f, t)) * 0.18f * (0.5f + 0.5f * Mathf.Sign(Sine(37f, t)));
+        float crackle = noise.NextDouble() < 0.08 ? Noise() * 0.9f : Noise() * 0.12f;
+        float zap = Sine(Mathf.Lerp(2600f, 900f, p), t) * 0.22f * Mathf.Exp(-p * 6f);
+        return (buzz + crackle + zap) * Mathf.Exp(-p * 3.5f) * 0.8f;
+    }
+
+    // Dondurucu: yüksek kristal tınılar + sönen buz fısıltısı
+    static float Cryo(float t, float p)
+    {
+        float ring = (Sine(2350f, t) * 0.3f + Sine(3520f, t) * 0.18f + Sine(4710f, t) * 0.1f) * Mathf.Exp(-p * 7f);
+        float hiss = Noise() * 0.22f * Mathf.Exp(-p * 4f) * (0.6f + 0.4f * Sine(60f, t));
+        float click = Noise() * Mathf.Exp(-t * 140f) * 0.6f;
+        return (ring + hiss + click) * 0.8f;
+    }
+
+    // Kızışan: kısa tok patlama + cızırtılı, alçalan sıcak ton
+    static float Heat(float t, float p)
+    {
+        float crack = Noise() * Mathf.Exp(-t * 80f) * 0.7f;
+        float tone = Mathf.Sign(Sine(Mathf.Lerp(420f, 180f, p), t)) * 0.2f + Sine(Mathf.Lerp(210f, 90f, p), t) * 0.45f;
+        float sizzle = Noise() * 0.1f * (1f - p);
+        return crack + (tone + sizzle) * Mathf.Exp(-p * 5f);
+    }
+
+    // Vampir: alçak, boğuk vuruş ve ardından yükselen kısa emme sesi
+    static float Vampire(float t, float p)
+    {
+        float thump = Sine(Mathf.Lerp(110f, 55f, p), t) * 0.7f * Mathf.Exp(-p * 9f);
+        float crack = Noise() * Mathf.Exp(-t * 90f) * 0.5f;
+        float local = t - 0.06f;
+        float slurp = local > 0f ? Sine(Mathf.Lerp(180f, 420f, local / 0.18f), local) * 0.22f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(local / 0.18f)) : 0f;
+        return thump + crack + slurp;
+    }
+
+    // Parça: keskin çatlama ve dağılan cam tınıları
+    static float Shard(float t, float p)
+    {
+        float crack = Noise() * Mathf.Exp(-t * 70f) * 0.9f;
+        float glass = (Sine(2900f + 400f * Sine(70f, t), t) * 0.2f + Sine(4100f, t) * 0.12f) * Mathf.Exp(-p * 6f);
+        float body = Sine(Mathf.Lerp(260f, 150f, p), t) * 0.35f * Mathf.Exp(-p * 8f);
+        return crack + glass + body;
     }
 
     // Görev tamamlandı: iki notalı kısa "ding-dong"

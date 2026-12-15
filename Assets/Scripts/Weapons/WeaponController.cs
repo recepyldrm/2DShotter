@@ -19,6 +19,9 @@ public class WeaponController : MonoBehaviour
     private float levelFireRateBonus = 1f;
     private Color bulletTint = Color.white;
 
+    // Çok mermili atışta mermiler arası mesafe (aynı hizada art arda)
+    private const float PelletSpacing = 0.22f;
+
     public WeaponCatalog.Weapon CurrentWeapon => weapon;
 
     // Her atışta (oyuncunun ateş animasyonu bunu dinler)
@@ -102,28 +105,15 @@ public class WeaponController : MonoBehaviour
         // Pompalı gibi silahlar tek atışta yelpaze şeklinde birden çok mermi atar.
         int pellets = Mathf.Max(1, weapon.pellets);
 
+        // Bütün mermiler tek çizgide, düz gider. Çok mermili silahlarda
+        // (pompalı, çifte tabanca) mermiler aynı hizada art arda dizilir.
         for (int i = 0; i < pellets; i++)
         {
-            float angle = 0f;
-
-            if (pellets > 1)
-            {
-                float t = i / (float)(pellets - 1);
-                angle = Mathf.Lerp(-weapon.spreadAngle / 2f, weapon.spreadAngle / 2f, t);
-
-                // Hafif rastgelelik: her atış birebir aynı görünmesin.
-                angle += Random.Range(-2f, 2f);
-            }
-
-            // Minigun gibi silahlarda her mermi biraz farklı yöne gider.
-            if (weapon.randomSpread > 0f)
-            {
-                angle += Random.Range(-weapon.randomSpread, weapon.randomSpread);
-            }
+            Vector3 position = firePoint.position - Vector3.right * (i * PelletSpacing);
 
             SpawnBullet(
-                firePoint.position,
-                Quaternion.Euler(0f, 0f, angle),
+                position,
+                Quaternion.identity,
                 shotMultiplier
             );
         }

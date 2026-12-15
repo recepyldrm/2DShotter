@@ -338,14 +338,20 @@ public class WeaponsUI : MonoBehaviour
         if (weapon.bonusCritChance > 0f)
             parts.Add("+" + Loc.Pick("%" + Mathf.RoundToInt(weapon.bonusCritChance * 100f) + " kritik", Mathf.RoundToInt(weapon.bonusCritChance * 100f) + "% crit"));
 
-        if (weapon.randomSpread >= 5f)
-            parts.Add(Loc.Pick("Dağınık atış", "Wide spread"));
+        if (weapon.chillSlow > 0f)
+            parts.Add(Loc.Pick("Yavaşlatır, " + weapon.chillFreezeHits + " isabette dondurur", "Slows, freezes on " + weapon.chillFreezeHits + " hits"));
+
+        if (weapon.lifesteal > 0f)
+            parts.Add(Loc.Pick("Hasarın %" + Mathf.RoundToInt(weapon.lifesteal * 100f) + "'i can", Mathf.RoundToInt(weapon.lifesteal * 100f) + "% lifesteal"));
+
+        if (weapon.shardCount > 0)
+            parts.Add(Loc.Pick("Öldürünce " + weapon.shardCount + " parça", weapon.shardCount + " shards on kill"));
+
+        if (weapon.rampPerHit > 0f)
+            parts.Add(Loc.Pick("Art arda isabette x" + (1f + weapon.rampMax).ToString("0.#", CultureInfo.InvariantCulture) + "'e kadar", "Up to x" + (1f + weapon.rampMax).ToString("0.#", CultureInfo.InvariantCulture) + " on repeated hits"));
 
         if (weapon.explosionRadius > 0f)
             parts.Add(weapon.explosionRadius.ToString("0.#", CultureInfo.InvariantCulture) + Loc.Pick(" birim patlama", " unit blast"));
-
-        if (weapon.lifetimeMultiplier < 0.5f)
-            parts.Add(Loc.Pick("Kısa menzil", "Short range"));
 
         return string.Join("   ·   ", parts);
     }

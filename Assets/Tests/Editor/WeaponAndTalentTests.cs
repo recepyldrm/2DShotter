@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
-// TESLA TÜFEĞİ / BUMERANG ATAR ve pilot yetenek ağacı
+// TESLA TÜFEĞİ, silah sesleri/mermileri ve pilot yetenek ağacı
 public class WeaponAndTalentTests
 {
     private PrefsSandbox sandbox;
@@ -23,7 +23,7 @@ public class WeaponAndTalentTests
     [Test]
     public void NewWeapons_AreListedTranslatedAndHaveTheirMechanic()
     {
-        foreach (WeaponCatalog.Weapon weapon in new[] { WeaponCatalog.Tesla, WeaponCatalog.BoomerangLauncher })
+        foreach (WeaponCatalog.Weapon weapon in new[] { WeaponCatalog.Tesla, WeaponCatalog.Cryo, WeaponCatalog.Heat, WeaponCatalog.Vampire, WeaponCatalog.Shard })
         {
             CollectionAssert.Contains(WeaponCatalog.All, weapon);
             Assert.AreSame(weapon, WeaponCatalog.Find(weapon.id));
@@ -34,10 +34,8 @@ public class WeaponAndTalentTests
 
         Assert.Greater(WeaponCatalog.Tesla.chainTargets, 0, "tesla sıçrar");
         Assert.Greater(WeaponCatalog.Tesla.chainDamage, 0f);
-        Assert.Greater(WeaponCatalog.BoomerangLauncher.returnAfter, 0f, "bumerang geri döner");
-        Assert.AreEqual(7, WeaponCatalog.BoomerangLauncher.extraPierce, "bumerang atış başına 8 düşman keser");
         Assert.AreEqual(0, WeaponCatalog.Rifle.chainTargets);
-        Assert.AreEqual(0f, WeaponCatalog.Rifle.returnAfter);
+        Assert.IsNull(WeaponCatalog.Find("boomerang"), "bumerang atar kaldırıldı");
     }
 
     [Test]
@@ -96,5 +94,136 @@ public class WeaponAndTalentTests
         for (int b = 0; b < PilotTalents.BranchCount; b++)
             for (int i = 0; i < PilotTalents.Depth; i++)
                 Assert.IsNotEmpty(PilotTalents.NodeText((PilotTalents.Branch)b, i));
+    }
+
+    [Test]
+    public void EveryWeapon_HasItsOwnShotSound_AndBulletLook()
+    {
+        System.Collections.Generic.HashSet<SynthSounds.Sound> used = new System.Collections.Generic.HashSet<SynthSounds.Sound>();
+
+        foreach (WeaponCatalog.Weapon weapon in WeaponCatalog.All)
+        {
+            if (weapon == WeaponCatalog.Rifle)
+                continue;   // tüfek orijinal ses ve mermi görselini kullanır
+
+            Assert.IsTrue(weapon.useSynthSound, weapon.id + " kendi sesini çalmalı");
+            Assert.IsTrue(used.Add(weapon.synthSound), weapon.id + " başka bir silahla aynı sesi çalıyor");
+
+            AudioClip clip = SynthSounds.Get(weapon.synthSound);
+            float[] data = new float[clip.samples];
+            clip.GetData(data, 0);
+            float peak = 0f;
+            foreach (float v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
+            Assert.Greater(peak, 0.15f, weapon.id + " sesi çok kısık");
+            Assert.LessOrEqual(clip.length, 0.5f, weapon.id + " ateş sesi çok uzun");
+
+            Sprite sprite = WeaponBulletSprites.For(weapon);
+            Assert.IsNotNull(sprite, weapon.id + " mermisinin çizimi yok");
+            Assert.AreSame(sprite, WeaponBulletSprites.For(weapon), "çizim önbellekten gelmeli");
+
+            Color[] pixels = sprite.texture.GetPixels();
+            int opaque = 0;
+            foreach (Color c in pixels) if (c.a > 0.5f) opaque++;
+            Assert.Greater(opaque, pixels.Length / 20, weapon.id + " mermisi neredeyse boş");
+        }
+    }
+
+    static EnemyHealth MakeEnemy(bool boss = false)
+    {
+        EnemyHealth enemy = new GameObject("TestEnemy").AddComponent<EnemyHealth>();
+        if (boss)
+            typeof(EnemyHealth).GetField("bossHealthMultiplier", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(enemy, 3f);
+        return enemy;
+    }
+
+    [Test]
+    public void HeatRifle_RampsOnSameTarget_AndResetsOnSwitch()
+    {
+        Bullet.ResetWeaponStates();
+        EnemyHealth a = MakeEnemy(), b = MakeEnemy();
+        try
+        {
+            WeaponCatalog.Weapon w = WeaponCatalog.Heat;
+            Assert.AreEqual(1f, Bullet.RampMultiplier(a, w.rampPerHit, w.rampMax), 0.001f, "ilk isabet normal");
+            Assert.AreEqual(1.1f, Bullet.RampMultiplier(a, w.rampPerHit, w.rampMax), 0.001f);
+            Assert.AreEqual(1.2f, Bullet.RampMultiplier(a, w.rampPerHit, w.rampMax), 0.001f);
+            for (int i = 0; i < 20; i++) Bullet.RampMultiplier(a, w.rampPerHit, w.rampMax);
+            Assert.AreEqual(1f + w.rampMax, Bullet.RampMultiplier(a, w.rampPerHit, w.rampMax), 0.001f, "en fazla iki katı");
+            Assert.AreEqual(1f, Bullet.RampMultiplier(b, w.rampPerHit, w.rampMax), 0.001f, "hedef değişince soğur");
+        }
+        finally
+        {
+            Object.DestroyImmediate(a.gameObject);
+            Object.DestroyImmediate(b.gameObject);
+            Bullet.ResetWeaponStates();
+        }
+    }
+
+    [Test]
+    public void CryoRifle_FreezesOnThirdHit_ButNotBosses()
+    {
+        Bullet.ResetWeaponStates();
+        EnemyHealth enemy = MakeEnemy(), boss = MakeEnemy(true);
+        try
+        {
+            WeaponCatalog.Weapon w = WeaponCatalog.Cryo;
+            Assert.Greater(w.chillSlow, 0f);
+            Assert.IsFalse(Bullet.ApplyChill(enemy, w.chillSlow, w.chillDuration, w.chillFreezeHits));
+            Assert.IsFalse(Bullet.ApplyChill(enemy, w.chillSlow, w.chillDuration, w.chillFreezeHits));
+            Assert.IsTrue(Bullet.ApplyChill(enemy, w.chillSlow, w.chillDuration, w.chillFreezeHits), "3. isabette donar");
+            Assert.IsFalse(Bullet.ApplyChill(enemy, w.chillSlow, w.chillDuration, w.chillFreezeHits), "sayaç sıfırlanır");
+
+            for (int i = 0; i < 6; i++)
+                Assert.IsFalse(Bullet.ApplyChill(boss, w.chillSlow, w.chillDuration, w.chillFreezeHits), "boss donmaz");
+        }
+        finally
+        {
+            Object.DestroyImmediate(enemy.gameObject);
+            Object.DestroyImmediate(boss.gameObject);
+            Bullet.ResetWeaponStates();
+        }
+    }
+
+    [Test]
+    public void VampireRifle_HealsAPartOfDamage_WithPerSecondCap()
+    {
+        Bullet.ResetWeaponStates();
+        const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+        PlayerHealth player = new GameObject("TestPlayer").AddComponent<PlayerHealth>();
+        System.Reflection.PropertyInfo current = typeof(PlayerHealth).GetProperty("Current", Any);
+        object previous = current.GetValue(null);
+        try
+        {
+            current.SetValue(null, player);
+            player.maxHealth = 100;
+            typeof(PlayerHealth).GetField("currentHealth", Any).SetValue(player, 50);
+
+            Assert.Greater(WeaponCatalog.Vampire.lifesteal, 0f);
+            Assert.AreEqual(0, Bullet.Lifesteal(10f * 0.06f), "küsurat birikir");
+            int total = 0;
+            for (int i = 0; i < 40; i++)
+                total += Bullet.Lifesteal(100f * WeaponCatalog.Vampire.lifesteal);
+
+            Assert.Greater(total, 0);
+            Assert.LessOrEqual(total, Mathf.CeilToInt(100 * Bullet.VampireHealCap) + 1, "saniyelik sınır");
+            Assert.AreEqual(50 + total, (int)typeof(PlayerHealth).GetField("currentHealth", Any).GetValue(player));
+        }
+        finally
+        {
+            current.SetValue(null, previous);
+            Object.DestroyImmediate(player.gameObject);
+            Bullet.ResetWeaponStates();
+        }
+    }
+
+    [Test]
+    public void ShardPistol_HasShardsAndOwnLook()
+    {
+        WeaponCatalog.Weapon w = WeaponCatalog.Shard;
+        Assert.Greater(w.shardCount, 0);
+        Assert.Greater(w.shardRange, 0f);
+        Assert.That(w.shardDamage, Is.InRange(0.1f, 1f));
+        Assert.AreEqual(0, WeaponCatalog.Rifle.shardCount);
+        Assert.AreEqual(0f, WeaponCatalog.Rifle.lifesteal);
     }
 }

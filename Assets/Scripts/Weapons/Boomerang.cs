@@ -163,7 +163,7 @@ public class Boomerang : MonoBehaviour
     }
 
     // V biçimli ahşap bumerang
-    public static Sprite BoomerangSprite
+    static Sprite BoomerangSprite
     {
         get
         {

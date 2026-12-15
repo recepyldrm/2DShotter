@@ -36,6 +36,7 @@ public static class RunSave
         public List<int> cardTypes = new List<int>();
         public List<int> cardRarities = new List<int>();
         public List<int> relics = new List<int>();
+        public List<int> ghostSamples = new List<int>();   // hayalet rekor için skor örnekleri
         public long savedAt;
     }
 
@@ -163,6 +164,7 @@ public static class RunSave
             LevelUpCardManager.Instance.RestoreCards(data.cardTypes, data.cardRarities, data.swapsDone);
 
         BossRelics.Restore(data.relics);
+        GhostRecord.Restore(data.ghostSamples);
 
         game.RestoreRun(data);
 

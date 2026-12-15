@@ -46,8 +46,22 @@ public static class WeaponCatalog
         public float chainRange = 3f;
         public float chainDamage = 0.6f;   // sıçrayan yıldırımın hasar oranı
 
-        // > 0 ise mermi bu kadar saniye sonra oyuncuya geri döner ve dönüşte de vurur (BUMERANG)
-        public float returnAfter;
+        // > 0 ise isabet düşmanı yavaşlatır; kısa sürede chillFreezeHits isabet alan donar (DONDURUCU)
+        public float chillSlow;
+        public float chillDuration = 1.5f;
+        public int chillFreezeHits = 3;
+
+        // > 0 ise aynı düşmana art arda her isabet hasarı bu kadar artırır, en fazla rampMax (KIZIŞAN)
+        public float rampPerHit;
+        public float rampMax = 1f;
+
+        // > 0 ise verilen hasarın bu oranı can olarak döner (saniyede en fazla Bullet.VampireHealCap) (VAMPİR)
+        public float lifesteal;
+
+        // > 0 ise öldürülen düşman bu kadar parçaya bölünüp yakındaki düşmanlara saçılır (PARÇA)
+        public int shardCount;
+        public float shardRange = 3.5f;
+        public float shardDamage = 0.5f;   // öldüren isabetin hasarına oranı
 
         // Mermi görünümü
         public Color tint = Color.white;
@@ -73,14 +87,12 @@ public static class WeaponCatalog
     {
         id = "shotgun",
         title = "POMPALI",
-        description = "Yelpaze şeklinde 5 saçma atar. Yakında yıkıcı, menzili kısa.",
+        description = "Tek atışta art arda 5 saçma atar; saçmalar aynı hizada ilerler.",
         price = 1500,
         fireIntervalMultiplier = 2.2f,
-        damageMultiplier = 0.55f,
+        damageMultiplier = 0.45f,
         pellets = 5,
-        spreadAngle = 32f,
         speedMultiplier = 0.9f,
-        lifetimeMultiplier = 0.18f,
         tint = new Color(1f, 0.85f, 0.35f, 1f),
         scale = new Vector2(0.7f, 0.7f),
         soundPitch = 0.75f,
@@ -114,7 +126,6 @@ public static class WeaponCatalog
         fireIntervalMultiplier = 3f,
         damageMultiplier = 2.5f,
         speedMultiplier = 0.6f,
-        lifetimeMultiplier = 1.5f,
         explosionRadius = 1.8f,
         tint = new Color(1f, 0.5f, 0.15f, 1f),
         scale = new Vector2(1.5f, 1.2f),
@@ -127,13 +138,11 @@ public static class WeaponCatalog
     {
         id = "minigun",
         title = "MİNİGUN",
-        description = "Mermi yağmuru: çok hızlı ama dağınık ateş eder.",
+        description = "Mermi yağmuru: çok hızlı ateş eder, mermi başı zayıf.",
         price = 2200,
         fireIntervalMultiplier = 0.4f,
         damageMultiplier = 0.45f,
-        randomSpread = 7f,
         speedMultiplier = 1.15f,
-        lifetimeMultiplier = 0.8f,
         tint = new Color(1f, 0.95f, 0.6f, 1f),
         scale = new Vector2(0.8f, 0.6f),
         soundPitch = 1.25f,
@@ -152,7 +161,6 @@ public static class WeaponCatalog
         extraPierce = 2,
         bonusCritChance = 0.3f,
         speedMultiplier = 2.6f,
-        lifetimeMultiplier = 1.4f,
         tint = new Color(0.75f, 1f, 0.45f, 1f),
         scale = new Vector2(2.6f, 0.45f),
         soundPitch = 0.65f,
@@ -169,14 +177,12 @@ public static class WeaponCatalog
         fireIntervalMultiplier = 0.6f,
         damageMultiplier = 0.5f,
         pellets = 2,
-        spreadAngle = 6f,
         speedMultiplier = 1.3f,
-        lifetimeMultiplier = 0.9f,
         tint = new Color(0.85f, 0.85f, 1f, 1f),
         scale = new Vector2(0.9f, 0.6f),
         soundPitch = 1.4f,
         useSynthSound = true,
-        synthSound = SynthSounds.Sound.Minigun
+        synthSound = SynthSounds.Sound.Pistol
     };
 
     public static readonly Weapon PlasmaCannon = new Weapon
@@ -188,14 +194,13 @@ public static class WeaponCatalog
         fireIntervalMultiplier = 2.2f,
         damageMultiplier = 1.6f,
         speedMultiplier = 0.7f,
-        lifetimeMultiplier = 1.6f,
         extraPierce = 3,
         explosionRadius = 0.9f,
         tint = new Color(0.8f, 0.4f, 1f, 1f),
         scale = new Vector2(1.6f, 1.6f),
         soundPitch = 0.6f,
         useSynthSound = true,
-        synthSound = SynthSounds.Sound.Laser
+        synthSound = SynthSounds.Sound.Plasma
     };
 
     public static readonly Weapon Tesla = new Weapon
@@ -214,24 +219,80 @@ public static class WeaponCatalog
         scale = new Vector2(1.3f, 0.45f),
         soundPitch = 1.7f,
         useSynthSound = true,
-        synthSound = SynthSounds.Sound.Laser
+        synthSound = SynthSounds.Sound.Tesla
     };
 
-    public static readonly Weapon BoomerangLauncher = new Weapon
+    public static readonly Weapon Cryo = new Weapon
     {
-        id = "boomerang",
-        title = "BUMERANG ATAR",
-        description = "Dönen bıçaklar ileri gidip geri döner; gidişte ve dönüşte toplam 8 düşmanı keser.",
-        price = 2800,
-        fireIntervalMultiplier = 1.9f,
+        id = "cryo",
+        title = "DONDURUCU TÜFEK",
+        description = "Buz mermileri düşmanı yavaşlatır; kısa sürede 3 kez vurulan düşman donar (boss'lar donmaz).",
+        price = 3000,
+        fireIntervalMultiplier = 1.1f,
         damageMultiplier = 0.8f,
-        speedMultiplier = 0.85f,
-        extraPierce = 7,   // ilk isabet + 7 delme = atış başına 8 düşman
-        returnAfter = 0.55f,
-        lifetimeMultiplier = 1f,
-        tint = new Color(1f, 0.92f, 0.8f, 1f),
-        scale = new Vector2(1.1f, 1.1f),
-        soundPitch = 0.8f
+        speedMultiplier = 1.2f,
+        chillSlow = 0.4f,
+        chillDuration = 1.5f,
+        chillFreezeHits = 3,
+        tint = new Color(0.6f, 0.92f, 1f, 1f),
+        scale = new Vector2(1.1f, 0.6f),
+        soundPitch = 1.2f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Cryo
+    };
+
+    public static readonly Weapon Heat = new Weapon
+    {
+        id = "heat",
+        title = "KIZIŞAN TÜFEK",
+        description = "Aynı düşmana art arda vurdukça mermiler ısınır: her isabet +%10 hasar, en fazla iki katı. Hedef değişince soğur.",
+        price = 3200,
+        fireIntervalMultiplier = 0.9f,
+        damageMultiplier = 0.75f,
+        speedMultiplier = 1.3f,
+        rampPerHit = 0.1f,
+        rampMax = 1f,
+        tint = new Color(1f, 0.6f, 0.3f, 1f),
+        scale = new Vector2(1f, 0.55f),
+        soundPitch = 1f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Heat
+    };
+
+    public static readonly Weapon Vampire = new Weapon
+    {
+        id = "vampire",
+        title = "VAMPİR TÜFEĞİ",
+        description = "Verdiğin hasarın %6'sı can olarak döner (saniyede en fazla canının %2,5'i). Hasarı biraz düşük.",
+        price = 3400,
+        fireIntervalMultiplier = 1f,
+        damageMultiplier = 0.85f,
+        speedMultiplier = 1.2f,
+        lifesteal = 0.06f,
+        tint = new Color(0.9f, 0.2f, 0.3f, 1f),
+        scale = new Vector2(1f, 0.6f),
+        soundPitch = 0.9f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Vampire
+    };
+
+    public static readonly Weapon Shard = new Weapon
+    {
+        id = "shard",
+        title = "PARÇA TABANCASI",
+        description = "Öldürdüğün düşman patlar; 3 parçası yakındaki düşmanlara uçup yarım hasar verir.",
+        price = 3600,
+        fireIntervalMultiplier = 1f,
+        damageMultiplier = 0.9f,
+        speedMultiplier = 1.3f,
+        shardCount = 3,
+        shardRange = 3.5f,
+        shardDamage = 0.5f,
+        tint = new Color(1f, 0.55f, 0.6f, 1f),
+        scale = new Vector2(1f, 0.6f),
+        soundPitch = 1.1f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Shard
     };
 
     public static readonly Weapon[] All =
@@ -244,8 +305,11 @@ public static class WeaponCatalog
         Sniper,
         PlasmaCannon,
         Rocket,
-        BoomerangLauncher,
-        Tesla
+        Tesla,
+        Cryo,
+        Heat,
+        Vampire,
+        Shard
     };
 
     public static Weapon Find(string id)

@@ -128,6 +128,13 @@ public class GameManager : MonoBehaviour
         // Boss kalıntıları: yeni oyun boş başlar (devam edilirse RunSave geri yükler)
         BossRelics.ResetRun();
 
+        // Hayalet rekor: skor örnekleri sıfırdan (devamda RunSave geri yükler), sol üstte fark
+        GhostRecord.ResetRun();
+
+        // Silah durumları (kızışma, donma sayaçları) önceki oyundan kalmasın
+        Bullet.ResetWeaponStates();
+        GhostHUD.Ensure();
+
         // Ara sıra kısa olaylar (klasik oyun)
         RunEvents.Ensure();
 
@@ -540,6 +547,9 @@ public class GameManager : MonoBehaviour
 
         isGameOver = true;
 
+        // Rekor kırıldıysa bu oyun yeni hayalet olur
+        GhostRecord.Submit(score, RunSeconds);
+
         // Ölünce devam kaydı silinir
         if (RunSave.Eligible)
             RunSave.Clear();
@@ -775,6 +785,7 @@ public class GameManager : MonoBehaviour
             data.shopBoosts = PlayerStats.Instance.shopBoosts;
 
         data.relics = BossRelics.Capture();
+        data.ghostSamples = GhostRecord.Capture();
 
         RunSave.Save(data);
     }
