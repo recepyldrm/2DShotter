@@ -41,6 +41,7 @@ public static class GameKeys
     public const string PilotTalentPrefix = "PilotTalent_";
     public const string GhostRecordPrefix = "GhostRecord_";
     public const string WeaponKillsPrefix = "WeaponKills_";
+    public const string PrestigeStars = "PrestigeStars";
     public const string QuestDate = "QuestDate";
     public const string QuestProgressPrefix = "QuestProgress_";
     public const string QuestClaimedPrefix = "QuestClaimed_";

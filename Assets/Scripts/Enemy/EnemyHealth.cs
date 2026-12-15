@@ -1396,6 +1396,9 @@ public class EnemyHealth : MonoBehaviour
         // Zorluk kademesi karşılığı
         multiplier *= AscensionLevels.GoldMultiplier;
 
+        // Prestij yıldızları
+        multiplier *= Prestige.GoldMultiplier;
+
         if (golden)
             multiplier *= GoldenKillMultiplier;
 

@@ -66,6 +66,13 @@ public class BuildCardUI : MonoBehaviour
     private RectTransform content;
     private Button closeButton;
     private Button photoButton;
+    private Button shareButton;
+    private bool busy;
+
+    // Paylaşım metni için son oyunun değerleri
+    private int lastScore;
+    private int lastKills;
+    private float lastSeconds;
     private TextMeshProUGUI savedText;
 
     public static void Show(int level, int kills, int score, float seconds)
@@ -77,8 +84,18 @@ public class BuildCardUI : MonoBehaviour
             ? LevelUpCardManager.Instance.HeldCards()
             : new List<CardEntry>();
 
+        instance.lastScore = score;
+        instance.lastKills = kills;
+        instance.lastSeconds = seconds;
         instance.Refresh(Capture(PlayerStats.Instance, cards), level, kills, score, seconds);
         instance.root.SetActive(true);
+    }
+
+    // Oyun özetindeki PAYLAŞ: kartı açar ve hemen paylaşır
+    public static void ShowAndShare(int level, int kills, int score, float seconds)
+    {
+        Show(level, kills, score, seconds);
+        instance.StartCoroutine(instance.TakePhoto(true));
     }
 
     public static void Hide()
@@ -128,15 +145,26 @@ public class BuildCardUI : MonoBehaviour
         photo.onClick.AddListener(() =>
         {
             UIBuilder.PlayClick();
-            StartCoroutine(TakePhoto());
+            StartCoroutine(TakePhoto(false));
+        });
+
+        // PAYLAŞ: kartın görüntüsü telefonun paylaşım menüsüyle
+        Button share = UIBuilder.CreateButton(theme, window, "ShareButton", Loc.Pick("PAYLAŞ", "SHARE"), true, out TextMeshProUGUI shareLabel);
+        UIBuilder.Place((RectTransform)share.transform, new Vector2(1f, 0f), new Vector2(-350f, 40f), new Vector2(260f, 70f));
+        shareLabel.fontSize = 30f;
+        share.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            StartCoroutine(TakePhoto(true));
         });
 
         // Fotoğrafta görünmeyecekler
         closeButton = close;
         photoButton = photo;
+        shareButton = share;
 
         savedText = UIBuilder.CreateText(theme, window, string.Empty, 22f, TextAlignmentOptions.Right, theme.greyLight);
-        UIBuilder.Place(savedText.rectTransform, new Vector2(1f, 0f), new Vector2(-350f, 40f), new Vector2(900f, 70f));
+        UIBuilder.Place(savedText.rectTransform, new Vector2(1f, 0f), new Vector2(-630f, 40f), new Vector2(880f, 70f));
         savedText.textWrappingMode = TextWrappingModes.Normal;
 
         root = canvas.gameObject;
@@ -156,7 +184,8 @@ public class BuildCardUI : MonoBehaviour
         string dimColor = ColorUtility.ToHtmlStringRGB(theme.greyLight);
         string header =
             Loc.T(WeaponCatalog.Selected.title) + "  <color=#" + dimColor + ">·</color>  " + Pilots.Selected.Title +
-            "  <color=#" + dimColor + ">·</color>  " + Difficulty.Label(Difficulty.Current) + "\n<size=80%><color=#" + dimColor + ">" +
+            "  <color=#" + dimColor + ">·</color>  " + Difficulty.Label(Difficulty.Current) +
+            (Prestige.Stars > 0 ? "  <color=#" + dimColor + ">·</color>  " + Prestige.Badge() : string.Empty) + "\n<size=80%><color=#" + dimColor + ">" +
             Loc.Pick("SV. ", "LV. ") + level + "   " + minutes.ToString("00") + ":" + secs.ToString("00") + "   " +
             kills + Loc.Pick(" öldürme   ", " kills   ") + Loc.Pick("Skor ", "Score ") + DamageReportUI.Format(score) + "</color></size>";
 
@@ -352,32 +381,32 @@ public class BuildCardUI : MonoBehaviour
         return y + height;
     }
 
-    // Butonlar gizlenip ekran PNG olarak kaydedilir
-    IEnumerator TakePhoto()
+    // Butonlar gizlenip ekran PNG olarak kaydedilir (share: paylaşım menüsü de açılır)
+    IEnumerator TakePhoto(bool share)
     {
+        if (busy)
+            yield break;
+
+        busy = true;
         Transform close = closeButton.transform;
         Transform photo = photoButton.transform;
+        Transform shareTransform = shareButton.transform;
         SetVisible(close, false);
         SetVisible(photo, false);
+        SetVisible(shareTransform, false);
         savedText.text = string.Empty;
 
+        // Yeni açılan kartın düzeni otursun
+        yield return null;
         yield return new WaitForEndOfFrame();
 
         Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
         string path = null;
+        byte[] png = null;
 
         try
         {
-            string folder = System.IO.Path.Combine(Application.persistentDataPath, "Screenshots");
-            System.IO.Directory.CreateDirectory(folder);
-            path = System.IO.Path.Combine(folder, "build_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
-            System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
-            LastSavedPath = path;
-        }
-        catch (System.Exception exception)
-        {
-            Debug.LogWarning("Yapı kartı kaydedilemedi: " + exception.Message);
-            path = null;
+            png = shot.EncodeToPNG();
         }
         finally
         {
@@ -386,6 +415,40 @@ public class BuildCardUI : MonoBehaviour
 
         SetVisible(close, true);
         SetVisible(photo, true);
+        SetVisible(shareTransform, true);
+        busy = false;
+
+        if (share)
+        {
+            string text = ShareService.BuildText(lastScore, lastSeconds, lastKills, RunStats.BossKills, Loc.T(WeaponCatalog.Selected.title));
+            savedText.text = ShareService.Share(png, text) ? string.Empty : Loc.Pick("Paylaşılamadı", "Could not share");
+            yield break;
+        }
+
+        // Android 10+: galeriye
+        string gallery = ShareService.SaveToGallery(png, "build_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+
+        if (gallery != null)
+        {
+            LastSavedPath = gallery;
+            savedText.text = Loc.Pick("Galeriye kaydedildi", "Saved to gallery");
+            yield break;
+        }
+
+        try
+        {
+            string folder = System.IO.Path.Combine(Application.persistentDataPath, "Screenshots");
+            System.IO.Directory.CreateDirectory(folder);
+            path = System.IO.Path.Combine(folder, "build_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+            System.IO.File.WriteAllBytes(path, png);
+            LastSavedPath = path;
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogWarning("Yapı kartı kaydedilemedi: " + exception.Message);
+            path = null;
+        }
+
         savedText.text = path != null
             ? Loc.Pick("Kaydedildi: ", "Saved: ") + path
             : Loc.Pick("Kaydedilemedi", "Could not save");

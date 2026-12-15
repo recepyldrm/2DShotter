@@ -272,4 +272,55 @@ public class WeaponAndTalentTests
         Assert.AreEqual(12, PlayerPrefs.GetInt(WeaponMastery.Key(rifle)), "tekrar yazmak eklemez");
         WeaponMastery.ResetPending();
     }
+
+    [Test]
+    public void Prestige_NeedsAllUpgradesMaxed_ResetsThem_AndGivesGold()
+    {
+        Prestige.SetStars(0);
+        foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+            PlayerProgress.SetPermanentUpgradeLevel(upgrade.id, upgrade.maxLevel);
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Damage.id, 0);
+        Assert.IsFalse(Prestige.CanPrestige);
+        Assert.IsFalse(Prestige.TryPrestige());
+
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Damage.id, PermanentUpgrades.Damage.maxLevel);
+        Assert.IsTrue(Prestige.CanPrestige);
+        Assert.IsTrue(Prestige.TryPrestige());
+
+        Assert.AreEqual(1, Prestige.Stars);
+        Assert.AreEqual(1f + Prestige.GoldBonusPerStar, Prestige.GoldMultiplier, 0.0001f);
+        foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+            Assert.AreEqual(0, PermanentUpgrades.GetLevel(upgrade), upgrade.id);
+
+        // Bulut: sıfırlama öncesi kayıt (yıldızsız, geliştirmeler dolu) birleşince geliştirmeler geri gelmez
+        SaveSnapshot after = SaveSnapshot.CaptureLocal();
+        SaveSnapshot before = SaveSnapshot.CaptureLocal();
+        before.prestigeStars = 0;
+        before.permanentUpgrades = new System.Collections.Generic.List<string> { "damage:10", "armor:5" };
+        before.modifiedAtUtc = after.modifiedAtUtc + 1000;
+
+        SaveSnapshot merged = SaveSnapshot.Merge(before, after);
+        Assert.AreEqual(1, merged.prestigeStars);
+        Assert.AreEqual(0, merged.permanentUpgrades.Count);
+
+        // Eski cihaz yıldızlı kaydı alınca kendi geliştirmeleri sıfırlanır
+        Prestige.SetStars(0);
+        PlayerProgress.SetPermanentUpgradeLevel(PermanentUpgrades.Armor.id, 5);
+        merged.ApplyToLocal();
+        Assert.AreEqual(1, Prestige.Stars);
+        Assert.AreEqual(0, PermanentUpgrades.GetLevel(PermanentUpgrades.Armor));
+
+        Prestige.SetStars(0);
+    }
+
+    [Test]
+    public void ShareText_HasScoreTimeAndStoreLink()
+    {
+        string text = ShareService.BuildText(12345, 754f, 900, 3, "TÜFEK");
+        StringAssert.Contains("12345", text);
+        StringAssert.Contains("12:34", text);
+        StringAssert.Contains("TÜFEK", text);
+        StringAssert.Contains("play.google.com", text);
+    }
 }

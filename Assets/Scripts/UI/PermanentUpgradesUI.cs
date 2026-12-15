@@ -24,6 +24,13 @@ public class PermanentUpgradesUI : MonoBehaviour
     private TextMeshProUGUI goldLabel;
     private readonly List<Row> rows = new List<Row>();
 
+    // PRESTİJ satırı
+    private TextMeshProUGUI prestigeTitle;
+    private TextMeshProUGUI prestigeText;
+    private Button prestigeButton;
+    private TextMeshProUGUI prestigeButtonText;
+    private bool prestigeConfirm;
+
     void Start()
     {
         theme = UITheme.Load();
@@ -81,8 +88,72 @@ public class PermanentUpgradesUI : MonoBehaviour
 
     public void Show()
     {
+        prestigeConfirm = false;
         Refresh();
         panel.SetActive(true);
+    }
+
+    // İlk basış onay ister, ikincisi yeniden doğar
+    void OnPrestigeClicked()
+    {
+        UIBuilder.PlayClick();
+
+        if (!Prestige.CanPrestige)
+            return;
+
+        if (!prestigeConfirm)
+        {
+            prestigeConfirm = true;
+            Refresh();
+            return;
+        }
+
+        prestigeConfirm = false;
+
+        if (!Prestige.TryPrestige())
+            return;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUpgradePurchase();
+
+        Refresh();
+    }
+
+    void RefreshPrestige()
+    {
+        int stars = Prestige.Stars;
+        int percent = Mathf.RoundToInt(Prestige.GoldBonusPerStar * 100f);
+
+        prestigeTitle.text = Loc.Pick("PRESTİJ", "PRESTIGE") + "  " +
+            UIBuilder.ColorTag(theme.greyLight, "<size=65%>" + stars + "/" + Prestige.MaxStars + "</size>");
+
+        string bonus = stars > 0
+            ? UIBuilder.ColorTag(new Color(1f, 0.82f, 0.3f), Loc.Pick("Oyun içi altın +%" + stars * percent, "In-run gold +" + stars * percent + "%")) + "  "
+            : string.Empty;
+
+        if (stars >= Prestige.MaxStars)
+        {
+            prestigeText.text = bonus + Loc.Pick("En yüksek prestij!", "Max prestige!");
+        }
+        else if (prestigeConfirm)
+        {
+            prestigeText.text = UIBuilder.ColorTag(theme.mainRedHover, Loc.Pick(
+                "Bütün geliştirmeler 0'a iner, kalıcı +%" + percent + " altın kazanırsın. Emin misin?",
+                "All upgrades reset to 0 for a permanent +" + percent + "% gold. Are you sure?"));
+        }
+        else
+        {
+            prestigeText.text = bonus + Loc.Pick(
+                "Hepsini en üst seviyeye getir (" + Prestige.MaxedCount + "/" + PermanentUpgrades.All.Length + "), sıfırla ve +%" + percent + " altın al.",
+                "Max all upgrades (" + Prestige.MaxedCount + "/" + PermanentUpgrades.All.Length + "), reset them for +" + percent + "% gold.");
+        }
+
+        bool can = Prestige.CanPrestige;
+        theme.ApplyButton(prestigeButton, (Image)prestigeButton.targetGraphic, can);
+        prestigeButton.interactable = can;
+        prestigeButtonText.text = stars >= Prestige.MaxStars ? Loc.T("MAKS") :
+            prestigeConfirm ? Loc.Pick("ONAYLA", "CONFIRM") : Loc.Pick("YENİDEN DOĞ", "REBIRTH");
+        prestigeButtonText.color = can ? theme.mainWhite : theme.greyLight;
     }
 
     void Close()
@@ -111,6 +182,7 @@ public class PermanentUpgradesUI : MonoBehaviour
         int gold = PlayerProgress.TotalGold;
 
         goldLabel.text = UIBuilder.ColorTag(theme.mainRedHover, Loc.T("ALTIN")) + "  " + gold;
+        RefreshPrestige();
 
         foreach (Row row in rows)
         {
@@ -205,8 +277,41 @@ public class PermanentUpgradesUI : MonoBehaviour
             rows.Add(CreateRow(content, upgrade));
         }
 
+        // En altta: PRESTİJ
+        CreatePrestigeRow(content);
+
         panel.SetActive(false);
         ExclusiveWindow.Register(panel, Close);
+    }
+
+    void CreatePrestigeRow(RectTransform content)
+    {
+        RectTransform rowRect = UIBuilder.CreateRect("Prestige", content);
+        theme.ApplyNotice(rowRect.gameObject.AddComponent<Image>());
+        rowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 176f;
+
+        prestigeTitle = UIBuilder.CreateText(theme, rowRect, string.Empty, 40f, TextAlignmentOptions.BottomLeft, new Color(1f, 0.82f, 0.3f));
+        prestigeTitle.richText = true;
+        prestigeTitle.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+        prestigeTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+        prestigeTitle.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, 12f);
+        prestigeTitle.rectTransform.offsetMax = new Vector2(-410f, -UITheme.NoticeInsetTop);
+
+        prestigeText = UIBuilder.CreateText(theme, rowRect, string.Empty, 26f, TextAlignmentOptions.TopLeft, theme.mainWhite);
+        prestigeText.richText = true;
+        prestigeText.rectTransform.anchorMin = new Vector2(0f, 0f);
+        prestigeText.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        prestigeText.rectTransform.offsetMin = new Vector2(UITheme.NoticeInsetX, UITheme.NoticeInsetBottom);
+        prestigeText.rectTransform.offsetMax = new Vector2(-410f, 8f);
+        prestigeText.textWrappingMode = TextWrappingModes.Normal;
+        prestigeText.enableAutoSizing = true;
+        prestigeText.fontSizeMin = 16f;
+        prestigeText.fontSizeMax = 26f;
+
+        prestigeButton = UIBuilder.CreateButton(theme, rowRect, "PrestigeButton", string.Empty, true, out prestigeButtonText);
+        UIBuilder.Place((RectTransform)prestigeButton.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, 0f), new Vector2(300f, 90f));
+        prestigeButtonText.fontSizeMax = 32f;
+        prestigeButton.onClick.AddListener(OnPrestigeClicked);
     }
 
     Row CreateRow(RectTransform content, PermanentUpgrades.Upgrade upgrade)

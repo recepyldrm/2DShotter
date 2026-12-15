@@ -147,6 +147,8 @@ public class PrefsSandbox
         foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
         {
             keys.Add(GameKeys.PermanentUpgradePrefix + upgrade.id);
+
+        keys.Add(GameKeys.PrestigeStars);
         }
 
         // Pilot uzmanlık ve yetenek seçimleri

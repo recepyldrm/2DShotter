@@ -73,6 +73,9 @@ public class SaveSnapshot
     public int ascensionUnlocked;
     public int ascensionSelected = -1;
 
+    // Prestij yıldızları; çok yıldızlı kaydın kalıcı geliştirmeleri geçerli (sıfırlama geri gelmesin)
+    public int prestigeStars;
+
     public string ToJson() => JsonUtility.ToJson(this);
 
     public static SaveSnapshot FromJson(string json)
@@ -135,7 +138,8 @@ public class SaveSnapshot
             pilotChoices = CapturePilotChoices(),
             playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f,
             ascensionUnlocked = AscensionLevels.Unlocked,
-            ascensionSelected = PlayerPrefs.HasKey(GameKeys.Ascension) ? AscensionLevels.Selected : -1
+            ascensionSelected = PlayerPrefs.HasKey(GameKeys.Ascension) ? AscensionLevels.Selected : -1,
+            prestigeStars = Prestige.Stars
         };
     }
 
@@ -201,6 +205,15 @@ public class SaveSnapshot
         foreach (KeyValuePair<string, int> weaponLevel in ParseUpgrades(weaponLevels))
         {
             PlayerPrefs.SetInt(GameKeys.WeaponLevelPrefix + weaponLevel.Key, weaponLevel.Value);
+        }
+
+        // Bu kayıt daha çok prestij yıldızlıysa cihazdaki geliştirmeler o sıfırlamadan önceye ait
+        if (prestigeStars > Prestige.Stars)
+        {
+            foreach (PermanentUpgrades.Upgrade upgrade in PermanentUpgrades.All)
+                PlayerPrefs.SetInt(GameKeys.PermanentUpgradePrefix + upgrade.id, 0);
+
+            Prestige.SetStars(prestigeStars);
         }
 
         foreach (KeyValuePair<string, int> upgrade in ParseUpgrades(permanentUpgrades))
@@ -291,7 +304,10 @@ public class SaveSnapshot
             ownedWeapons = Union(a.ownedWeapons, b.ownedWeapons),
             ownedBulletSkins = Union(a.ownedBulletSkins, b.ownedBulletSkins),
             selectedBulletSkin = newer.selectedBulletSkin,
-            permanentUpgrades = MergeUpgrades(a.permanentUpgrades, b.permanentUpgrades),
+            permanentUpgrades = a.prestigeStars != b.prestigeStars
+                ? (a.prestigeStars > b.prestigeStars ? a.permanentUpgrades : b.permanentUpgrades)
+                : MergeUpgrades(a.permanentUpgrades, b.permanentUpgrades),
+            prestigeStars = Math.Max(a.prestigeStars, b.prestigeStars),
             weaponLevels = MergeUpgrades(a.weaponLevels, b.weaponLevels),
             highScore = Math.Max(a.highScore, b.highScore),
             totalKills = Math.Max(a.totalKills, b.totalKills),
