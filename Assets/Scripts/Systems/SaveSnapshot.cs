@@ -157,6 +157,14 @@ public class SaveSnapshot
             }
         }
 
+        // Silah ustalığı (öldürme sayıları)
+        foreach (WeaponCatalog.Weapon weapon in WeaponCatalog.All)
+        {
+            string kills = WeaponMastery.Key(weapon);
+            if (PlayerPrefs.HasKey(kills))
+                list.Add(kills + ":" + PlayerPrefs.GetInt(kills, 0).ToString(CultureInfo.InvariantCulture));
+        }
+
         list.Sort(StringComparer.Ordinal);
         return list;
     }
@@ -233,6 +241,10 @@ public class SaveSnapshot
             if (choice.Key.StartsWith(GameKeys.PilotSpecPrefix, StringComparison.Ordinal) ||
                 choice.Key.StartsWith(GameKeys.PilotTalentPrefix, StringComparison.Ordinal))
                 PlayerPrefs.SetInt(choice.Key, choice.Value);
+
+            // Silah ustalığı: öldürme sayısı geri gitmez
+            if (choice.Key.StartsWith(GameKeys.WeaponKillsPrefix, StringComparison.Ordinal))
+                PlayerPrefs.SetInt(choice.Key, Math.Max(PlayerPrefs.GetInt(choice.Key, 0), choice.Value));
         }
 
         if (playerSkillStart > 0f)

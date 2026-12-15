@@ -52,6 +52,8 @@ public static class WeaponBulletSprites
             case "heat": return new Design { width = 0.22f, height = 0.07f, paint = HotSlug };
             case "vampire": return new Design { width = 0.2f, height = 0.08f, paint = BloodRound };
             case "shard": return new Design { width = 0.18f, height = 0.08f, paint = ShardRound };
+            case "gold": return new Design { width = 0.16f, height = 0.07f, paint = GoldRound };
+            case "blackhole": return new Design { width = 0.34f, height = 0.34f, paint = BlackHoleOrb };
             default: return null;
         }
     }
@@ -313,6 +315,44 @@ public static class WeaponBulletSprites
         float crack2 = Mathf.Abs((y + 0.006f) + (x + 0.02f) * 0.6f) - 0.0025f;
         float cracks = Mathf.Max(Fill(crack1, 0.002f), Fill(crack2, 0.002f)) * Fill(body + 0.004f, 0.003f);
         return Over(c, WithAlpha(new Color(1f, 0.95f, 0.95f), cracks * 0.9f));
+    }
+
+    // ALTIN TABANCA: parlak altın mermi, yıldız parıltısı ve altın iz
+    static Color GoldRound(float x, float y)
+    {
+        float k = Mathf.Clamp01((x + 0.075f) / 0.1f);
+        float trail = Mathf.Abs(y) - Mathf.Lerp(0.002f, 0.01f, k);
+        Color c = WithAlpha(new Color(1f, 0.78f, 0.2f), Fill(trail, 0.004f) * k * 0.7f * (x < 0.025f ? 1f : 0f));
+
+        float round = Capsule(x, y, 0.01f, 0.045f, 0.015f);
+        c = Over(WithAlpha(new Color(1f, 0.85f, 0.3f), Glow(round, 0.016f) * 0.6f), c);
+        Color metal = y > 0.005f ? new Color(1f, 0.97f, 0.7f) : (y < -0.005f ? new Color(0.8f, 0.55f, 0.1f) : new Color(1f, 0.82f, 0.25f));
+        c = Over(c, WithAlpha(metal, Fill(round, 0.003f)));
+
+        // Dört kollu parıltı
+        float sx = x - 0.04f, sy = y - 0.008f;
+        float star = Mathf.Min(Mathf.Abs(sx) * 6f + Mathf.Abs(sy), Mathf.Abs(sy) * 6f + Mathf.Abs(sx)) - 0.012f;
+        return Over(c, WithAlpha(Color.white, Fill(star, 0.004f) * 0.9f));
+    }
+
+    // KARA DELİK: siyah çekirdek, parlak olay ufku halkası ve mor-turuncu yığılma diski
+    static Color BlackHoleOrb(float x, float y)
+    {
+        float r = Mathf.Sqrt(x * x + y * y);
+        float angle = Mathf.Atan2(y, x);
+
+        Color c = WithAlpha(new Color(0.45f, 0.2f, 0.9f), Glow(r - 0.1f, 0.07f) * 0.55f);
+
+        // Dönen sarmal kollar
+        float swirl = 0.5f + 0.5f * Mathf.Sin(angle * 3f + r * 90f);
+        float disk = Mathf.Abs(r - 0.075f) - 0.03f;
+        Color diskColor = Color.Lerp(new Color(0.55f, 0.25f, 1f), new Color(1f, 0.55f, 0.3f), swirl);
+        c = Over(c, WithAlpha(diskColor, Fill(disk, 0.01f) * (0.55f + 0.45f * swirl)));
+
+        // Parlak halka ve siyah çekirdek
+        float ring = Mathf.Abs(r - 0.045f) - 0.005f;
+        c = Over(c, WithAlpha(new Color(1f, 0.9f, 1f), Fill(ring, 0.004f)));
+        return Over(c, WithAlpha(new Color(0.02f, 0f, 0.05f), Fill(r - 0.04f, 0.004f)));
     }
 
     // TESLA: zikzak yıldırım ve öndeki elektrik topu

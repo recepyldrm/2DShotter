@@ -137,6 +137,7 @@ public class PrefsSandbox
         foreach (WeaponCatalog.Weapon weapon in WeaponCatalog.All)
         {
             keys.Add(GameKeys.WeaponLevelPrefix + weapon.id);
+            keys.Add(WeaponMastery.Key(weapon));
         }
 
         for (int difficulty = 0; difficulty < 3; difficulty++)

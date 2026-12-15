@@ -299,6 +299,7 @@ public class GameManager : MonoBehaviour
             return;
 
         Codex.CommitKills();
+        WeaponMastery.Commit();
 
         float seconds = RunSeconds;
         int newSeconds = Mathf.FloorToInt(seconds - secondsCommitted);
@@ -353,6 +354,9 @@ public class GameManager : MonoBehaviour
     public void RegisterKill()
     {
         killsThisRun++;
+
+        // Silah ustalığı: bu oyunun silahına bir öldürme
+        WeaponMastery.AddKill();
     }
 
     public void RegisterBossKill()

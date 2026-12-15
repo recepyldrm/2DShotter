@@ -39,7 +39,9 @@ public static class SynthSounds
         Cryo,        // dondurucu: kristal "tın" + buzlu fısıltı
         Heat,        // kızışan: tok, cızırtılı ateş patlaması
         Vampire,     // vampir: boğuk vuruş + emme sesi
-        Shard        // parça: cam kırılması gibi keskin çatlama
+        Shard,       // parça: cam kırılması gibi keskin çatlama
+        Gold,        // altın: kısa atış + para "çing"i
+        BlackHole    // kara delik: alçalan derin uğultu ve titreşim
     }
 
     private const int SampleRate = 22050;
@@ -92,6 +94,8 @@ public static class SynthSounds
             case Sound.Heat: return Build("Heat", 0.16f, Heat);
             case Sound.Vampire: return Build("Vampire", 0.24f, Vampire);
             case Sound.Shard: return Build("Shard", 0.18f, Shard);
+            case Sound.Gold: return Build("Gold", 0.22f, Gold);
+            case Sound.BlackHole: return Build("BlackHole", 0.45f, BlackHole);
             default: return Build("QuestComplete", 0.42f, QuestComplete);
         }
     }
@@ -391,6 +395,26 @@ public static class SynthSounds
         float glass = (Sine(2900f + 400f * Sine(70f, t), t) * 0.2f + Sine(4100f, t) * 0.12f) * Mathf.Exp(-p * 6f);
         float body = Sine(Mathf.Lerp(260f, 150f, p), t) * 0.35f * Mathf.Exp(-p * 8f);
         return crack + glass + body;
+    }
+
+    // Altın: kısa tabanca patlaması ve ardından parlak para tınısı
+    static float Gold(float t, float p)
+    {
+        float crack = Noise() * Mathf.Exp(-t * 100f) * 0.7f;
+        float body = Sine(Mathf.Lerp(240f, 150f, p), t) * 0.35f * Mathf.Exp(-p * 10f);
+        float local = t - 0.035f;
+        float ching = local > 0f ? (Sine(2637f, local) * 0.22f + Sine(3951f, local) * 0.12f) * Mathf.Exp(-local * 18f) : 0f;
+        return crack + body + ching;
+    }
+
+    // Kara delik: hızla alçalan derin ton, dalgalanan uğultu ve emilen gürültü
+    static float BlackHole(float t, float p)
+    {
+        float wobble = 1f + 0.15f * Sine(9f, t);
+        float tone = Sine(Mathf.Lerp(160f, 38f, Mathf.Sqrt(p)) * wobble, t) * 0.6f;
+        float sub = Sine(Mathf.Lerp(80f, 30f, p), t) * 0.3f;
+        float suck = Noise() * 0.18f * p * (1f - p) * 4f;
+        return (tone + sub + suck) * Mathf.Min(1f, t * 40f) * Mathf.Exp(-p * 2.2f) * 0.8f;
     }
 
     // Görev tamamlandı: iki notalı kısa "ding-dong"

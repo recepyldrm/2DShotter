@@ -1333,13 +1333,18 @@ public class EnemyHealth : MonoBehaviour
     public static float CombinedGoldBonus(float permanent, float difficulty, float drone) =>
         Mathf.Min(permanent * difficulty * drone, MaxGoldBonusMultiplier);
 
+    // ALTIN TABANCA: öldüren isabet sırasında > 1 (altın kesin düşer ve katlanır)
+    public static float GoldenKillMultiplier;
+
     void GrantDeathGold()
     {
         if (deathGoldMax <= 0)
             return;
 
-        // Boss ve elit her zaman altın bırakır.
-        if (!IsBoss && !IsElite &&
+        bool golden = GoldenKillMultiplier > 1f;
+
+        // Boss ve elit her zaman altın bırakır (altın tabanca ile öldürülen de).
+        if (!golden && !IsBoss && !IsElite &&
             Random.value >
             deathGoldChance)
         {
@@ -1390,6 +1395,9 @@ public class EnemyHealth : MonoBehaviour
 
         // Zorluk kademesi karşılığı
         multiplier *= AscensionLevels.GoldMultiplier;
+
+        if (golden)
+            multiplier *= GoldenKillMultiplier;
 
         int finalAmount =
             Mathf.Max(

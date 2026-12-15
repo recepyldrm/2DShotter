@@ -23,7 +23,7 @@ public class WeaponAndTalentTests
     [Test]
     public void NewWeapons_AreListedTranslatedAndHaveTheirMechanic()
     {
-        foreach (WeaponCatalog.Weapon weapon in new[] { WeaponCatalog.Tesla, WeaponCatalog.Cryo, WeaponCatalog.Heat, WeaponCatalog.Vampire, WeaponCatalog.Shard })
+        foreach (WeaponCatalog.Weapon weapon in new[] { WeaponCatalog.Tesla, WeaponCatalog.Cryo, WeaponCatalog.Heat, WeaponCatalog.Vampire, WeaponCatalog.Shard, WeaponCatalog.GoldPistol, WeaponCatalog.BlackHole })
         {
             CollectionAssert.Contains(WeaponCatalog.All, weapon);
             Assert.AreSame(weapon, WeaponCatalog.Find(weapon.id));
@@ -225,5 +225,51 @@ public class WeaponAndTalentTests
         Assert.That(w.shardDamage, Is.InRange(0.1f, 1f));
         Assert.AreEqual(0, WeaponCatalog.Rifle.shardCount);
         Assert.AreEqual(0f, WeaponCatalog.Rifle.lifesteal);
+    }
+
+    [Test]
+    public void GoldPistolAndBlackHole_HaveTheirMechanics()
+    {
+        Assert.Greater(WeaponCatalog.GoldPistol.goldOnKill, 1f, "altın katlanır");
+        Assert.AreEqual(0f, WeaponCatalog.Rifle.goldOnKill);
+        Assert.AreEqual(0f, EnemyHealth.GoldenKillMultiplier, "isabet dışında altın çarpanı kapalı");
+
+        Assert.Greater(WeaponCatalog.BlackHole.pullRadius, 0f, "kara delik çeker");
+        Assert.Greater(WeaponCatalog.BlackHole.extraPierce, 100, "kara delik herkesi deler");
+        Assert.Less(WeaponCatalog.BlackHole.speedMultiplier, 1f, "kara delik yavaş");
+        Assert.AreEqual(0f, WeaponCatalog.Rifle.pullRadius);
+    }
+
+    [Test]
+    public void WeaponMastery_LevelsByKills_AndGivesDamage()
+    {
+        WeaponMastery.ResetPending();
+        WeaponCatalog.Weapon rifle = WeaponCatalog.Rifle;
+        PlayerPrefs.SetInt(WeaponMastery.Key(rifle), 0);
+
+        Assert.AreEqual(0, WeaponMastery.Level(rifle));
+        Assert.AreEqual(1f, WeaponMastery.DamageMultiplier(rifle), 0.0001f);
+        Assert.AreEqual(500, WeaponMastery.NextThreshold(rifle));
+
+        PlayerPrefs.SetInt(WeaponMastery.Key(rifle), 499);
+        Assert.AreEqual(0, WeaponMastery.Level(rifle));
+        PlayerPrefs.SetInt(WeaponMastery.Key(rifle), 2000);
+        Assert.AreEqual(2, WeaponMastery.Level(rifle));
+        Assert.AreEqual(1f + 2 * WeaponMastery.DamagePerLevel, WeaponMastery.DamageMultiplier(rifle), 0.0001f);
+        PlayerPrefs.SetInt(WeaponMastery.Key(rifle), 99999);
+        Assert.AreEqual(WeaponMastery.MaxLevel, WeaponMastery.Level(rifle));
+        Assert.AreEqual(0, WeaponMastery.NextThreshold(rifle));
+
+        // Oyunda biriken öldürmeler sayılır ve kayda yazılır
+        PlayerPrefs.SetString(GameKeys.SelectedWeapon, rifle.id);
+        PlayerPrefs.SetInt(WeaponMastery.Key(rifle), 10);
+        WeaponMastery.AddKill();
+        WeaponMastery.AddKill();
+        Assert.AreEqual(12, WeaponMastery.Kills(rifle));
+        WeaponMastery.Commit();
+        Assert.AreEqual(12, PlayerPrefs.GetInt(WeaponMastery.Key(rifle)));
+        WeaponMastery.Commit();
+        Assert.AreEqual(12, PlayerPrefs.GetInt(WeaponMastery.Key(rifle)), "tekrar yazmak eklemez");
+        WeaponMastery.ResetPending();
     }
 }

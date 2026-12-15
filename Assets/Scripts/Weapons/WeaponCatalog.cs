@@ -63,6 +63,13 @@ public static class WeaponCatalog
         public float shardRange = 3.5f;
         public float shardDamage = 0.5f;   // öldüren isabetin hasarına oranı
 
+        // > 1 ise öldürülen düşman kesin altın bırakır ve altın bu kadar katlanır (ALTIN TABANCA)
+        public float goldOnKill;
+
+        // > 0 ise mermi bu yarıçaptaki düşmanları kendine çeker (KARA DELİK)
+        public float pullRadius;
+        public float pullStrength = 3f;
+
         // Mermi görünümü
         public Color tint = Color.white;
         public Vector2 scale = Vector2.one;
@@ -295,6 +302,42 @@ public static class WeaponCatalog
         synthSound = SynthSounds.Sound.Shard
     };
 
+    public static readonly Weapon GoldPistol = new Weapon
+    {
+        id = "gold",
+        title = "ALTIN TABANCA",
+        description = "Öldürdüğü her düşman kesin altın bırakır ve altın 1,5 katı olur. Hasarı düşük.",
+        price = 2500,
+        fireIntervalMultiplier = 0.9f,
+        damageMultiplier = 0.7f,
+        speedMultiplier = 1.3f,
+        goldOnKill = 1.5f,
+        tint = new Color(1f, 0.85f, 0.3f, 1f),
+        scale = new Vector2(0.9f, 0.6f),
+        soundPitch = 1.2f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.Gold
+    };
+
+    public static readonly Weapon BlackHole = new Weapon
+    {
+        id = "blackhole",
+        title = "KARA DELİK TOPU",
+        description = "Yavaş bir kara delik fırlatır: yakındaki düşmanları kendine çeker ve yolundaki herkesi deler.",
+        price = 4200,
+        fireIntervalMultiplier = 2.6f,
+        damageMultiplier = 0.6f,
+        speedMultiplier = 0.45f,
+        extraPierce = 999,
+        pullRadius = 1.8f,
+        pullStrength = 3f,
+        tint = new Color(0.6f, 0.35f, 1f, 1f),
+        scale = new Vector2(1.4f, 1.4f),
+        soundPitch = 0.6f,
+        useSynthSound = true,
+        synthSound = SynthSounds.Sound.BlackHole
+    };
+
     public static readonly Weapon[] All =
     {
         Rifle,
@@ -309,7 +352,9 @@ public static class WeaponCatalog
         Cryo,
         Heat,
         Vampire,
-        Shard
+        Shard,
+        GoldPistol,
+        BlackHole
     };
 
     public static Weapon Find(string id)

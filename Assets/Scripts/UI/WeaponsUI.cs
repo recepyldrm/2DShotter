@@ -115,7 +115,8 @@ public class WeaponsUI : MonoBehaviour
 
         row.title.text =
             Loc.T(weapon.title) + "  " +
-            UIBuilder.ColorTag(theme.greyLight, "<size=65%>" + Loc.T("SV. ") + level + "/" + WeaponCatalog.MaxLevel + "</size>");
+            UIBuilder.ColorTag(theme.greyLight, "<size=65%>" + Loc.T("SV. ") + level + "/" + WeaponCatalog.MaxLevel + "</size>") +
+            "  " + MasteryText(weapon);
 
         row.stats.text = GetStatsLine(weapon, level);
 
@@ -315,6 +316,18 @@ public class WeaponsUI : MonoBehaviour
         }
     }
 
+    // Silah ustalığı: seviye, öldürme ilerlemesi ve hasar bonusu
+    string MasteryText(WeaponCatalog.Weapon weapon)
+    {
+        int mastery = WeaponMastery.Level(weapon);
+        int kills = WeaponMastery.Kills(weapon);
+        int next = WeaponMastery.NextThreshold(weapon);
+        string progress = next > 0 ? kills + "/" + next : Loc.Pick("TAM", "MAX");
+        string bonus = mastery > 0 ? Loc.Pick(" +%" + Mathf.RoundToInt(mastery * WeaponMastery.DamagePerLevel * 100f) + " hasar", " +" + Mathf.RoundToInt(mastery * WeaponMastery.DamagePerLevel * 100f) + "% dmg") : string.Empty;
+        Color color = mastery > 0 ? new Color(1f, 0.82f, 0.3f) : theme.greyLight;
+        return UIBuilder.ColorTag(color, "<size=55%>" + Loc.Pick("USTALIK ", "MASTERY ") + WeaponMastery.LevelName(mastery) + " (" + progress + ")" + bonus + "</size>");
+    }
+
     // Tüfeğe göre kısa karşılaştırma; güçlendirme seviyesi de hesaba katılır.
     static string GetStatsLine(WeaponCatalog.Weapon weapon, int level = 1)
     {
@@ -343,6 +356,12 @@ public class WeaponsUI : MonoBehaviour
 
         if (weapon.lifesteal > 0f)
             parts.Add(Loc.Pick("Hasarın %" + Mathf.RoundToInt(weapon.lifesteal * 100f) + "'i can", Mathf.RoundToInt(weapon.lifesteal * 100f) + "% lifesteal"));
+
+        if (weapon.goldOnKill > 1f)
+            parts.Add(Loc.Pick("Öldürünce kesin altın x" + weapon.goldOnKill.ToString("0.#", CultureInfo.InvariantCulture), "Kills always drop gold x" + weapon.goldOnKill.ToString("0.#", CultureInfo.InvariantCulture)));
+
+        if (weapon.pullRadius > 0f)
+            parts.Add(Loc.Pick("Düşmanları çeker", "Pulls enemies"));
 
         if (weapon.shardCount > 0)
             parts.Add(Loc.Pick("Öldürünce " + weapon.shardCount + " parça", weapon.shardCount + " shards on kill"));

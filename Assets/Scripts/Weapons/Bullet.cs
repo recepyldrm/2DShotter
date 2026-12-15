@@ -76,6 +76,16 @@ public class Bullet : MonoBehaviour
     private static float vampireWindowStart = -10f;
     private static float vampireHealedInWindow;
 
+    // SİLAH USTALIĞI: seviye başına hasar bonusu
+    private float weaponMasteryMultiplier = 1f;
+
+    // ALTIN TABANCA ve KARA DELİK TOPU
+    private float weaponGoldOnKill;
+    private float weaponPullRadius;
+    private float weaponPullStrength;
+    private const float PullMinDistance = 0.25f;
+    private const float BossPullFactor = 0.3f;
+
     // PARÇA TABANCASI
     private int weaponShardCount;
     private float weaponShardRange;
@@ -128,6 +138,10 @@ public class Bullet : MonoBehaviour
         weaponShardCount = weapon.shardCount;
         weaponShardRange = weapon.shardRange;
         weaponShardDamage = weapon.shardDamage;
+        weaponGoldOnKill = weapon.goldOnKill;
+        weaponMasteryMultiplier = WeaponMastery.DamageMultiplier(weapon);
+        weaponPullRadius = weapon.pullRadius;
+        weaponPullStrength = weapon.pullStrength;
         weaponChainRange = weapon.chainRange;
         weaponChainDamage = weapon.chainDamage;
 
@@ -195,6 +209,9 @@ public class Bullet : MonoBehaviour
         weaponRampPerHit = 0f;
         weaponLifesteal = 0f;
         weaponShardCount = 0;
+        weaponGoldOnKill = 0f;
+        weaponMasteryMultiplier = 1f;
+        weaponPullRadius = 0f;
         transform.localScale = defaultScale;
 
         if (spriteRenderer != null)
@@ -251,6 +268,10 @@ public class Bullet : MonoBehaviour
                     .bulletSpeedMultiplier;
         }
 
+        // KARA DELİK: yakındaki düşmanlar mermiye çekilir
+        if (weaponPullRadius > 0f)
+            PullEnemies(transform.position, weaponPullRadius, weaponPullStrength, Time.deltaTime);
+
         // Merminin baktığı yöne düz git
         transform.position +=
             transform.right *
@@ -302,6 +323,39 @@ public class Bullet : MonoBehaviour
             player.Heal(heal);
 
         return heal;
+    }
+
+    // Kara delik: yarıçaptaki düşmanları merkeze çeker (boss'lar zayıf)
+    public static int PullEnemies(Vector3 center, float radius, float strength, float dt)
+    {
+        int pulled = 0;
+        float radiusSqr = radius * radius;
+
+        foreach (EnemyHealth enemy in EnemyHealth.Active)
+        {
+            if (enemy == null || enemy.IsDead())
+                continue;
+
+            Vector2 to = center - enemy.transform.position;
+            float distanceSqr = to.sqrMagnitude;
+
+            if (distanceSqr > radiusSqr || distanceSqr < PullMinDistance * PullMinDistance)
+                continue;
+
+            float distance = Mathf.Sqrt(distanceSqr);
+            float power = strength * (0.4f + 0.6f * (1f - distance / radius)) * (enemy.IsBoss ? BossPullFactor : 1f);
+            Vector2 step = to / distance * Mathf.Min(distance - PullMinDistance * 0.8f, power * dt);
+
+            Rigidbody2D body = enemy.GetComponent<Rigidbody2D>();
+            if (body != null)
+                body.position += step;
+            else
+                enemy.transform.position += (Vector3)step;
+
+            pulled++;
+        }
+
+        return pulled;
     }
 
     public static void ResetWeaponStates()
@@ -423,6 +477,9 @@ public class Bullet : MonoBehaviour
         // Seçili silahın mermi başı hasarı (örn. pompalı saçması zayıf, roket güçlü)
         multiplier *= weaponDamageMultiplier;
 
+        // Silah ustalığı
+        multiplier *= weaponMasteryMultiplier;
+
         // KIZIŞAN TÜFEK: aynı düşmana art arda isabet
         if (weaponRampPerHit > 0f)
             multiplier *= RampMultiplier(enemyHealth, weaponRampPerHit, weaponRampMax);
@@ -508,10 +565,15 @@ public class Bullet : MonoBehaviour
         // NORMAL DAMAGE
         // ==================================
 
+        // ALTIN TABANCA: bu isabet öldürürse altın kesin düşer ve katlanır
+        EnemyHealth.GoldenKillMultiplier = weaponGoldOnKill;
+
         enemyHealth.TakeDamage(
             finalDamage,
             isCritical ? DamageNumbers.Style.Critical : DamageNumbers.Style.Normal
         );
+
+        EnemyHealth.GoldenKillMultiplier = 0f;
 
         // VAMPİR TÜFEĞİ: hasarın bir kısmı can olarak döner
         if (weaponLifesteal > 0f)
