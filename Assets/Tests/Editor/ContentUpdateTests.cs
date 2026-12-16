@@ -259,6 +259,29 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void CardMastery_AndOvercap_Rules()
+    {
+        Assert.AreEqual(0, CardMastery.LevelFor(0));
+        Assert.AreEqual(0, CardMastery.LevelFor(CardMastery.Thresholds[0] - 1));
+        Assert.AreEqual(1, CardMastery.LevelFor(CardMastery.Thresholds[0]));
+        Assert.AreEqual(2, CardMastery.LevelFor(CardMastery.Thresholds[1]));
+        Assert.AreEqual(3, CardMastery.LevelFor(CardMastery.Thresholds[2]));
+        Assert.AreEqual(3, CardMastery.LevelFor(100000), "Ustalık III'te durur");
+        Assert.IsFalse(CardMastery.Applies(UpgradeCardData.UpgradeType.EvoGlacier), "Evrimlerde ustalık yok");
+        Assert.IsFalse(CardMastery.Applies(UpgradeCardData.UpgradeType.CurseGreed), "Lanetlerde ustalık yok");
+
+        // Ustalık nadirlik şansını artırır: aynı zarda sonuç düşmez
+        for (float roll = 0f; roll < 100f; roll += 0.5f)
+            Assert.GreaterOrEqual((int)LevelUpCardManager.RollRarity(roll, CardMastery.LuckPerLevel * 3), (int)LevelUpCardManager.RollRarity(roll, 0f));
+
+        Assert.AreEqual(LevelUpCardManager.OvercapKind.Health, LevelUpCardManager.OvercapKindOf(UpgradeCardData.UpgradeType.MaxHealth));
+        Assert.AreEqual(LevelUpCardManager.OvercapKind.Gold, LevelUpCardManager.OvercapKindOf(UpgradeCardData.UpgradeType.GoldRush));
+        Assert.AreEqual(LevelUpCardManager.OvercapKind.Damage, LevelUpCardManager.OvercapKindOf(UpgradeCardData.UpgradeType.Damage));
+        Assert.IsFalse(LevelUpCardManager.IsOfferable(5, 5, 0), "Normal yükseltme olarak en üst seviyedeki kart yine çıkmaz");
+        Assert.Greater(LevelUpCardManager.MaxOvercapPerCard, 0);
+    }
+
+    [Test]
     public void BanishAndRarityPity_Rules()
     {
         Assert.AreEqual(3, LevelUpCardManager.BanishesPerRun);

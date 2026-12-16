@@ -2434,6 +2434,16 @@ public class PlayerStats : MonoBehaviour
     // MAX HEALTH
     // ==================================
 
+    // AŞIRI GÜÇ (can kartları): seviye saymadan maksimum can
+    public void AddOvercapHealth(int amount)
+    {
+        bonusMaxHealth += amount;
+
+        PlayerHealth playerHealth = FindAnyObjectByType<PlayerHealth>();
+        if (playerHealth != null && !replayingCards)
+            playerHealth.IncreaseMaxHealth(amount);
+    }
+
     public void UpgradeMaxHealth(int amount)
     {
         maxHealthLevel++;

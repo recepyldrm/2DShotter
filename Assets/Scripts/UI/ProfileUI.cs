@@ -525,6 +525,22 @@ public class ProfileUI : MonoBehaviour
         return Dim(Loc.Pick("USTALIK ", "MASTERY ")) + pips + Dim(progress + bonus);
     }
 
+    // Kart ustalığı etiketi: "USTALIK II (40/100)"
+    string MasteryTag(UpgradeCardData.UpgradeType type)
+    {
+        if (!CardMastery.Applies(type))
+            return string.Empty;
+
+        int level = CardMastery.Level(type);
+        int next = CardMastery.NextThreshold(type);
+        string progress = next > 0 ? " (" + CardCatalog.Picked(type) + "/" + next + ")" : string.Empty;
+
+        if (level <= 0)
+            return Dim("  ·  " + Loc.Pick("ustalık", "mastery") + progress);
+
+        return "  ·  " + UIBuilder.ColorTag(CardMastery.MasteryColor, CardMastery.LevelName(level)) + Dim(progress);
+    }
+
     // Kart koleksiyonu: oyunda görülen ve seçilen kartlar
     void BuildCards()
     {
@@ -561,6 +577,7 @@ public class ProfileUI : MonoBehaviour
                     .Append("<size=65%>")
                     .Append(Dim("   " + Loc.Pick("görüldü ", "seen ") + CardCatalog.Seen(type) +
                                 "  ·  " + Loc.Pick("seçildi ", "picked ") + CardCatalog.Picked(type)))
+                    .Append(MasteryTag(type))
                     .Append("</size>\n<size=70%>")
                     .Append(Dim(CardCatalog.Summary(type)))
                     .Append("</size>");

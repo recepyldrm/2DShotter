@@ -1067,6 +1067,13 @@ public class LevelUpCardManager : MonoBehaviour
                     card.upgradeType
                 );
 
+            // AŞIRI GÜÇ: en üst seviyedeki kart "+" olarak yine çıkabilir
+            if (IsOvercapOffer(card, currentLevel))
+            {
+                availableCards.Add(card);
+                continue;
+            }
+
             if (IsOfferable(currentLevel, card.maxLevel, owned) && IsCardUnlocked(card.upgradeType, CurrentPlayerLevel))
             {
                 // Lanetli kartlar seyrek çıkar; tek vuruş modunda hiç çıkmaz
@@ -1136,10 +1143,40 @@ public class LevelUpCardManager : MonoBehaviour
         {
             data = data,
             // Evrim kartları her zaman efsanevi görünür (nadirlik etkisini değiştirmez).
+            // KART USTALIĞI: ustalaşılan kart daha sık nadir çıkar.
             rarity = WeaponEvolutions.IsEvolution(data.upgradeType)
                 ? UpgradeCardData.Rarity.Legendary
-                : RollRarity()
+                : RollRarity(Random.Range(0f, 100f), PermanentUpgrades.RarityLuck + CardMastery.LuckBonus(data.upgradeType))
         };
+    }
+
+    // Seçim kaydı + ustalık seviyesi atladıysa duyuru
+    void RecordPickWithMastery(UpgradeCardData.UpgradeType type)
+    {
+        int before = CardMastery.Level(type);
+        CardCatalog.RecordPicked(type);
+        int after = CardMastery.Level(type);
+
+        if (after <= before)
+            return;
+
+        GameLog.Log("Kart ustalığı: " + type + " " + after);
+
+        PlayerHealth player = PlayerHealth.Current;
+        if (RewardPopupManager.Instance != null && player != null)
+        {
+            RewardPopupManager.Instance.ShowReward(
+                CardCatalog.Name(type) + " · " + CardMastery.LevelName(after),
+                player.transform.position + Vector3.up * 1.6f,
+                CardMastery.MasteryColor);
+        }
+
+        GameHints.ShowOnce("card_mastery",
+            Loc.Pick("KART USTALIĞI", "CARD MASTERY"),
+            Loc.Pick("Bir kartı oyunlar boyunca " + CardMastery.Thresholds[0] + ", " + CardMastery.Thresholds[1] + " ve " + CardMastery.Thresholds[2] +
+                     " kez seçince USTALIK I, II ve III açılır. Her seviye o kartın nadir çıkma şansını artırır. PROFİL > KARTLAR'da görebilirsin.",
+                     "Pick a card " + CardMastery.Thresholds[0] + ", " + CardMastery.Thresholds[1] + " and " + CardMastery.Thresholds[2] +
+                     " times across runs to unlock MASTERY I, II and III. Each level makes that card rarer more often. See PROFILE > CARDS."));
     }
 
     void SetChoice(int cardIndex, CardChoice choice)
@@ -1470,6 +1507,10 @@ public class LevelUpCardManager : MonoBehaviour
         if (cardUI.nameText != null)
         {
             cardUI.nameText.text = Loc.T(data.cardName);
+
+            int mastery = CardMastery.Level(data.upgradeType);
+            if (mastery > 0 && !choice.swap)
+                cardUI.nameText.text += UIBuilder.ColorTag(CardMastery.MasteryColor, "<size=60%> " + CardMastery.Roman(mastery) + "</size>");
         }
 
         if (cardUI.levelText != null &&
@@ -1484,7 +1525,9 @@ public class LevelUpCardManager : MonoBehaviour
                 ? WeaponEvolutions.Label(data.upgradeType)
                 : choice.swap
                     ? UIBuilder.ColorTag(SwapColor, Loc.Pick("TAKAS · ", "SWAP · ") + SwapCost + Loc.Pick(" ALTIN", " GOLD"))
-                    : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel + ProgressSuffix(data.upgradeType, currentLevel);
+                    : IsOvercapOffer(data, currentLevel)
+                        ? UIBuilder.ColorTag(OvercapColor, Loc.Pick("AŞIRI GÜÇ +", "OVERCHARGE +") + (OvercapCount(data.upgradeType) + 1))
+                        : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel + ProgressSuffix(data.upgradeType, currentLevel);
 
             // Bu kart elindeki bir kartla sinerji açacaksa
             CardSynergies.Synergy synergy = choice.swap ? null : CardSynergies.WouldUnlock(data.upgradeType, PlayerStats.Instance);
@@ -1584,6 +1627,10 @@ public class LevelUpCardManager : MonoBehaviour
         int intValue = Mathf.Max(1, Mathf.RoundToInt(data.intValue * rarity));
 
         int currentLevel = stats.GetUpgradeLevel(data.upgradeType);
+
+        if (IsOvercapOffer(data, currentLevel))
+            return OvercapDescription(data.upgradeType, rarity);
+
         bool firstPick = currentLevel == 0;
         float step = PlayerStats.RarityStep(currentLevel + 1, rarity);
 
@@ -2170,7 +2217,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         // Kart koleksiyonu: seçildi
         if (chosen != null && chosen.data != null)
-            CardCatalog.RecordPicked(chosen.data.upgradeType);
+            RecordPickWithMastery(chosen.data.upgradeType);
 
         if (chosen != null && chosen.data != null && PlayerStats.Instance != null)
         {
@@ -2215,7 +2262,7 @@ public class LevelUpCardManager : MonoBehaviour
             return false;
 
         ApplyUpgrade(new CardChoice { data = data, rarity = UpgradeCardData.Rarity.Common });
-        CardCatalog.RecordPicked(type);
+        RecordPickWithMastery(type);
         return true;
     }
 
@@ -2244,6 +2291,17 @@ public class LevelUpCardManager : MonoBehaviour
             if (IsCurse(data.upgradeType) && AudioManager.Instance != null)
                 AudioManager.Instance.PlaySkill(SynthSounds.Sound.Curse, 1.2f);
         }
+
+        // AŞIRI GÜÇ: en üst seviyedeki kart tekrar seçilince küçük, birikimli bonus
+        if (IsOvercapOffer(data, stats.GetUpgradeLevel(data.upgradeType)))
+        {
+            ApplyOvercap(data.upgradeType, GetRarityMultiplier(choice.rarity), replay);
+            return;
+        }
+
+        // En üst seviyede ve aşırı güç sınırı dolmuş: etkisi yok
+        if (UsesPickProgress(data.upgradeType) && data.maxLevel > 0 && stats.GetUpgradeLevel(data.upgradeType) >= data.maxLevel)
+            return;
 
         // Üst seviyeler yavaş: 3. seviyeden itibaren aynı karttan 2 seçim gerekir.
         // İlk seçim yalnızca ilerleme yazar; ikinci seçim seviyeyi (ikisinin
@@ -2633,7 +2691,13 @@ public class LevelUpCardManager : MonoBehaviour
         if (card == null || PlayerStats.Instance == null)
             return 1f;
 
-        return PlayerStats.Instance.GetUpgradeLevel(card.upgradeType) > 0
+        int level = PlayerStats.Instance.GetUpgradeLevel(card.upgradeType);
+
+        // AŞIRI GÜÇ kartı gerçek yükseltmelerden seyrek çıksın
+        if (card.maxLevel > 0 && level >= card.maxLevel)
+            return 1f;
+
+        return level > 0
             ? Mathf.Max(1f, GameBalance.I.ownedCardWeight)
             : 1f;
     }
@@ -2892,6 +2956,100 @@ public class LevelUpCardManager : MonoBehaviour
     {
         pickProgress.Clear();
         pickBestRarity.Clear();
+        overcapCounts.Clear();
+    }
+
+    // ==================================
+    // AŞIRI GÜÇ: en üst seviyedeki kartlar sınırlı sayıda "+" olarak yine çıkar
+    // ==================================
+
+    public const int MaxOvercapPerCard = 10;
+    public const float OvercapDamage = 0.05f;   // hasar çarpanına eklenir
+    public const int OvercapHealth = 15;        // maksimum can
+    public const float OvercapGold = 0.04f;     // oyun içi altın çarpanına eklenir
+    private static readonly Color OvercapColor = new Color(1f, 0.6f, 0.2f);
+    private readonly Dictionary<UpgradeCardData.UpgradeType, int> overcapCounts = new Dictionary<UpgradeCardData.UpgradeType, int>();
+
+    public enum OvercapKind { Damage, Health, Gold }
+
+    public static OvercapKind OvercapKindOf(UpgradeCardData.UpgradeType type)
+    {
+        switch (type)
+        {
+            case UpgradeCardData.UpgradeType.MaxHealth:
+            case UpgradeCardData.UpgradeType.Regeneration:
+            case UpgradeCardData.UpgradeType.Lifesteal:
+            case UpgradeCardData.UpgradeType.Armor:
+            case UpgradeCardData.UpgradeType.Barrier:
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+            case UpgradeCardData.UpgradeType.Retaliation:
+                return OvercapKind.Health;
+
+            case UpgradeCardData.UpgradeType.GoldRush:
+            case UpgradeCardData.UpgradeType.Luck:
+            case UpgradeCardData.UpgradeType.Wisdom:
+            case UpgradeCardData.UpgradeType.BlackMarket:
+            case UpgradeCardData.UpgradeType.Quartermaster:
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                return OvercapKind.Gold;
+
+            default:
+                return OvercapKind.Damage;
+        }
+    }
+
+    public int OvercapCount(UpgradeCardData.UpgradeType type) =>
+        overcapCounts.TryGetValue(type, out int count) ? count : 0;
+
+    // Lanet ve evrim olmayan, en üst seviyedeki ve sınırı dolmamış kart
+    bool IsOvercapOffer(UpgradeCardData data, int currentLevel) =>
+        data != null && UsesPickProgress(data.upgradeType) && data.maxLevel > 0 &&
+        currentLevel >= data.maxLevel && OvercapCount(data.upgradeType) < MaxOvercapPerCard;
+
+    string OvercapDescription(UpgradeCardData.UpgradeType type, float rarity)
+    {
+        string head = L("En üst seviyede! Her seçim kalıcı bonus verir: ", "Maxed! Each pick gives a lasting bonus: ");
+
+        switch (OvercapKindOf(type))
+        {
+            case OvercapKind.Health:
+                return head + L("+" + Mathf.RoundToInt(OvercapHealth * rarity) + " maksimum can.", "+" + Mathf.RoundToInt(OvercapHealth * rarity) + " max health.");
+            case OvercapKind.Gold:
+                return head + L(Percent(OvercapGold * rarity) + " oyun içi altın.", "+" + Percent(OvercapGold * rarity) + " run gold.");
+            default:
+                return head + L(Percent(OvercapDamage * rarity) + " hasar.", "+" + Percent(OvercapDamage * rarity) + " damage.");
+        }
+    }
+
+    void ApplyOvercap(UpgradeCardData.UpgradeType type, float rarity, bool replay)
+    {
+        PlayerStats stats = PlayerStats.Instance;
+        if (stats == null)
+            return;
+
+        overcapCounts[type] = OvercapCount(type) + 1;
+
+        switch (OvercapKindOf(type))
+        {
+            case OvercapKind.Health:
+                stats.AddOvercapHealth(Mathf.Max(1, Mathf.RoundToInt(OvercapHealth * rarity)));
+                break;
+            case OvercapKind.Gold:
+                stats.runGoldMultiplier += OvercapGold * rarity;
+                break;
+            default:
+                stats.damageMultiplier += OvercapDamage * rarity;
+                break;
+        }
+
+        if (replay)
+            return;
+
+        RefreshCardSlots();
+        GameHints.ShowOnce("card_overcap",
+            Loc.Pick("AŞIRI GÜÇ", "OVERCHARGE"),
+            Loc.Pick("En üst seviyedeki kartlar " + MaxOvercapPerCard + " kereye kadar yine çıkar; her seçim küçük, kalıcı bir bonus verir (hasar, can ya da altın).",
+                     "Maxed cards can show up again up to " + MaxOvercapPerCard + " times; each pick gives a small lasting bonus (damage, health or gold)."));
     }
     private int swapsDone;
     private int swapCardIndex = -1;
@@ -2980,7 +3138,8 @@ public class LevelUpCardManager : MonoBehaviour
             return offers;
 
         List<UpgradeCardData> available = GetAvailableCards();
-        available.RemoveAll(card => WeaponEvolutions.IsEvolution(card.upgradeType) || IsCurse(card.upgradeType));
+        available.RemoveAll(card => WeaponEvolutions.IsEvolution(card.upgradeType) || IsCurse(card.upgradeType) ||
+                                    PlayerStats.Instance.GetUpgradeLevel(card.upgradeType) >= card.maxLevel);
         WeightedShuffle(available);
 
         for (int i = 0; i < available.Count && offers.Count < count; i++)
@@ -3009,7 +3168,7 @@ public class LevelUpCardManager : MonoBehaviour
             return false;
 
         ApplyUpgrade(choice);
-        CardCatalog.RecordPicked(choice.data.upgradeType);
+        RecordPickWithMastery(choice.data.upgradeType);
 
         GameAnalytics.CardChosen(
             CurrentPlayerLevel,
@@ -3797,7 +3956,8 @@ public class LevelUpCardManager : MonoBehaviour
 
             if (!isEvolution)
             {
-                string progress = PickProgress(data.upgradeType) > 0 ? "<size=70%>+</size>" : string.Empty;
+                string progress = OvercapCount(data.upgradeType) > 0 ? "<size=70%>+" + OvercapCount(data.upgradeType) + "</size>"
+                    : PickProgress(data.upgradeType) > 0 ? "<size=70%>+</size>" : string.Empty;
                 TextMeshProUGUI levelText = UIBuilder.CreateText(theme, slot, level + progress, 20f, TextAlignmentOptions.BottomRight,
                     maxed ? new Color(1f, 0.82f, 0.25f) : theme.mainWhite);
                 UIBuilder.Stretch(levelText.rectTransform);
