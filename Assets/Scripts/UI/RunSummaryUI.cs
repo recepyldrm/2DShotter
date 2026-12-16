@@ -267,7 +267,7 @@ public class RunSummaryUI : MonoBehaviour
 
         // HASAR TABLOSU: hangi kart ne kadar hasar verdi
         Button report = UIBuilder.CreateButton(theme, panel, "DamageReportButton", Loc.Pick("HASAR TABLOSU", "DAMAGE REPORT"), false, out TextMeshProUGUI reportLabel);
-        UIBuilder.Place((RectTransform)report.transform, new Vector2(0.5f, 0f), new Vector2(-142f, 118f), new Vector2(136f, 64f));
+        UIBuilder.Place((RectTransform)report.transform, new Vector2(0.5f, 0f), new Vector2(-130f, 118f), new Vector2(122f, 64f));
         reportLabel.fontSize = 28f;
         UIBuilder.Fit(reportLabel);
         report.onClick.AddListener(() =>
@@ -278,7 +278,7 @@ public class RunSummaryUI : MonoBehaviour
 
         // YAPI KARTI: kartlar, evrimler, sinerjiler (ekran görüntüsü için)
         Button build = UIBuilder.CreateButton(theme, panel, "BuildCardButton", Loc.Pick("YAPI KARTI", "BUILD CARD"), false, out TextMeshProUGUI buildLabel);
-        UIBuilder.Place((RectTransform)build.transform, new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(136f, 64f));
+        UIBuilder.Place((RectTransform)build.transform, new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(122f, 64f));
         buildLabel.fontSize = 28f;
         UIBuilder.Fit(buildLabel);
         build.onClick.AddListener(() =>
@@ -289,7 +289,7 @@ public class RunSummaryUI : MonoBehaviour
 
         // PAYLAŞ: yapı kartının görüntüsü paylaşım menüsüyle
         Button share = UIBuilder.CreateButton(theme, panel, "ShareButton", Loc.Pick("PAYLAŞ", "SHARE"), true, out TextMeshProUGUI shareLabel);
-        UIBuilder.Place((RectTransform)share.transform, new Vector2(0.5f, 0f), new Vector2(142f, 118f), new Vector2(136f, 64f));
+        UIBuilder.Place((RectTransform)share.transform, new Vector2(0.5f, 0f), new Vector2(130f, 118f), new Vector2(122f, 64f));
         shareLabel.fontSize = 28f;
         UIBuilder.Fit(shareLabel);
         share.onClick.AddListener(() =>
