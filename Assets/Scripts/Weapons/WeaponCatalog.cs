@@ -380,6 +380,10 @@ public static class WeaponCatalog
             if (DailyChallenge.IsActive)
                 return DailyChallenge.ActiveWeapon;
 
+            // Silah denemesinde alınmamış silah
+            if (WeaponTrial.Weapon != null)
+                return WeaponTrial.Weapon;
+
             Weapon weapon = Find(PlayerProgress.SelectedWeapon);
             return weapon != null && IsOwned(weapon) ? weapon : Rifle;
         }

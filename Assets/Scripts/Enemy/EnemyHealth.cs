@@ -488,6 +488,9 @@ public class EnemyHealth : MonoBehaviour
     }
 
     // source: oyun sonu hasar tablosunda hangi kart/silaha yazılacağı
+    // SİLAH DENEMESİ mankeni: ölmez, canı bitince dolar
+    [System.NonSerialized] public bool trainingDummy;
+
     public void TakeDamage(int damage, DamageNumbers.Style style, RunStats.DamageSource source)
     {
         if (isDead)
@@ -513,6 +516,9 @@ public class EnemyHealth : MonoBehaviour
             return;
 
         currentHealth -= damage;
+
+        if (trainingDummy && currentHealth <= 0)
+            currentHealth = scaledMaxHealth;
 
         if (style != DamageNumbers.Style.Shield)
             RunStats.AddDamage(source, damage);

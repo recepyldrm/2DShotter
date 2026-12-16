@@ -149,6 +149,7 @@ public class PrefsSandbox
             keys.Add(GameKeys.PermanentUpgradePrefix + upgrade.id);
 
         keys.Add(GameKeys.PrestigeStars);
+        keys.Add(GameKeys.SelectedTitle);
         }
 
         // Pilot uzmanlık ve yetenek seçimleri

@@ -76,6 +76,9 @@ public class SaveSnapshot
     // Prestij yıldızları; çok yıldızlı kaydın kalıcı geliştirmeleri geçerli (sıfırlama geri gelmesin)
     public int prestigeStars;
 
+    // Seçili unvan (en son değişen)
+    public string selectedTitle;
+
     public string ToJson() => JsonUtility.ToJson(this);
 
     public static SaveSnapshot FromJson(string json)
@@ -139,7 +142,8 @@ public class SaveSnapshot
             playerSkillStart = PlayerPrefs.HasKey(GameKeys.PlayerSkillStart) ? PlayerPrefs.GetFloat(GameKeys.PlayerSkillStart, 1f) : 0f,
             ascensionUnlocked = AscensionLevels.Unlocked,
             ascensionSelected = PlayerPrefs.HasKey(GameKeys.Ascension) ? AscensionLevels.Selected : -1,
-            prestigeStars = Prestige.Stars
+            prestigeStars = Prestige.Stars,
+            selectedTitle = PlayerTitles.SelectedId
         };
     }
 
@@ -206,6 +210,9 @@ public class SaveSnapshot
         {
             PlayerPrefs.SetInt(GameKeys.WeaponLevelPrefix + weaponLevel.Key, weaponLevel.Value);
         }
+
+        if (!string.IsNullOrEmpty(selectedTitle))
+            PlayerPrefs.SetString(GameKeys.SelectedTitle, selectedTitle);
 
         // Bu kayıt daha çok prestij yıldızlıysa cihazdaki geliştirmeler o sıfırlamadan önceye ait
         if (prestigeStars > Prestige.Stars)
@@ -308,6 +315,8 @@ public class SaveSnapshot
                 ? (a.prestigeStars > b.prestigeStars ? a.permanentUpgrades : b.permanentUpgrades)
                 : MergeUpgrades(a.permanentUpgrades, b.permanentUpgrades),
             prestigeStars = Math.Max(a.prestigeStars, b.prestigeStars),
+            selectedTitle = !string.IsNullOrEmpty(newer.selectedTitle) ? newer.selectedTitle :
+                            (a == newer ? b.selectedTitle : a.selectedTitle),
             weaponLevels = MergeUpgrades(a.weaponLevels, b.weaponLevels),
             highScore = Math.Max(a.highScore, b.highScore),
             totalKills = Math.Max(a.totalKills, b.totalKills),

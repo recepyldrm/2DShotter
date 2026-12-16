@@ -21,7 +21,7 @@ public class RunBriefingUI : MonoBehaviour
         }
     }
 
-    public static bool ShouldShow => !Hidden;
+    public static bool ShouldShow => !Hidden && !WeaponTrial.Active;
 
     private static RunBriefingUI instance;
 

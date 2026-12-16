@@ -135,6 +135,13 @@ public class GameManager : MonoBehaviour
         Bullet.ResetWeaponStates();
         GhostHUD.Ensure();
 
+        // Silah denemesi: mankenler, süre; olay, mod ve başlangıç bonusu yok
+        if (WeaponTrial.Active)
+        {
+            WeaponTrial.Setup();
+            return;
+        }
+
         // Ara sıra kısa olaylar (klasik oyun)
         RunEvents.Ensure();
 
@@ -224,7 +231,7 @@ public class GameManager : MonoBehaviour
 
     void SaveHighScore()
     {
-        if (!highScoreDirty)
+        if (!highScoreDirty || WeaponTrial.Active)
             return;
 
         PlayerPrefs.SetInt(GameKeys.HighScore, highScore);
@@ -241,6 +248,10 @@ public class GameManager : MonoBehaviour
     // leavingRun: oyun bitiyor ya da yarıda bırakılıyor (oyun sayısına dahil edilir).
     void CommitRunProgress(bool leavingRun)
     {
+        // Silah denemesi kayda geçmez
+        if (WeaponTrial.Active)
+            return;
+
         int pendingGold = goldEarnedThisRun - goldDepositedThisRun;
 
         if (pendingGold > 0)
@@ -417,7 +428,7 @@ public class GameManager : MonoBehaviour
     // Oyuncunun oyunu bıraktığı son durum (öldü ya da yarıda çıktı).
     void SendRunEnded()
     {
-        if (runEndSent || (!isGameOver && killsThisRun == 0))
+        if (runEndSent || WeaponTrial.Active || (!isGameOver && killsThisRun == 0))
             return;
 
         runEndSent = true;

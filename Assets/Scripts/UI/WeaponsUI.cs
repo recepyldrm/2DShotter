@@ -41,6 +41,10 @@ public class WeaponsUI : MonoBehaviour
         BuildPanel(canvas);
 
         PlayerProgress.OnTotalGoldChanged += OnGoldChanged;
+
+        // Silah denemesinden dönüldü
+        if (WeaponTrial.ConsumeReturn())
+            Show();
     }
 
     void OnDestroy()
@@ -95,6 +99,14 @@ public class WeaponsUI : MonoBehaviour
 
     void OnUpgradeClicked(WeaponCatalog.Weapon weapon)
     {
+        // Alınmamış silah: aynı yerde DENE
+        if (WeaponTrial.CanTry(weapon))
+        {
+            UIBuilder.PlayClick();
+            WeaponTrial.Begin(weapon);
+            return;
+        }
+
         if (!WeaponCatalog.TryUpgrade(weapon))
             return;
 
@@ -124,7 +136,12 @@ public class WeaponsUI : MonoBehaviour
 
         if (!owned)
         {
-            row.upgradeButton.gameObject.SetActive(false);
+            // Alınmamış silah 30 sn denenebilir
+            row.upgradeButton.gameObject.SetActive(true);
+            theme.ApplyButton(row.upgradeButton, image, false);
+            row.upgradeButton.interactable = true;
+            row.upgradeText.text = Loc.Pick("DENE (30 SN)", "TRY (30S)");
+            row.upgradeText.color = theme.mainWhite;
             return;
         }
 

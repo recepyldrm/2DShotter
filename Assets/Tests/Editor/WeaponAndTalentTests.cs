@@ -323,4 +323,46 @@ public class WeaponAndTalentTests
         StringAssert.Contains("TÜFEK", text);
         StringAssert.Contains("play.google.com", text);
     }
+
+    [Test]
+    public void Titles_UnlockFromCareer_AndOnlyUnlockedCanBeSelected()
+    {
+        PlayerPrefs.SetInt(GameKeys.StatTotalKills, 0);
+        PlayerPrefs.DeleteKey(GameKeys.SelectedTitle);
+        Assert.AreEqual(PlayerTitles.Rookie, PlayerTitles.Selected);
+        Assert.AreEqual(string.Empty, PlayerTitles.Display);
+
+        PlayerTitles.Title hunter = PlayerTitles.Find("hunter");
+        Assert.IsFalse(hunter.IsUnlocked);
+        Assert.IsFalse(PlayerTitles.Select(hunter));
+
+        PlayerPrefs.SetInt(GameKeys.StatTotalKills, 1000);
+        Assert.IsTrue(hunter.IsUnlocked);
+        Assert.IsTrue(PlayerTitles.Select(hunter));
+        Assert.AreEqual(hunter, PlayerTitles.Selected);
+        Assert.AreEqual(hunter.Name, PlayerTitles.Display);
+        StringAssert.Contains(hunter.Name, ShareService.BuildText(1, 60f, 1, 0, "X"));
+
+        // Kilit geri giderse (ör. kayıt değişti) ACEMİ'ye döner
+        PlayerPrefs.SetInt(GameKeys.StatTotalKills, 10);
+        Assert.AreEqual(PlayerTitles.Rookie, PlayerTitles.Selected);
+
+        foreach (PlayerTitles.Title title in PlayerTitles.All)
+            Assert.AreEqual(title, PlayerTitles.Find(title.id), "tekrar eden id: " + title.id);
+    }
+
+    [Test]
+    public void WeaponTrial_OnlyForUnownedWeapons_AndCountsDamagePerSecond()
+    {
+        WeaponTrial.ResetForTests();
+        Assert.IsFalse(WeaponTrial.Active);
+        Assert.IsFalse(WeaponTrial.CanTry(WeaponCatalog.Rifle));
+
+        PlayerPrefs.SetString(GameKeys.OwnedWeapons, string.Empty);
+        Assert.IsTrue(WeaponTrial.CanTry(WeaponCatalog.Find("blackhole")));
+
+        Assert.AreEqual(0, WeaponTrial.DamagePerSecond(500, 0.2f));
+        Assert.AreEqual(150, WeaponTrial.DamagePerSecond(3000, 20f));
+        Assert.IsTrue(RunSave.Eligible || DailyChallenge.IsActive || GameModes.IsActive);
+    }
 }

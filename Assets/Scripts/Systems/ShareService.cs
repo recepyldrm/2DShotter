@@ -25,6 +25,10 @@ public static class ShareService
             "POWER STATION'da " + time + " dayandım: " + score + " skor, " + kills + " öldürme, " + bosses + " boss! Silahım: " + weapon + ". Sen geçebilir misin?",
             "I survived " + time + " in POWER STATION: " + score + " score, " + kills + " kills, " + bosses + " bosses! Weapon: " + weapon + ". Can you beat it?");
 
+        string title = PlayerTitles.Display;
+        if (title.Length > 0)
+            text = "[" + title + "] " + text;
+
         return text + "\n" + StoreLink;
     }
 

@@ -185,7 +185,8 @@ public class BuildCardUI : MonoBehaviour
         string header =
             Loc.T(WeaponCatalog.Selected.title) + "  <color=#" + dimColor + ">·</color>  " + Pilots.Selected.Title +
             "  <color=#" + dimColor + ">·</color>  " + Difficulty.Label(Difficulty.Current) +
-            (Prestige.Stars > 0 ? "  <color=#" + dimColor + ">·</color>  " + Prestige.Badge() : string.Empty) + "\n<size=80%><color=#" + dimColor + ">" +
+            (Prestige.Stars > 0 ? "  <color=#" + dimColor + ">·</color>  " + Prestige.Badge() : string.Empty) +
+            (PlayerTitles.Display.Length > 0 ? "  <color=#" + dimColor + ">·</color>  <color=#FFD24D>" + PlayerTitles.Display + "</color>" : string.Empty) + "\n<size=80%><color=#" + dimColor + ">" +
             Loc.Pick("SV. ", "LV. ") + level + "   " + minutes.ToString("00") + ":" + secs.ToString("00") + "   " +
             kills + Loc.Pick(" öldürme   ", " kills   ") + Loc.Pick("Skor ", "Score ") + DamageReportUI.Format(score) + "</color></size>";
 

@@ -106,7 +106,7 @@ public static class RunSave
     }
 
     // Kaydedilebilir oyun mu (klasik mod)
-    public static bool Eligible => !DailyChallenge.IsActive && !GameModes.IsActive;
+    public static bool Eligible => !DailyChallenge.IsActive && !GameModes.IsActive && !WeaponTrial.Active;
 
     // Ana menü: kaydı oyunun seçimleriyle yükle
     public static void Continue()

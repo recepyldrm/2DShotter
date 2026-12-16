@@ -208,6 +208,8 @@ public class ProfileUI : MonoBehaviour
             24f, TextAlignmentOptions.MidlineLeft);
         SetTopBand(hint.rectTransform, UITheme.NoticeInsetTop + 140f, cardHeight - UITheme.NoticeInsetTop - 140f - UITheme.NoticeInsetBottom, 1f);
 
+        BuildTitleRows();
+
         // Kariyer istatistikleri
         StringBuilder stats = new StringBuilder();
         stats.Append(Accent(Loc.Pick("KARİYER", "CAREER"))).Append("\n\n");
@@ -647,6 +649,44 @@ public class ProfileUI : MonoBehaviour
     }
 
     // Yüksekliği metne göre büyüyen tek metinli satır
+    // UNVAN: seçili unvan + DEĞİŞTİR, altında bütün unvanlar ve nasıl açıldıkları
+    void BuildTitleRows()
+    {
+        List<PlayerTitles.Title> unlocked = PlayerTitles.Unlocked();
+        RectTransform row = CreateRow(150f);
+
+        TextMeshProUGUI text = CreateRowText(row,
+            Loc.Pick("UNVAN  ", "TITLE  ") + Accent(PlayerTitles.Selected.Name) +
+            "\n<size=70%>" + Dim(Loc.Pick("Açılan: ", "Unlocked: ") + unlocked.Count + " / " + PlayerTitles.All.Length +
+            Loc.Pick("   ·   yapı kartında ve paylaşımda görünür", "   ·   shown on build card and shares")) + "</size>",
+            38f, TextAlignmentOptions.MidlineLeft);
+        text.rectTransform.offsetMax = new Vector2(-(UITheme.NoticeInsetX + 280f + 30f), -UITheme.NoticeInsetTop);
+
+        bool canChange = unlocked.Count > 1;
+        Button button = UIBuilder.CreateButton(theme, row, "ChangeTitle", Loc.Pick("DEĞİŞTİR", "CHANGE"), canChange, out TextMeshProUGUI label);
+        UIBuilder.Place((RectTransform)button.transform, new Vector2(1f, 0.5f), new Vector2(-UITheme.NoticeInsetX, (UITheme.NoticeInsetBottom - UITheme.NoticeInsetTop) / 2f), new Vector2(280f, 84f));
+        button.interactable = canChange;
+        button.onClick.AddListener(() =>
+        {
+            UIBuilder.PlayClick();
+            PlayerTitles.SelectNext();
+            Rebuild();
+        });
+
+        StringBuilder list = new StringBuilder();
+
+        foreach (PlayerTitles.Title title in PlayerTitles.All)
+        {
+            if (title == PlayerTitles.Rookie)
+                continue;
+
+            list.Append(title.IsUnlocked ? Accent(title.Name) : Dim(title.Name))
+                .Append("<pos=45%>").Append(Dim(title.Goal)).Append('\n');
+        }
+
+        AddTextRow("<size=80%>" + list.ToString().TrimEnd('\n') + "</size>", 30f);
+    }
+
     void AddTextRow(string text, float size, bool background = true)
     {
         RectTransform row = UIBuilder.CreateRect("Row", content);
