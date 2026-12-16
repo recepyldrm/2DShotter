@@ -695,6 +695,25 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void CardLevels_UpperLevelsNeedTwoPicks()
+    {
+        Assert.AreEqual(1, LevelUpCardManager.PicksForLevel(0), "1. seviye tek seçim");
+        Assert.AreEqual(1, LevelUpCardManager.PicksForLevel(1), "2. seviye tek seçim");
+        Assert.AreEqual(1, LevelUpCardManager.PicksForLevel(2), "3. seviye tek seçim");
+        Assert.AreEqual(2, LevelUpCardManager.PicksForLevel(3), "4. seviye 2 seçim");
+        Assert.AreEqual(2, LevelUpCardManager.PicksForLevel(4), "5. seviye 2 seçim");
+
+        // 5 seviyeli kart: 1 + 1 + 1 + 2 + 2 = 7 seçim
+        int picks = 0;
+        for (int level = 0; level < 5; level++)
+            picks += LevelUpCardManager.PicksForLevel(level);
+        Assert.AreEqual(7, picks);
+
+        Assert.IsFalse(LevelUpCardManager.UsesPickProgress(UpgradeCardData.UpgradeType.CurseGlassCannon), "Lanet tek seçimde alınır");
+        Assert.IsTrue(LevelUpCardManager.UsesPickProgress(UpgradeCardData.UpgradeType.Damage));
+    }
+
+    [Test]
     public void CardSwap_CostGrowsPerSwap()
     {
         Assert.AreEqual(LevelUpCardManager.FirstSwapCost, LevelUpCardManager.SwapCostFor(0));

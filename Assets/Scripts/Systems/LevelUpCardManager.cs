@@ -1443,7 +1443,7 @@ public class LevelUpCardManager : MonoBehaviour
                 ? WeaponEvolutions.Label(data.upgradeType)
                 : choice.swap
                     ? UIBuilder.ColorTag(SwapColor, Loc.Pick("TAKAS · ", "SWAP · ") + SwapCost + Loc.Pick(" ALTIN", " GOLD"))
-                    : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel;
+                    : Loc.T("SV. ") + currentLevel + " / " + data.maxLevel + ProgressSuffix(data.upgradeType, currentLevel);
 
             // Bu kart elindeki bir kartla sinerji açacaksa
             CardSynergies.Synergy synergy = choice.swap ? null : CardSynergies.WouldUnlock(data.upgradeType, PlayerStats.Instance);
@@ -2124,8 +2124,48 @@ public class LevelUpCardManager : MonoBehaviour
                 AudioManager.Instance.PlaySkill(SynthSounds.Sound.Curse, 1.2f);
         }
 
+        // Üst seviyeler yavaş: 3. seviyeden itibaren aynı karttan 2 seçim gerekir.
+        // İlk seçim yalnızca ilerleme yazar; ikinci seçim seviyeyi (ikisinin
+        // en iyi nadirliğiyle) atlatır.
+        UpgradeCardData.Rarity appliedRarity = choice.rarity;
+
+        if (UsesPickProgress(data.upgradeType) && stats.GetUpgradeLevel(data.upgradeType) < data.maxLevel)
+        {
+            int need = PicksForLevel(stats.GetUpgradeLevel(data.upgradeType));
+
+            if (need > 1)
+            {
+                pickProgress.TryGetValue(data.upgradeType, out int done);
+                if (pickBestRarity.TryGetValue(data.upgradeType, out UpgradeCardData.Rarity best) && best > appliedRarity)
+                    appliedRarity = best;
+
+                done++;
+
+                if (done < need)
+                {
+                    pickProgress[data.upgradeType] = done;
+                    pickBestRarity[data.upgradeType] = appliedRarity;
+
+                    if (!replay)
+                    {
+                        RefreshCardSlots();
+                        GameHints.ShowOnce("card_pick_progress",
+                            Loc.Pick("KART İLERLEMESİ", "CARD PROGRESS"),
+                            Loc.Pick("Kartlar " + (FreePickLevels + 1) + ". seviyeden itibaren 2 seçimde bir seviye atlar. Kartın altındaki 1/2 ilerlemeyi gösterir.",
+                                     "From level " + (FreePickLevels + 1) + " on, a card needs 2 picks per level. The 1/2 under the card shows the progress."));
+                        GameLog.Log(data.cardName + " | ilerleme " + done + "/" + need);
+                    }
+
+                    return;
+                }
+
+                pickProgress.Remove(data.upgradeType);
+                pickBestRarity.Remove(data.upgradeType);
+            }
+        }
+
         float rarityMultiplier =
-            GetRarityMultiplier(choice.rarity);
+            GetRarityMultiplier(appliedRarity);
 
         float finalFloatValue =
             data.floatValue * rarityMultiplier;
@@ -2411,7 +2451,7 @@ public class LevelUpCardManager : MonoBehaviour
         GameLog.Log(
             data.cardName +
             " | " +
-            choice.rarity +
+            appliedRarity +
             " seçildi. | x" +
             rarityMultiplier
         );
@@ -2643,6 +2683,50 @@ public class LevelUpCardManager : MonoBehaviour
     private static readonly Color SwapColor = new Color(0.45f, 0.85f, 1f);
 
     private readonly List<CardChoice> pickedHistory = new List<CardChoice>();
+
+    // Kart seviye ilerlemesi (bu oyun): bir sonraki seviye için yapılmış seçimler
+    // ve o seçimlerin en iyi nadirliği. pickedHistory'den yeniden kurulabilir.
+    private readonly Dictionary<UpgradeCardData.UpgradeType, int> pickProgress = new Dictionary<UpgradeCardData.UpgradeType, int>();
+    private readonly Dictionary<UpgradeCardData.UpgradeType, UpgradeCardData.Rarity> pickBestRarity = new Dictionary<UpgradeCardData.UpgradeType, UpgradeCardData.Rarity>();
+
+    // Bu seviyeye kadar her seçim bir seviye; sonrası 2 seçim
+    public const int FreePickLevels = 3;
+    public const int PicksPerUpperLevel = 2;
+
+    public static int PicksForLevel(int currentLevel) => currentLevel >= FreePickLevels ? PicksPerUpperLevel : 1;
+
+    // Lanetler ve evrimler tek seçimde alınır
+    public static bool UsesPickProgress(UpgradeCardData.UpgradeType type) =>
+        !WeaponEvolutions.IsEvolution(type) && !IsCurse(type);
+
+    public int PickProgress(UpgradeCardData.UpgradeType type) =>
+        pickProgress.TryGetValue(type, out int done) ? done : 0;
+
+    // "1/2" gibi; ilerleme yoksa boş
+    public string PickProgressLabel(UpgradeCardData.UpgradeType type)
+    {
+        int done = PickProgress(type);
+        if (done <= 0 || PlayerStats.Instance == null)
+            return string.Empty;
+
+        return done + "/" + PicksForLevel(PlayerStats.Instance.GetUpgradeLevel(type));
+    }
+
+    // Kart ekranında: bu seçimden sonra ilerleme ne olur ("· 1/2", "· 2/2")
+    string ProgressSuffix(UpgradeCardData.UpgradeType type, int currentLevel)
+    {
+        if (!UsesPickProgress(type))
+            return string.Empty;
+
+        int need = PicksForLevel(currentLevel);
+        return need > 1 ? " · " + (PickProgress(type) + 1) + "/" + need : string.Empty;
+    }
+
+    void ClearPickProgress()
+    {
+        pickProgress.Clear();
+        pickBestRarity.Clear();
+    }
     private int swapsDone;
     private int swapCardIndex = -1;
     private GameObject swapRoot;
@@ -2704,6 +2788,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         bool rebuilt = stats.RebuildCards(() =>
         {
+            ClearPickProgress();
             foreach (CardChoice picked in pickedHistory)
                 ApplyUpgrade(picked, true);
         });
@@ -2886,7 +2971,8 @@ public class LevelUpCardManager : MonoBehaviour
                 theme,
                 grid,
                 "Own_" + data.upgradeType,
-                Loc.T(data.cardName) + "\n<size=75%>" + Loc.T("SV. ") + level + " / " + data.maxLevel + "</size>",
+                Loc.T(data.cardName) + "\n<size=75%>" + Loc.T("SV. ") + level + " / " + data.maxLevel +
+                    (PickProgress(data.upgradeType) > 0 ? " (" + PickProgressLabel(data.upgradeType) + ")" : string.Empty) + "</size>",
                 false,
                 out TextMeshProUGUI label
             );
@@ -3330,7 +3416,8 @@ public class LevelUpCardManager : MonoBehaviour
 
             if (!isEvolution)
             {
-                TextMeshProUGUI levelText = UIBuilder.CreateText(theme, slot, level.ToString(), 20f, TextAlignmentOptions.BottomRight,
+                string progress = PickProgress(data.upgradeType) > 0 ? "<size=70%>+</size>" : string.Empty;
+                TextMeshProUGUI levelText = UIBuilder.CreateText(theme, slot, level + progress, 20f, TextAlignmentOptions.BottomRight,
                     maxed ? new Color(1f, 0.82f, 0.25f) : theme.mainWhite);
                 UIBuilder.Stretch(levelText.rectTransform);
                 levelText.margin = new Vector4(0f, 0f, 3f, 0f);
@@ -3409,6 +3496,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         stats.CaptureCardBaseline();
         swapsDone = Mathf.Max(0, swaps);
+        ClearPickProgress();
 
         for (int i = 0; i < types.Count && i < rarities.Count; i++)
         {
