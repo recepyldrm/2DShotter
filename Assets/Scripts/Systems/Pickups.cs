@@ -25,10 +25,11 @@ public static class Pickups
     public static float BombRadius => B.bombRadius;
     public static float BombBossDamageFraction => B.bombBossDamageFraction;
     // UZUN ETKİ kalıcı geliştirmesiyle uzar
-    public static float ShieldSeconds => B.shieldSeconds * PermanentUpgrades.PickupDurationMultiplier;
-    public static float FrenzySeconds => B.frenzySeconds * PermanentUpgrades.PickupDurationMultiplier;
+    // EŞYA USTASI kartı da uzatır
+    public static float ShieldSeconds => B.shieldSeconds * PermanentUpgrades.PickupDurationMultiplier * PlayerStats.PickupMultiplier;
+    public static float FrenzySeconds => B.frenzySeconds * PermanentUpgrades.PickupDurationMultiplier * PlayerStats.PickupMultiplier;
     public static float FrenzyFireRateMultiplier => Mathf.Max(1f, B.frenzyFireRateMultiplier);
-    public static float HealFraction => B.healFraction;
+    public static float HealFraction => B.healFraction * PlayerStats.PickupMultiplier;
 
     // Çılgınlık süresi (oyun zamanı)
     private static float frenzyUntil;

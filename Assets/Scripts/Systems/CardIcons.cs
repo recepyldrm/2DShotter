@@ -399,6 +399,84 @@ public static class CardIcons
                         ? Green
                         : Circle(x, y, 0f, 0f, 0.12f) ? Red : Clear;
 
+            // Buz Kıran: çatlamış buz kristali
+            case UpgradeCardData.UpgradeType.IceBreaker:
+                return (x, y) =>
+                    Polygon(x, y, 0f, 0.9f, 0.6f, 0.2f, 0.35f, -0.85f, -0.35f, -0.85f, -0.6f, 0.2f)
+                        ? (Line(x, y, -0.1f, 0.7f, 0.15f, 0.1f, 0.07f) || Line(x, y, 0.15f, 0.1f, -0.15f, -0.3f, 0.07f) ||
+                           Line(x, y, -0.15f, -0.3f, 0.1f, -0.8f, 0.07f) ? White : Cyan)
+                        : Clear;
+
+            // Körük: alev ve üfleme çizgileri
+            case UpgradeCardData.UpgradeType.Kindling:
+                return (x, y) =>
+                    Polygon(x, y, 0.05f, 0.85f, 0.55f, 0.05f, 0.4f, -0.7f, -0.3f, -0.7f, -0.45f, 0.05f)
+                        ? (Polygon(x, y, 0.05f, 0.3f, 0.25f, -0.2f, 0.15f, -0.6f, -0.1f, -0.6f, -0.2f, -0.2f) ? Gold : Orange)
+                        : Line(x, y, -0.9f, 0.4f, -0.6f, 0.3f, 0.07f) || Line(x, y, -0.9f, -0.1f, -0.6f, -0.1f, 0.07f) ? White : Clear;
+
+            // Elit Avcısı: taçlı hedef
+            case UpgradeCardData.UpgradeType.EliteHunter:
+                return (x, y) =>
+                    Polygon(x, y, -0.55f, 0.35f, -0.55f, 0.85f, -0.25f, 0.6f, 0f, 0.9f, 0.25f, 0.6f, 0.55f, 0.85f, 0.55f, 0.35f) ? Gold
+                    : Ring(x, y, 0f, -0.25f, 0.55f, 0.12f) ? Red
+                    : Circle(x, y, 0f, -0.25f, 0.15f) ? Red : Clear;
+
+            // Acımasız: kırmızı kritik yıldızı
+            case UpgradeCardData.UpgradeType.Ruthless:
+                return (x, y) =>
+                    Polygon(x, y, 0f, 0.95f, 0.22f, 0.25f, 0.9f, 0.2f, 0.32f, -0.2f, 0.55f, -0.9f, 0f, -0.45f, -0.55f, -0.9f, -0.32f, -0.2f, -0.9f, 0.2f, -0.22f, 0.25f)
+                        ? (Circle(x, y, 0f, 0f, 0.22f) ? Gold : Red)
+                        : Clear;
+
+            // İntikam: kalkan ve dışa patlayan çizgiler
+            case UpgradeCardData.UpgradeType.Retaliation:
+                return (x, y) =>
+                    Polygon(x, y, -0.45f, 0.5f, 0.45f, 0.5f, 0.45f, -0.05f, 0f, -0.6f, -0.45f, -0.05f) ? Steel
+                    : Line(x, y, 0f, 0.65f, 0f, 0.95f, 0.08f) || Line(x, y, 0.6f, 0.2f, 0.9f, 0.35f, 0.08f) ||
+                      Line(x, y, -0.6f, 0.2f, -0.9f, 0.35f, 0.08f) || Line(x, y, 0.45f, -0.5f, 0.75f, -0.75f, 0.08f) ||
+                      Line(x, y, -0.45f, -0.5f, -0.75f, -0.75f, 0.08f) ? Red : Clear;
+
+            // Sürü Avcısı: ortadaki nişangahın çevresinde düşmanlar
+            case UpgradeCardData.UpgradeType.SwarmHunter:
+                return (x, y) =>
+                    Ring(x, y, 0f, 0f, 0.3f, 0.1f) || Circle(x, y, 0f, 0f, 0.08f) ? Gold
+                    : Circle(x, y, 0f, 0.72f, 0.16f) || Circle(x, y, 0.68f, 0.22f, 0.16f) || Circle(x, y, 0.42f, -0.6f, 0.16f) ||
+                      Circle(x, y, -0.42f, -0.6f, 0.16f) || Circle(x, y, -0.68f, 0.22f, 0.16f) ? Purple : Clear;
+
+            // Karaborsa: altın para ve indirim çizgisi
+            case UpgradeCardData.UpgradeType.BlackMarket:
+                return (x, y) =>
+                    Line(x, y, -0.75f, -0.75f, 0.75f, 0.75f, 0.1f) ? Red
+                    : Ring(x, y, 0f, 0f, 0.7f, 0.12f) ? DarkGold
+                    : Circle(x, y, 0f, 0f, 0.6f) ? (Box(x, y, -0.08f, -0.35f, 0.08f, 0.35f) ? DarkGold : Gold) : Clear;
+
+            // Ağır Zaman: kum saati
+            case UpgradeCardData.UpgradeType.SlowTime:
+                return (x, y) =>
+                    Box(x, y, -0.6f, 0.75f, 0.6f, 0.9f) || Box(x, y, -0.6f, -0.9f, 0.6f, -0.75f) ? Steel
+                    : Polygon(x, y, -0.45f, 0.75f, 0.45f, 0.75f, 0.06f, 0f, 0.45f, -0.75f, -0.45f, -0.75f, -0.06f, 0f)
+                        ? (y > 0.35f || y < -0.4f ? Gold : Cyan) : Clear;
+
+            // Eşya Ustası: sandık
+            case UpgradeCardData.UpgradeType.Quartermaster:
+                return (x, y) =>
+                    Box(x, y, -0.75f, -0.6f, 0.75f, 0.35f)
+                        ? (Box(x, y, -0.75f, 0.0f, 0.75f, 0.08f) || Box(x, y, -0.12f, -0.25f, 0.12f, 0.15f) ? Gold : Orange)
+                        : Polygon(x, y, -0.75f, 0.35f, 0.75f, 0.35f, 0.6f, 0.7f, -0.6f, 0.7f) ? DarkGold : Clear;
+
+            // Acil Tamir: yeşil artı ve kalp
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+                return (x, y) =>
+                    Box(x, y, -0.15f, -0.6f, 0.15f, 0.6f) || Box(x, y, -0.6f, -0.15f, 0.6f, 0.15f) ? Green
+                    : Ring(x, y, 0f, 0f, 0.82f, 0.1f) ? White : Clear;
+
+            // Yeniden Düşün: dönen oklar
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                return (x, y) =>
+                    Ring(x, y, 0f, 0f, 0.6f, 0.14f) && !(x > 0.1f && y > 0.1f) ? Blue
+                    : Polygon(x, y, 0.35f, 0.75f, 0.85f, 0.55f, 0.45f, 0.15f) ? Blue
+                    : Circle(x, y, 0f, 0f, 0.15f) ? White : Clear;
+
             // Yakın Atış: yelpaze saçma
             case UpgradeCardData.UpgradeType.PointBlank:
                 return (x, y) =>

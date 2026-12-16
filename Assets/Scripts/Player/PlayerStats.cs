@@ -258,6 +258,47 @@ public class PlayerStats : MonoBehaviour
     public int woundedLevel = 0;
     public float woundedBonus = 0f;
 
+    // BUZ KIRAN: yavaşlamış (donmuş) düşmana fazla hasar
+    public const float IceBreakerPerLevel = 0.25f;
+    public const float MaxIceBreaker = 1f;
+    public int iceBreakerLevel = 0;
+    public float iceBreakerBonus = 0f;
+    public float iceBreakerExtra = 0f;   // sinerji (sınırın üstünde)
+
+    // KÖRÜK: yanan düşmana fazla hasar
+    public const float KindlingPerLevel = 0.25f;
+    public const float MaxKindling = 1f;
+    public int kindlingLevel = 0;
+    public float kindlingBonus = 0f;
+    public float kindlingExtra = 0f;     // sinerji (sınırın üstünde)
+
+    // ELİT AVCISI: elit düşmana (boss değil) fazla hasar
+    public const float EliteHunterPerLevel = 0.3f;
+    public const float MaxEliteHunter = 1.2f;
+    public int eliteHunterLevel = 0;
+    public float eliteHunterBonus = 0f;
+
+    // ACIMASIZ: kritik vuruş hasarı artar
+    public const float RuthlessPerLevel = 0.3f;
+    public int ruthlessLevel = 0;
+
+    // İNTİKAM: hasar alınca etrafa patlama (bekleme süreli)
+    public float retaliationCooldown = 1f;
+    public int retaliationLevel = 0;
+    public int retaliationDamage = 0;
+    public float retaliationRadius = 2.5f;
+    private float retaliationReadyAt;
+
+    // SÜRÜ AVCISI: yakındaki her düşman hasarı artırır (en fazla SwarmMaxEnemies)
+    public const float SwarmRadius = 4f;
+    public const int SwarmMaxEnemies = 10;
+    public const float SwarmPerLevel = 0.02f;
+    public const float MaxSwarmPerEnemy = 0.08f;
+    public int swarmLevel = 0;
+    public float swarmPerEnemy = 0f;
+    private int swarmCount;
+    private float swarmTimer;
+
     // Şok Dalgası: belirli aralıklarla oyuncunun etrafına hasar
     public int shockwaveLevel = 0;
     public int shockwaveDamage = 0;
@@ -843,6 +884,284 @@ public class PlayerStats : MonoBehaviour
     {
         TriggerAdrenaline();
         focusTime = 0f;
+        TriggerRetaliation();
+        TryEmergencyRepair();
+    }
+
+    public void UpgradeIceBreaker(float rarity)
+    {
+        iceBreakerLevel++;
+        iceBreakerBonus = Mathf.Min(MaxIceBreaker, iceBreakerBonus + IceBreakerPerLevel * rarity);
+    }
+
+    public void UpgradeKindling(float rarity)
+    {
+        kindlingLevel++;
+        kindlingBonus = Mathf.Min(MaxKindling, kindlingBonus + KindlingPerLevel * rarity);
+    }
+
+    public void UpgradeEliteHunter(float rarity)
+    {
+        eliteHunterLevel++;
+        eliteHunterBonus = Mathf.Min(MaxEliteHunter, eliteHunterBonus + EliteHunterPerLevel * rarity);
+    }
+
+    public void UpgradeRuthless(float rarity)
+    {
+        ruthlessLevel++;
+        criticalDamageMultiplier += RuthlessPerLevel * rarity;
+    }
+
+    public static int RetaliationDamageAfter(int current, int level, float rarity) =>
+        current + Mathf.RoundToInt((level == 0 ? 40f : 25f) * rarity);
+
+    public void UpgradeRetaliation(float rarity)
+    {
+        retaliationDamage = RetaliationDamageAfter(retaliationDamage, retaliationLevel, rarity);
+
+        if (retaliationLevel > 0)
+            retaliationRadius += 0.3f;
+
+        retaliationLevel++;
+    }
+
+    public void UpgradeSwarmHunter(float rarity)
+    {
+        swarmLevel++;
+        swarmPerEnemy = Mathf.Min(MaxSwarmPerEnemy, swarmPerEnemy + SwarmPerLevel * rarity);
+        swarmTimer = 0f;
+    }
+
+    // Mermi hasarı çarpanı: yakındaki düşman sayısına göre
+    // ---------- Yardımcı (hasarsız) kartlar ----------
+
+    // KARABORSA: oyun içi dükkan ucuzlar
+    public const float BlackMarketPerLevel = 0.08f;
+    public const float MaxBlackMarket = 0.3f;
+    public int blackMarketLevel = 0;
+    public float shopDiscount = 0f;
+    public float ShopPriceMultiplier => 1f - shopDiscount;
+
+    public void UpgradeBlackMarket(float rarity)
+    {
+        blackMarketLevel++;
+        shopDiscount = Mathf.Min(MaxBlackMarket, shopDiscount + BlackMarketPerLevel * rarity);
+    }
+
+    // AĞIR ZAMAN: düşmanlar yavaşlar (bosslar yarısı kadar)
+    public const float SlowTimePerLevel = 0.05f;
+    public const float MaxSlowTime = 0.2f;
+    public int slowTimeLevel = 0;
+    public float enemySlow = 0f;
+
+    public void UpgradeSlowTime(float rarity)
+    {
+        slowTimeLevel++;
+        enemySlow = Mathf.Min(MaxSlowTime, enemySlow + SlowTimePerLevel * rarity);
+    }
+
+    public static float EnemySpeedMultiplier(bool boss)
+    {
+        PlayerStats stats = Instance;
+        if (stats == null || stats.enemySlow <= 0f)
+            return 1f;
+
+        return 1f - (boss ? stats.enemySlow * 0.5f : stats.enemySlow);
+    }
+
+    // EŞYA USTASI: düşen eşyaların etkisi uzar / güçlenir
+    public const float QuartermasterPerLevel = 0.25f;
+    public const float MaxQuartermaster = 1f;
+    public int quartermasterLevel = 0;
+    public float pickupBonus = 0f;
+
+    public void UpgradeQuartermaster(float rarity)
+    {
+        quartermasterLevel++;
+        pickupBonus = Mathf.Min(MaxQuartermaster, pickupBonus + QuartermasterPerLevel * rarity);
+    }
+
+    public static float PickupMultiplier => Instance != null ? 1f + Instance.pickupBonus : 1f;
+
+    // ACİL TAMİR: can eşiğin altına inince bir kez can dolar (bekleme süreli)
+    public const float EmergencyThreshold = 0.3f;
+    public int emergencyLevel = 0;
+    public float emergencyHeal = 0f;
+    public float emergencyCooldown = 60f;
+    private float emergencyReadyAt;
+
+    public static float EmergencyHealAfter(float current, int level, float rarity) =>
+        current + (level == 0 ? 0.2f : 0.08f) * rarity;
+
+    public static float EmergencyCooldownAfter(float current, int level) =>
+        level == 0 ? current : Mathf.Max(30f, current - 15f);
+
+    public void UpgradeEmergencyRepair(float rarity)
+    {
+        emergencyHeal = Mathf.Min(0.6f, EmergencyHealAfter(emergencyHeal, emergencyLevel, rarity));
+        emergencyCooldown = EmergencyCooldownAfter(emergencyCooldown, emergencyLevel);
+        emergencyLevel++;
+    }
+
+    public float EmergencySecondsLeft => Mathf.Max(0f, emergencyReadyAt - Time.time);
+
+    void TryEmergencyRepair()
+    {
+        PlayerHealth player = PlayerHealth.Current;
+
+        if (emergencyLevel <= 0 || player == null || player.IsDead || Time.time < emergencyReadyAt)
+            return;
+
+        float fraction = player.HealthFraction;
+        if (fraction <= 0f || fraction > EmergencyThreshold)
+            return;
+
+        emergencyReadyAt = Time.time + emergencyCooldown;
+        player.Heal(Mathf.Max(1, Mathf.RoundToInt(player.maxHealth * emergencyHeal)));
+        ExplosionBlast.Play(player.transform.position, 1.6f, Color.white, new Color(0.45f, 1f, 0.5f, 1f));
+
+        if (RewardPopupManager.Instance != null)
+            RewardPopupManager.Instance.ShowReward(Loc.Pick("ACİL TAMİR!", "EMERGENCY REPAIR!"), player.transform.position + Vector3.up * 1.4f, new Color(0.45f, 1f, 0.5f, 1f));
+    }
+
+    // YENİDEN DÜŞÜN: kart başına fazladan ücretsiz yenileme
+    public int secondThoughtsLevel = 0;
+
+    public void UpgradeSecondThoughts(float rarity)
+    {
+        secondThoughtsLevel++;
+    }
+
+    public float SwarmMultiplier => swarmPerEnemy > 0f ? 1f + swarmPerEnemy * Mathf.Min(swarmCount, SwarmMaxEnemies) : 1f;
+
+    public int SwarmCount => swarmCount;
+
+    void TriggerRetaliation()
+    {
+        if (retaliationLevel <= 0 || retaliationDamage <= 0 || Time.time < retaliationReadyAt || PlayerHealth.Current == null)
+            return;
+
+        retaliationReadyAt = Time.time + retaliationCooldown;
+
+        Vector3 center = PlayerHealth.Current.transform.position;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(retaliationDamage * damageMultiplier));
+
+        ExplosionBlast.Play(center, retaliationRadius, new Color(1f, 0.7f, 0.7f, 1f), new Color(0.9f, 0.15f, 0.2f, 1f));
+        DamageArea(center, retaliationRadius, damage, DamageNumbers.Style.Explosion, false, RunStats.DamageSource.Retaliation);
+
+        // DİKEN KALE evrimi: patlamadan sonra kısa dokunulmazlık
+        if (thornFortress)
+            PlayerHealth.Current.GrantInvulnerability(ThornFortressInvulnerable);
+    }
+
+    // ---------- Yeni evrimler ----------
+    public const float ShatterRadius = 1.8f;
+    public const int ShatterDamage = 35;
+    public const float WildfireRadius = 2.2f;
+    public const int WildfireMaxTargets = 5;
+    public const float ThornFortressInvulnerable = 0.35f;
+    public const float GiantSlayerBossShare = 0.5f;
+    public bool glacier = false;
+    public bool wildfire = false;
+    public bool thornFortress = false;
+    public bool giantSlayer = false;
+
+    // Elit Avcısı bonusu bu düşmana (DEV AVCISI evrimiyle bosslara yarısı)
+    public float EliteHunterBonusFor(bool elite, bool boss)
+    {
+        if (eliteHunterBonus <= 0f)
+            return 0f;
+
+        if (boss)
+            return giantSlayer ? eliteHunterBonus * GiantSlayerBossShare : 0f;
+
+        return elite ? eliteHunterBonus : 0f;
+    }
+
+    // EnemyHealth her (boss olmayan) öldürmede: düşmanın son durumu
+    public void OnStatusKill(Vector3 position, bool frozen, bool burning)
+    {
+        if (glacier && frozen)
+        {
+            int damage = Mathf.Max(1, Mathf.RoundToInt(ShatterDamage * damageMultiplier));
+            ExplosionBlast.Play(position, ShatterRadius, Color.white, new Color(0.55f, 0.9f, 1f, 1f));
+            DamageArea(position, ShatterRadius, damage, DamageNumbers.Style.Explosion, false, RunStats.DamageSource.Shatter);
+            ForEnemiesAround(position, ShatterRadius, 8, enemy =>
+            {
+                EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+                if (movement != null && !enemy.IsBoss)
+                    movement.ApplyFreeze(freezeSlowAmount, freezeDuration);
+            });
+        }
+
+        if (wildfire && burning)
+        {
+            ForEnemiesAround(position, WildfireRadius, WildfireMaxTargets, enemy =>
+                enemy.ApplyBurn(burnDamage, burnDuration, burnTickRate));
+        }
+    }
+
+    static void ForEnemiesAround(Vector3 center, float radius, int maxTargets, System.Action<EnemyHealth> action)
+    {
+        System.Collections.Generic.List<Collider2D> colliders = colliderPool.Count > 0 ? colliderPool.Pop() : new System.Collections.Generic.List<Collider2D>();
+        System.Collections.Generic.HashSet<EnemyHealth> done = enemySetPool.Count > 0 ? enemySetPool.Pop() : new System.Collections.Generic.HashSet<EnemyHealth>();
+
+        try
+        {
+            ContactFilter2D filter = ContactFilter2D.noFilter;
+            filter.useTriggers = Physics2D.queriesHitTriggers;
+            Physics2D.OverlapCircle(center, radius, filter, colliders);
+
+            for (int i = 0; i < colliders.Count && done.Count < maxTargets; i++)
+            {
+                EnemyHealth enemy = colliders[i] != null ? colliders[i].GetComponentInParent<EnemyHealth>() : null;
+
+                if (enemy == null || enemy.IsDead() || !done.Add(enemy))
+                    continue;
+
+                action(enemy);
+            }
+        }
+        finally
+        {
+            colliders.Clear();
+            done.Clear();
+            colliderPool.Push(colliders);
+            enemySetPool.Push(done);
+        }
+    }
+
+    void TickSwarm(float dt)
+    {
+        if (swarmLevel <= 0 || PlayerHealth.Current == null)
+            return;
+
+        swarmTimer -= dt;
+        if (swarmTimer > 0f)
+            return;
+
+        swarmTimer = 0.25f;
+
+        ContactFilter2D filter = ContactFilter2D.noFilter;
+        filter.useTriggers = Physics2D.queriesHitTriggers;
+        Physics2D.OverlapCircle(PlayerHealth.Current.transform.position, SwarmRadius, filter, shockwaveBuffer);
+
+        int count = 0;
+        EnemyHealth last = null;
+
+        for (int i = 0; i < shockwaveBuffer.Count && count < SwarmMaxEnemies; i++)
+        {
+            EnemyHealth enemy = shockwaveBuffer[i] != null ? shockwaveBuffer[i].GetComponentInParent<EnemyHealth>() : null;
+
+            // Aynı düşmanın birden çok çarpıştırıcısı art arda gelir
+            if (enemy == null || enemy == last || enemy.IsDead())
+                continue;
+
+            last = enemy;
+            count++;
+        }
+
+        swarmCount = count;
     }
 
     // 0..1: ODAK birikimi
@@ -1385,6 +1704,8 @@ public class PlayerStats : MonoBehaviour
     {
         float dt = Time.deltaTime;
 
+        TickSwarm(dt);
+
         if (bloodlustStacks > 0)
         {
             bloodlustTimer -= dt;
@@ -1781,6 +2102,28 @@ public class PlayerStats : MonoBehaviour
             case UpgradeCardData.UpgradeType.EvoToxicFlame:
                 toxicFlame = true;
                 flameDamage = Mathf.RoundToInt(flameDamage * 1.2f);
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoGlacier:
+                glacier = true;
+                iceBreakerExtra += 0.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoWildfire:
+                wildfire = true;
+                kindlingExtra += 0.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoThornFortress:
+                thornFortress = true;
+                retaliationDamage *= 2;
+                retaliationRadius += 1f;
+                retaliationCooldown = 0.5f;
+                break;
+
+            case UpgradeCardData.UpgradeType.EvoGiantSlayer:
+                giantSlayer = true;
+                eliteHunterBonus += 0.3f;
                 break;
 
             // Füzyonlar (iki evrimin üstüne)
@@ -2305,6 +2648,39 @@ public class PlayerStats : MonoBehaviour
 
             case UpgradeCardData.UpgradeType.PointBlank:
                 return pointBlankLevel;
+
+            case UpgradeCardData.UpgradeType.IceBreaker:
+                return iceBreakerLevel;
+
+            case UpgradeCardData.UpgradeType.Kindling:
+                return kindlingLevel;
+
+            case UpgradeCardData.UpgradeType.EliteHunter:
+                return eliteHunterLevel;
+
+            case UpgradeCardData.UpgradeType.Ruthless:
+                return ruthlessLevel;
+
+            case UpgradeCardData.UpgradeType.Retaliation:
+                return retaliationLevel;
+
+            case UpgradeCardData.UpgradeType.SwarmHunter:
+                return swarmLevel;
+
+            case UpgradeCardData.UpgradeType.BlackMarket:
+                return blackMarketLevel;
+
+            case UpgradeCardData.UpgradeType.SlowTime:
+                return slowTimeLevel;
+
+            case UpgradeCardData.UpgradeType.Quartermaster:
+                return quartermasterLevel;
+
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+                return emergencyLevel;
+
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                return secondThoughtsLevel;
 
             default:
                 return evolutions.Contains(type) ? 1 : 0;

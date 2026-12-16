@@ -224,6 +224,38 @@ public static class WeaponEvolutions
             "ŞOK PATLAMASI", "SHOCK BURST",
             "İtme dalgasının hasarı iki katına çıkar, alanı genişler, savrulanlar iki kat uzun sersemler ve tutuşur; canın %30'un altına inince dalga hazırsa kendiliğinden patlar.",
             "Repulse damage doubles and its radius grows; knocked-back enemies are stunned twice as long and set ablaze; it fires on its own when you drop below 30% health."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoGlacier,
+            UpgradeCardData.UpgradeType.IceBreaker,
+            UpgradeCardData.UpgradeType.FreezeBullet,
+            "BUZUL PARÇALAYICI", "GLACIER BREAKER",
+            "Buz Kıran bonusu %50 artar; yavaşlamış düşman ölünce buz parçalarına ayrılır ve çevresindekilere hasar verip onları yavaşlatır.",
+            "Icebreaker bonus +50%; slowed enemies shatter on death, damaging and slowing those around them."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoWildfire,
+            UpgradeCardData.UpgradeType.Kindling,
+            UpgradeCardData.UpgradeType.BurnBullet,
+            "ORMAN YANGINI", "WILDFIRE",
+            "Körük bonusu %50 artar; yanan düşman ölünce ateş çevresindeki düşmanlara sıçrar.",
+            "Stoke bonus +50%; when a burning enemy dies, the fire spreads to enemies around it."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoThornFortress,
+            UpgradeCardData.UpgradeType.Retaliation,
+            UpgradeCardData.UpgradeType.Armor,
+            "DİKEN KALE", "THORN FORTRESS",
+            "İntikam patlaması iki kat güçlü ve daha geniş, saniyede 2 kez patlayabilir; her patlamadan sonra kısa süre hasar almazsın.",
+            "Retaliation blasts are twice as strong and wider, can fire twice per second, and leave you briefly invulnerable."),
+
+        new Evolution(
+            UpgradeCardData.UpgradeType.EvoGiantSlayer,
+            UpgradeCardData.UpgradeType.EliteHunter,
+            UpgradeCardData.UpgradeType.BossHunter,
+            "DEV AVCISI", "GIANT SLAYER",
+            "Elit Avcısı bonusu %30 artar ve bonusun yarısı bosslara da geçer.",
+            "Elite Hunter bonus +30%, and half of it also applies to bosses."),
     };
 
     // Ana kartın en üst seviyesi (Codex tarifi için; oyunda kart havuzundan okunur)
@@ -240,6 +272,10 @@ public static class WeaponEvolutions
             case UpgradeCardData.UpgradeType.Bloodlust: return 4;
             case UpgradeCardData.UpgradeType.Vortex: return 4;
             case UpgradeCardData.UpgradeType.Turret: return 4;
+            case UpgradeCardData.UpgradeType.IceBreaker: return 4;
+            case UpgradeCardData.UpgradeType.Kindling: return 4;
+            case UpgradeCardData.UpgradeType.Retaliation: return 4;
+            case UpgradeCardData.UpgradeType.EliteHunter: return 4;
             default: return 5;
         }
     }

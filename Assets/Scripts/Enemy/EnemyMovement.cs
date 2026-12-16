@@ -64,6 +64,7 @@ public class EnemyMovement : MonoBehaviour
     // ==================================
 
     private float bossSpeedMultiplier = 1f;
+    private bool isBossMover;
     private float bossDamageMultiplier = 1f;
 
     // Boss hücum ederken geçici hız çarpanı
@@ -73,6 +74,7 @@ public class EnemyMovement : MonoBehaviour
     // attackRangeMultiplier: boss büyüdüğü için saldırı mesafesi de büyür.
     public void ConfigureAsBoss(float speedMultiplier, float damageMultiplier, float attackRangeMultiplier)
     {
+        isBossMover = true;
         bossSpeedMultiplier = speedMultiplier;
         bossDamageMultiplier = damageMultiplier;
         attackDistance *= attackRangeMultiplier;
@@ -490,7 +492,8 @@ public class EnemyMovement : MonoBehaviour
         float finalMoveSpeed =
             scaledMoveSpeed *
             currentSpeedMultiplier *
-            chargeMultiplier;
+            chargeMultiplier *
+            PlayerStats.EnemySpeedMultiplier(isBossMover);   // AĞIR ZAMAN kartı
 
         return
             direction *

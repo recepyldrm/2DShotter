@@ -226,6 +226,28 @@ public static class CardSynergies
                 s.focusMax += 0.3f;
                 s.focusBuildTime -= 1f;
             }),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.ChillAura, UpgradeCardData.UpgradeType.IceBreaker,
+            "KIRILGAN BUZ", "BRITTLE ICE",
+            "Buz Kıran bonusu %25 artar.", "Icebreaker bonus +25%.",
+            s => s.iceBreakerExtra += 0.25f),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Flamethrower, UpgradeCardData.UpgradeType.Kindling,
+            "HARLANAN ATEŞ", "ROARING FIRE",
+            "Körük bonusu %25 artar.", "Stoke bonus +25%.",
+            s => s.kindlingExtra += 0.25f),
+
+        new Synergy(
+            UpgradeCardData.UpgradeType.Retaliation, UpgradeCardData.UpgradeType.MaxHealth,
+            "DİKENLİ DERİ", "SPIKED HIDE",
+            "İntikam patlaması %50 daha güçlü ve daha geniş.", "Retaliation blast 50% stronger and wider.",
+            s =>
+            {
+                s.retaliationDamage = Mathf.RoundToInt(s.retaliationDamage * 1.5f);
+                s.retaliationRadius += 0.5f;
+            }),
     };
 
     // Bu kart alınırsa açılacak sinerji (kart henüz elde değilse ve eşi eldeyse)

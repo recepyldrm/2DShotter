@@ -106,7 +106,20 @@ public static class CardBalance
             case UpgradeCardData.UpgradeType.Thunder:
             case UpgradeCardData.UpgradeType.Shockwave:
             case UpgradeCardData.UpgradeType.RepulseCooldown:
+            case UpgradeCardData.UpgradeType.IceBreaker:
+            case UpgradeCardData.UpgradeType.Kindling:
+            case UpgradeCardData.UpgradeType.EliteHunter:
+            case UpgradeCardData.UpgradeType.Ruthless:
+            case UpgradeCardData.UpgradeType.Retaliation:
+            case UpgradeCardData.UpgradeType.SwarmHunter:
+            case UpgradeCardData.UpgradeType.BlackMarket:
+            case UpgradeCardData.UpgradeType.SlowTime:
+            case UpgradeCardData.UpgradeType.Quartermaster:
                 return 4;
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+                return 3;
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                return 2;
             default:
                 return 5;
         }

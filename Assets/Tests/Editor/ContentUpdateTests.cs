@@ -163,6 +163,181 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void VarietyCards_StackRespectCapsAndAreInThePool()
+    {
+        PlayerStats stats = new UnityEngine.GameObject("TestStats3").AddComponent<PlayerStats>();
+
+        try
+        {
+            float crit = stats.criticalDamageMultiplier;
+
+            for (int i = 0; i < 4; i++)
+            {
+                stats.UpgradeIceBreaker(3f);
+                stats.UpgradeKindling(3f);
+                stats.UpgradeEliteHunter(3f);
+                stats.UpgradeRuthless(1f);
+                stats.UpgradeRetaliation(1f);
+                stats.UpgradeSwarmHunter(3f);
+            }
+
+            Assert.LessOrEqual(stats.iceBreakerBonus, PlayerStats.MaxIceBreaker + 0.0001f);
+            Assert.LessOrEqual(stats.kindlingBonus, PlayerStats.MaxKindling + 0.0001f);
+            Assert.LessOrEqual(stats.eliteHunterBonus, PlayerStats.MaxEliteHunter + 0.0001f);
+            Assert.LessOrEqual(stats.swarmPerEnemy, PlayerStats.MaxSwarmPerEnemy + 0.0001f);
+            Assert.AreEqual(crit + 4 * PlayerStats.RuthlessPerLevel, stats.criticalDamageMultiplier, 0.0001f);
+            Assert.AreEqual(40 + 3 * 25, stats.retaliationDamage, "İntikam: 40 + seviye başına 25");
+            Assert.AreEqual(1f, stats.SwarmMultiplier, 0.0001f, "Etrafta düşman yokken Sürü Avcısı etkisiz");
+
+            UpgradeCardData.UpgradeType[] cards =
+            {
+                UpgradeCardData.UpgradeType.IceBreaker, UpgradeCardData.UpgradeType.Kindling, UpgradeCardData.UpgradeType.EliteHunter,
+                UpgradeCardData.UpgradeType.Ruthless, UpgradeCardData.UpgradeType.Retaliation, UpgradeCardData.UpgradeType.SwarmHunter,
+            };
+
+            foreach (UpgradeCardData.UpgradeType type in cards)
+            {
+                Assert.AreEqual(4, stats.GetUpgradeLevel(type), "Seviye sayılmalı: " + type);
+                Assert.AreEqual(4, CardBalance.MaxLevel(type), "En üst seviye: " + type);
+                Assert.IsTrue(LevelUpCardManager.IsCardUnlocked(type, 10), "Havuzda olmalı: " + type);
+                Assert.IsFalse(RunBriefingUI.Uncategorized().Contains(type), "Rehber kategorisi eksik: " + type);
+            }
+
+            Assert.AreEqual(UpgradeCardData.UpgradeType.Retaliation, RunStats.SourceCard(RunStats.DamageSource.Retaliation));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void UtilityCards_StackRespectCapsAndAreInThePool()
+    {
+        PlayerStats stats = new UnityEngine.GameObject("TestStats5").AddComponent<PlayerStats>();
+
+        try
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                stats.UpgradeBlackMarket(3f);
+                stats.UpgradeSlowTime(3f);
+                stats.UpgradeQuartermaster(3f);
+                stats.UpgradeEmergencyRepair(3f);
+            }
+
+            stats.UpgradeSecondThoughts(1f);
+            stats.UpgradeSecondThoughts(1f);
+
+            Assert.LessOrEqual(stats.shopDiscount, PlayerStats.MaxBlackMarket + 0.0001f);
+            Assert.GreaterOrEqual(stats.ShopPriceMultiplier, 1f - PlayerStats.MaxBlackMarket - 0.0001f);
+            Assert.LessOrEqual(stats.enemySlow, PlayerStats.MaxSlowTime + 0.0001f);
+            Assert.LessOrEqual(stats.pickupBonus, PlayerStats.MaxQuartermaster + 0.0001f);
+            Assert.LessOrEqual(stats.emergencyHeal, 0.6f + 0.0001f);
+            Assert.GreaterOrEqual(stats.emergencyCooldown, 30f, "Acil tamir bekleme süresi 30 sn'nin altına inmez");
+            Assert.AreEqual(2, stats.secondThoughtsLevel);
+
+            UpgradeCardData.UpgradeType[] cards =
+            {
+                UpgradeCardData.UpgradeType.BlackMarket, UpgradeCardData.UpgradeType.SlowTime, UpgradeCardData.UpgradeType.Quartermaster,
+                UpgradeCardData.UpgradeType.EmergencyRepair, UpgradeCardData.UpgradeType.SecondThoughts,
+            };
+
+            foreach (UpgradeCardData.UpgradeType type in cards)
+            {
+                Assert.Greater(stats.GetUpgradeLevel(type), 0, "Seviye sayılmalı: " + type);
+                Assert.IsTrue(LevelUpCardManager.IsCardUnlocked(type, 10), "Havuzda olmalı: " + type);
+                Assert.IsFalse(RunBriefingUI.Uncategorized().Contains(type), "Rehber kategorisi eksik: " + type);
+            }
+
+            Assert.IsTrue(LevelUpCardManager.IsSurvivalCard(UpgradeCardData.UpgradeType.EmergencyRepair), "Hardcore'da can kartı çıkmaz");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
+    public void BanishAndRarityPity_Rules()
+    {
+        Assert.AreEqual(3, LevelUpCardManager.BanishesPerRun);
+        Assert.IsFalse(LevelUpCardManager.PityDue(LevelUpCardManager.PityScreens - 1));
+        Assert.IsTrue(LevelUpCardManager.PityDue(LevelUpCardManager.PityScreens));
+
+        UpgradeCardData card = UnityEngine.ScriptableObject.CreateInstance<UpgradeCardData>();
+        UpgradeCardData evo = UnityEngine.ScriptableObject.CreateInstance<UpgradeCardData>();
+
+        try
+        {
+            card.upgradeType = UpgradeCardData.UpgradeType.Damage;
+            evo.upgradeType = UpgradeCardData.UpgradeType.EvoGlacier;
+
+            Assert.IsTrue(LevelUpCardManager.CanBanishCard(new LevelUpCardManager.CardChoice { data = card }));
+            Assert.IsFalse(LevelUpCardManager.CanBanishCard(new LevelUpCardManager.CardChoice { data = card, swap = true }), "Takas kartı sürgün edilemez");
+            Assert.IsFalse(LevelUpCardManager.CanBanishCard(new LevelUpCardManager.CardChoice { data = evo }), "Evrim sürgün edilemez");
+            Assert.IsFalse(LevelUpCardManager.CanBanishCard(null));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(card);
+            UnityEngine.Object.DestroyImmediate(evo);
+        }
+    }
+
+    [Test]
+    public void NewEvolutions_RecipesAndEffects()
+    {
+        UpgradeCardData.UpgradeType[] evolutions =
+        {
+            UpgradeCardData.UpgradeType.EvoGlacier, UpgradeCardData.UpgradeType.EvoWildfire,
+            UpgradeCardData.UpgradeType.EvoThornFortress, UpgradeCardData.UpgradeType.EvoGiantSlayer,
+        };
+
+        foreach (UpgradeCardData.UpgradeType type in evolutions)
+        {
+            WeaponEvolutions.Evolution evolution = WeaponEvolutions.Find(type);
+            Assert.IsNotNull(evolution, "Evrim listede yok: " + type);
+            Assert.AreEqual(CardBalance.MaxLevel(evolution.primary), WeaponEvolutions.PrimaryMaxLevel(evolution.primary),
+                "Codex tarifindeki en üst seviye kart havuzuyla aynı olmalı: " + type);
+            Assert.IsNotNull(CardIcons.For(type), "Simge: " + type);
+        }
+
+        PlayerStats stats = new UnityEngine.GameObject("TestStats4").AddComponent<PlayerStats>();
+
+        try
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                stats.UpgradeEliteHunter(1f);
+                stats.UpgradeRetaliation(1f);
+            }
+
+            Assert.AreEqual(0f, stats.EliteHunterBonusFor(false, true), 0.0001f, "Evrimsiz Elit Avcısı bosslara geçmez");
+            float elite = stats.EliteHunterBonusFor(true, false);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoGiantSlayer);
+            Assert.AreEqual(elite + 0.3f, stats.EliteHunterBonusFor(true, false), 0.0001f);
+            Assert.AreEqual((elite + 0.3f) * PlayerStats.GiantSlayerBossShare, stats.EliteHunterBonusFor(false, true), 0.0001f);
+
+            int damage = stats.retaliationDamage;
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoThornFortress);
+            Assert.AreEqual(damage * 2, stats.retaliationDamage);
+            Assert.AreEqual(0.5f, stats.retaliationCooldown, 0.0001f);
+            Assert.IsTrue(stats.thornFortress);
+
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoGlacier);
+            stats.ApplyEvolution(UpgradeCardData.UpgradeType.EvoWildfire);
+            Assert.IsTrue(stats.glacier && stats.wildfire);
+            Assert.AreEqual(0.5f, stats.iceBreakerExtra, 0.0001f);
+            Assert.AreEqual(0.5f, stats.kindlingExtra, 0.0001f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stats.gameObject);
+        }
+    }
+
+    [Test]
     public void DamageCards_StackAndRespectCaps()
     {
         PlayerStats stats = new UnityEngine.GameObject("TestStats2").AddComponent<PlayerStats>();

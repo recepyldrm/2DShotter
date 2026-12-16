@@ -31,7 +31,9 @@ public static class RunStats
         Flame,
         Vortex,
         Airstrike,
-        Repulse
+        Repulse,
+        Retaliation,
+        Shatter
     }
 
     private static readonly Dictionary<DamageSource, long> damage = new Dictionary<DamageSource, long>();
@@ -165,6 +167,8 @@ public static class RunStats
             case DamageSource.Vortex: return UpgradeCardData.UpgradeType.Vortex;
             case DamageSource.Airstrike: return UpgradeCardData.UpgradeType.Airstrike;
             case DamageSource.Repulse: return UpgradeCardData.UpgradeType.RepulseDamage;
+            case DamageSource.Retaliation: return UpgradeCardData.UpgradeType.Retaliation;
+            case DamageSource.Shatter: return UpgradeCardData.UpgradeType.EvoGlacier;
             default: return null;
         }
     }

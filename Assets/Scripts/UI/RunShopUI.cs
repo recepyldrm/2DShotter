@@ -172,7 +172,8 @@ public class RunShopUI : MonoBehaviour
     public int Visits => visits;
 
     static int PlayerLevel => LevelSystem.Instance != null ? LevelSystem.Instance.currentLevel : 1;
-    static float Discount => PermanentUpgrades.ShopPriceMultiplier * AscensionLevels.ShopPriceMultiplier;
+    static float Discount => PermanentUpgrades.ShopPriceMultiplier * AscensionLevels.ShopPriceMultiplier *
+                             (PlayerStats.Instance != null ? PlayerStats.Instance.ShopPriceMultiplier : 1f);   // KARABORSA kartı
     static int Gold => GameManager.Instance != null ? GameManager.Instance.gold : 0;
 
     void Awake()

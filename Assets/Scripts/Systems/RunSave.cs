@@ -37,6 +37,8 @@ public static class RunSave
         public List<int> cardRarities = new List<int>();
         public List<int> relics = new List<int>();
         public List<int> ghostSamples = new List<int>();   // hayalet rekor için skor örnekleri
+        public List<int> banishedCards = new List<int>();  // sürgün edilen kartlar
+        public int banishesUsed;
         public long savedAt;
     }
 
@@ -161,7 +163,10 @@ public static class RunSave
         BossWaveManager.RestoreBossCount(data.level / DailyChallenge.LevelsPerBoss);
 
         if (LevelUpCardManager.Instance != null)
+        {
             LevelUpCardManager.Instance.RestoreCards(data.cardTypes, data.cardRarities, data.swapsDone);
+            LevelUpCardManager.Instance.RestoreBanished(data);
+        }
 
         BossRelics.Restore(data.relics);
         GhostRecord.Restore(data.ghostSamples);

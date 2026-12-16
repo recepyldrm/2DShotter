@@ -126,7 +126,28 @@ public class UpgradeCardData : ScriptableObject
         // Yeni lanetli kartlar
         CurseGambler,
         CurseHorde,
-        CurseBloodPact
+        CurseBloodPact,
+
+        // Çeşitlilik kartları (sona eklenir: kayıtlarda sayı olarak tutulur)
+        IceBreaker,
+        Kindling,
+        EliteHunter,
+        Ruthless,
+        Retaliation,
+        SwarmHunter,
+
+        // Yeni kartların evrimleri
+        EvoGlacier,
+        EvoWildfire,
+        EvoThornFortress,
+        EvoGiantSlayer,
+
+        // Hasar vermeyen yardımcı kartlar
+        BlackMarket,
+        SlowTime,
+        Quartermaster,
+        EmergencyRepair,
+        SecondThoughts
     }
 
     public enum Rarity

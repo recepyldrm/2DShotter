@@ -101,6 +101,9 @@ public class LevelUpCardManager : MonoBehaviour
     [Tooltip("Her kartın ücretsiz reroll hakkı.")]
     public int freeRerollsPerCard = 1;
 
+    // YENİDEN DÜŞÜN kartı seviye başına +1
+    int FreeRerollsPerCard => freeRerollsPerCard + (PlayerStats.Instance != null ? PlayerStats.Instance.secondThoughtsLevel : 0);
+
     [Tooltip("Ücretsiz haktan sonra yapılabilecek ücretli reroll sayısı.")]
     public int maxPaidRerollsPerCard = 2;
 
@@ -446,6 +449,7 @@ public class LevelUpCardManager : MonoBehaviour
                 );
 
                 CreateLockButton(cardUI, index);
+                CreateBanishButton(cardUI, index);
             }
         }
     }
@@ -512,6 +516,8 @@ public class LevelUpCardManager : MonoBehaviour
 
         isOpen = true;
 
+        banishPending = -1;
+
         // Her level-up'ta reroll hakları sıfırlanır.
         System.Array.Clear(freeRerollsUsed, 0, MaxCards);
         System.Array.Clear(paidRerollsUsed, 0, MaxCards);
@@ -549,6 +555,8 @@ public class LevelUpCardManager : MonoBehaviour
             // Kart koleksiyonu: görüldü
             CardCatalog.RecordSeen(choice.data.upgradeType);
         }
+
+        ApplyRarityPity(shown, kept.Count);
 
         GameAnalytics.CardsOffered(CurrentPlayerLevel, GetOfferedCardIds());
 
@@ -696,6 +704,21 @@ public class LevelUpCardManager : MonoBehaviour
         AddRuntimeCard(UpgradeCardData.UpgradeType.Thunder, "GÖK GÜRÜLTÜSÜ", UpgradeCardData.UpgradeType.ChainLightning, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.LongShot, "UZAK ATIŞ", UpgradeCardData.UpgradeType.BulletSpeed, 4);
         AddRuntimeCard(UpgradeCardData.UpgradeType.PointBlank, "YAKIN ATIŞ", UpgradeCardData.UpgradeType.Damage, 4);
+
+        // Çeşitlilik kartları
+        AddRuntimeCard(UpgradeCardData.UpgradeType.IceBreaker, "BUZ KIRAN", UpgradeCardData.UpgradeType.FreezeBullet, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Kindling, "KÖRÜK", UpgradeCardData.UpgradeType.BurnBullet, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.EliteHunter, "ELİT AVCISI", UpgradeCardData.UpgradeType.BossHunter, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Ruthless, "ACIMASIZ", UpgradeCardData.UpgradeType.CriticalChance, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Retaliation, "İNTİKAM", UpgradeCardData.UpgradeType.Armor, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.SwarmHunter, "SÜRÜ AVCISI", UpgradeCardData.UpgradeType.Shockwave, 4);
+
+        // Hasar vermeyen yardımcı kartlar
+        AddRuntimeCard(UpgradeCardData.UpgradeType.BlackMarket, "KARABORSA", UpgradeCardData.UpgradeType.GoldRush, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.SlowTime, "AĞIR ZAMAN", UpgradeCardData.UpgradeType.ChillAura, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.Quartermaster, "EŞYA USTASI", UpgradeCardData.UpgradeType.Luck, 4);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.EmergencyRepair, "ACİL TAMİR", UpgradeCardData.UpgradeType.Regeneration, 3);
+        AddRuntimeCard(UpgradeCardData.UpgradeType.SecondThoughts, "YENİDEN DÜŞÜN", UpgradeCardData.UpgradeType.Wisdom, 2);
 
         // Yetenek kartları
         AddRuntimeCard(UpgradeCardData.UpgradeType.Grenade, "EL BOMBASI", UpgradeCardData.UpgradeType.ExplosiveBullet, 4);
@@ -935,6 +958,7 @@ public class LevelUpCardManager : MonoBehaviour
         type == UpgradeCardData.UpgradeType.Regeneration ||
         type == UpgradeCardData.UpgradeType.Lifesteal ||
         type == UpgradeCardData.UpgradeType.Armor ||
+        type == UpgradeCardData.UpgradeType.EmergencyRepair ||
         type == UpgradeCardData.UpgradeType.Berserk; // can hep dolu: öfke işe yaramaz
 
     // Yeni kartlar ilgili düşman / boss çıkmaya başlayınca sunulur.
@@ -969,6 +993,17 @@ public class LevelUpCardManager : MonoBehaviour
             case UpgradeCardData.UpgradeType.Thunder: return playerLevel >= 5;
             case UpgradeCardData.UpgradeType.LongShot: return playerLevel >= 3;
             case UpgradeCardData.UpgradeType.PointBlank: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.IceBreaker: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Kindling: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.EliteHunter: return playerLevel >= 6;
+            case UpgradeCardData.UpgradeType.Ruthless: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Retaliation: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.SwarmHunter: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.BlackMarket: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.SlowTime: return playerLevel >= 3;
+            case UpgradeCardData.UpgradeType.Quartermaster: return playerLevel >= 2;
+            case UpgradeCardData.UpgradeType.EmergencyRepair: return playerLevel >= 4;
+            case UpgradeCardData.UpgradeType.SecondThoughts: return playerLevel >= 2;
             case UpgradeCardData.UpgradeType.Grenade: return playerLevel >= 3;
             case UpgradeCardData.UpgradeType.Blades: return playerLevel >= 2;
             case UpgradeCardData.UpgradeType.Mines: return playerLevel >= 4;
@@ -1012,6 +1047,10 @@ public class LevelUpCardManager : MonoBehaviour
 
             // Hardcore'da tek vuruşta ölünür; can / zırh kartları işe yaramaz.
             if (GameModes.OneHitDeath && IsSurvivalCard(card.upgradeType))
+                continue;
+
+            // Sürgün edilen kart bu oyunda bir daha çıkmaz
+            if (banished.Contains(card.upgradeType))
                 continue;
 
             // Evrim kartı sadece tarifi tamamlanınca çıkar.
@@ -1111,6 +1150,8 @@ public class LevelUpCardManager : MonoBehaviour
             cards[cardIndex],
             choice
         );
+
+        UpdateBanishButton(cardIndex);
     }
 
     // ==================================
@@ -1220,7 +1261,7 @@ public class LevelUpCardManager : MonoBehaviour
 
     bool HasFreeReroll(int cardIndex)
     {
-        return freeRerollsUsed[cardIndex] < freeRerollsPerCard;
+        return freeRerollsUsed[cardIndex] < FreeRerollsPerCard;
     }
 
     bool CanReroll(int cardIndex)
@@ -1938,6 +1979,86 @@ public class LevelUpCardManager : MonoBehaviour
                          Percent(bonus) + " more damage to enemies farther than " + Number(PlayerStats.LongShotDistance) + " units.");
             }
 
+            case UpgradeCardData.UpgradeType.IceBreaker:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxIceBreaker, stats.iceBreakerBonus + PlayerStats.IceBreakerPerLevel * rarity);
+                return L("Yavaşlamış (donmuş) düşmanlara " + Percent(bonus) + " fazla hasar. Dondurucu mermiyle iyi gider.",
+                         Percent(bonus) + " more damage to slowed (frozen) enemies. Pairs well with freezing bullets.");
+            }
+
+            case UpgradeCardData.UpgradeType.Kindling:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxKindling, stats.kindlingBonus + PlayerStats.KindlingPerLevel * rarity);
+                return L("Yanan düşmanlara " + Percent(bonus) + " fazla hasar. Yakıcı mermiyle iyi gider.",
+                         Percent(bonus) + " more damage to burning enemies. Pairs well with burning bullets.");
+            }
+
+            case UpgradeCardData.UpgradeType.EliteHunter:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxEliteHunter, stats.eliteHunterBonus + PlayerStats.EliteHunterPerLevel * rarity);
+                return L("Elit düşmanlara " + Percent(bonus) + " fazla hasar.",
+                         Percent(bonus) + " more damage to elite enemies.");
+            }
+
+            case UpgradeCardData.UpgradeType.Ruthless:
+            {
+                float critDamage = Mathf.Max(1.5f, stats.criticalDamageMultiplier) + PlayerStats.RuthlessPerLevel * rarity;
+                return L("Kritik vuruşların hasarı " + Number(critDamage) + " kat olur.",
+                         "Critical hits deal " + Number(critDamage) + "x damage.");
+            }
+
+            case UpgradeCardData.UpgradeType.Retaliation:
+            {
+                int damage = PlayerStats.RetaliationDamageAfter(stats.retaliationDamage, stats.retaliationLevel, rarity);
+                float radius = stats.retaliationLevel > 0 ? stats.retaliationRadius + 0.3f : stats.retaliationRadius;
+                return L("Hasar aldığında etrafına " + damage + " hasarlık patlama (" + Number(radius) + " birim, saniyede en fazla 1).",
+                         "When you take damage, blast nearby enemies for " + damage + " (" + Number(radius) + " units, at most once per second).");
+            }
+
+            case UpgradeCardData.UpgradeType.BlackMarket:
+            {
+                float discount = Mathf.Min(PlayerStats.MaxBlackMarket, stats.shopDiscount + PlayerStats.BlackMarketPerLevel * rarity);
+                return L("Oyun içi dükkanda her şey " + Percent(discount).Replace("+", "") + " ucuz.",
+                         "Everything in the run shop is " + Percent(discount).Replace("+", "") + " cheaper.");
+            }
+
+            case UpgradeCardData.UpgradeType.SlowTime:
+            {
+                float slow = Mathf.Min(PlayerStats.MaxSlowTime, stats.enemySlow + PlayerStats.SlowTimePerLevel * rarity);
+                return L("Düşmanlar " + Percent(slow).Replace("+", "") + " yavaş hareket eder (bosslar yarısı kadar).",
+                         "Enemies move " + Percent(slow).Replace("+", "") + " slower (bosses half as much).");
+            }
+
+            case UpgradeCardData.UpgradeType.Quartermaster:
+            {
+                float bonus = Mathf.Min(PlayerStats.MaxQuartermaster, stats.pickupBonus + PlayerStats.QuartermasterPerLevel * rarity);
+                return L("Kalkan ve çılgınlık eşyaları " + Percent(bonus) + " uzun sürer, şifa eşyası " + Percent(bonus) + " fazla can verir.",
+                         "Shield and frenzy pickups last " + Percent(bonus) + " longer, heal pickups restore " + Percent(bonus) + " more.");
+            }
+
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+            {
+                float heal = Mathf.Min(0.6f, PlayerStats.EmergencyHealAfter(stats.emergencyHeal, stats.emergencyLevel, rarity));
+                float cooldown = PlayerStats.EmergencyCooldownAfter(stats.emergencyCooldown, stats.emergencyLevel);
+                return L("Canın %" + Mathf.RoundToInt(PlayerStats.EmergencyThreshold * 100f) + " altına inince anında " + Percent(heal) +
+                         " can dolar (" + Mathf.RoundToInt(cooldown) + " sn'de bir).",
+                         "When your health drops below " + Mathf.RoundToInt(PlayerStats.EmergencyThreshold * 100f) + "%, restore " + Percent(heal).Replace("+", "") +
+                         " of it (once every " + Mathf.RoundToInt(cooldown) + "s).");
+            }
+
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                return L("Kart ekranında her kart için +1 ücretsiz yenileme (toplam " + (FreeRerollsPerCard + 1) + ").",
+                         "+1 free reroll for each card on the card screen (" + (FreeRerollsPerCard + 1) + " total).");
+
+            case UpgradeCardData.UpgradeType.SwarmHunter:
+            {
+                float perEnemy = Mathf.Min(PlayerStats.MaxSwarmPerEnemy, stats.swarmPerEnemy + PlayerStats.SwarmPerLevel * rarity);
+                return L(Number(PlayerStats.SwarmRadius) + " birim yakınındaki her düşman için " + Percent(perEnemy) + " hasar (en fazla " +
+                         PlayerStats.SwarmMaxEnemies + " düşman: " + Percent(perEnemy * PlayerStats.SwarmMaxEnemies) + ").",
+                         Percent(perEnemy) + " damage for each enemy within " + Number(PlayerStats.SwarmRadius) + " units (up to " +
+                         PlayerStats.SwarmMaxEnemies + " enemies: " + Percent(perEnemy * PlayerStats.SwarmMaxEnemies) + ").");
+            }
+
             case UpgradeCardData.UpgradeType.PointBlank:
             {
                 float bonus = Mathf.Min(PlayerStats.MaxPointBlank, stats.pointBlankBonus + PlayerStats.PointBlankPerLevel * rarity);
@@ -2403,6 +2524,51 @@ public class LevelUpCardManager : MonoBehaviour
                 stats.UpgradePointBlank(rarityMultiplier);
                 break;
 
+            case UpgradeCardData.UpgradeType.IceBreaker:
+                stats.UpgradeIceBreaker(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Kindling:
+                stats.UpgradeKindling(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.EliteHunter:
+                stats.UpgradeEliteHunter(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Ruthless:
+                stats.UpgradeRuthless(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Retaliation:
+                stats.UpgradeRetaliation(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.SwarmHunter:
+                stats.UpgradeSwarmHunter(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.BlackMarket:
+                stats.UpgradeBlackMarket(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.SlowTime:
+                stats.UpgradeSlowTime(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.Quartermaster:
+                stats.UpgradeQuartermaster(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.EmergencyRepair:
+                stats.UpgradeEmergencyRepair(rarityMultiplier);
+                break;
+
+            case UpgradeCardData.UpgradeType.SecondThoughts:
+                stats.UpgradeSecondThoughts(rarityMultiplier);
+                UpdateAllRerollButtons();
+                break;
+
             case UpgradeCardData.UpgradeType.Bloodlust:
                 stats.UpgradeBloodlust(rarityMultiplier);
                 break;
@@ -2747,7 +2913,7 @@ public class LevelUpCardManager : MonoBehaviour
 
         foreach (UpgradeCardData card in allCards)
         {
-            if (card == null || WeaponEvolutions.IsEvolution(card.upgradeType))
+            if (card == null || WeaponEvolutions.IsEvolution(card.upgradeType) || banished.Contains(card.upgradeType))
                 continue;
 
             if (GameModes.OneHitDeath && IsSurvivalCard(card.upgradeType))
@@ -3146,6 +3312,221 @@ public class LevelUpCardManager : MonoBehaviour
             AudioManager.Instance.PlayButtonClick();
     }
 
+    // ==================================
+    // SÜRGÜN: kartı bu oyun boyunca havuzdan çıkar
+    // ==================================
+
+    public const int BanishesPerRun = 3;
+    private readonly HashSet<UpgradeCardData.UpgradeType> banished = new HashSet<UpgradeCardData.UpgradeType>();
+    private int banishesUsed;
+    private int banishPending = -1;
+    private readonly Button[] banishButtons = new Button[MaxCards];
+    private readonly TextMeshProUGUI[] banishLabels = new TextMeshProUGUI[MaxCards];
+    private static readonly Color BanishColor = new Color(1f, 0.35f, 0.35f);
+
+    public int BanishesLeft => Mathf.Max(0, BanishesPerRun - banishesUsed);
+    public bool IsBanished(UpgradeCardData.UpgradeType type) => banished.Contains(type);
+
+    // Evrim ve takas kartı sürgün edilemez
+    public static bool CanBanishCard(CardChoice choice) =>
+        choice != null && choice.data != null && !choice.swap && !WeaponEvolutions.IsEvolution(choice.data.upgradeType);
+
+    void CreateBanishButton(CardUI cardUI, int index)
+    {
+        if (index < 0 || index >= MaxCards || banishButtons[index] != null || cardUI.button == null)
+            return;
+
+        RectTransform rect = UIBuilder.CreateRect("Banish", cardUI.button.transform);
+        UIBuilder.Place(rect, new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(64f, 64f));
+
+        Image back = rect.gameObject.AddComponent<Image>();
+        back.color = new Color(0f, 0f, 0f, 0.45f);
+
+        Button button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = back;
+        button.onClick.AddListener(() => OnBanishClicked(index));
+
+        UITheme theme = UITheme.Load();
+        TextMeshProUGUI label = UIBuilder.CreateText(theme, rect, "X", 30f, TextAlignmentOptions.Center, BanishColor);
+        UIBuilder.Stretch(label.rectTransform);
+        label.raycastTarget = false;
+
+        banishButtons[index] = button;
+        banishLabels[index] = label;
+        UpdateBanishButton(index);
+    }
+
+    void UpdateBanishButton(int index)
+    {
+        if (index < 0 || index >= MaxCards || banishButtons[index] == null)
+            return;
+
+        bool show = BanishesLeft > 0 && index < CardCount && CanBanishCard(choices[index]);
+        banishButtons[index].gameObject.SetActive(show);
+
+        if (!show || banishLabels[index] == null)
+            return;
+
+        bool pending = banishPending == index;
+        banishLabels[index].text = pending
+            ? "<size=60%>" + Loc.Pick("EMİN?", "SURE?") + "</size>"
+            : "X<size=50%>" + BanishesLeft + "</size>";
+
+        Image back = banishButtons[index].targetGraphic as Image;
+        if (back != null)
+            back.color = pending ? new Color(0.6f, 0.08f, 0.1f, 0.9f) : new Color(0f, 0f, 0f, 0.45f);
+    }
+
+    void UpdateAllBanishButtons()
+    {
+        for (int i = 0; i < MaxCards; i++)
+            UpdateBanishButton(i);
+    }
+
+    // İlk dokunuş onay ister, ikincisi sürgün eder
+    void OnBanishClicked(int index)
+    {
+        if (!isOpen || index < 0 || index >= CardCount || !CanBanishCard(choices[index]) || BanishesLeft <= 0)
+            return;
+
+        if (banishPending != index)
+        {
+            banishPending = index;
+            UpdateAllBanishButtons();
+
+            GameHints.ShowOnce("card_banish",
+                Loc.Pick("SÜRGÜN", "BANISH"),
+                Loc.Pick("Sürgün edilen kart bu oyun boyunca bir daha çıkmaz ve yerine yeni bir kart gelir. Oyun başına " + BanishesPerRun + " hakkın var. Onaylamak için tekrar dokun.",
+                         "A banished card won't appear again this run and is replaced by a new one. You have " + BanishesPerRun + " per run. Tap again to confirm."));
+            return;
+        }
+
+        BanishCard(index);
+    }
+
+    public bool BanishCard(int index)
+    {
+        banishPending = -1;
+
+        if (!isOpen || index < 0 || index >= CardCount || !CanBanishCard(choices[index]) || BanishesLeft <= 0)
+            return false;
+
+        UpgradeCardData.UpgradeType type = choices[index].data.upgradeType;
+
+        // Yerine gelecek kart (ekrandakiler ve sürgün edilen hariç)
+        banished.Add(type);
+        List<UpgradeCardData> available = GetAvailableCards();
+
+        foreach (CardChoice choice in choices)
+        {
+            if (choice != null && choice.data != null)
+                available.Remove(choice.data);
+        }
+
+        // Ekranda yalnızca hazır olmayan evrimler çıkmasın diye evrimler de normal kurala bağlı (GetAvailableCards)
+        if (available.Count == 0)
+        {
+            banished.Remove(type);
+            GameLog.Log("Sürgün için yerine gelecek kart yok.");
+            UpdateAllBanishButtons();
+            return false;
+        }
+
+        banishesUsed++;
+
+        UpgradeCardData newCard = PickWeighted(available);
+        CardCatalog.RecordSeen(newCard.upgradeType);
+        SetChoice(index, CreateChoice(newCard));
+
+        UpdateAllRerollButtons();
+        UpdateAllBanishButtons();
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayShieldBreak();
+
+        GameLog.Log("Sürgün: " + type + " (kalan " + BanishesLeft + ")");
+        return true;
+    }
+
+    // Devam kaydı için
+    public void CaptureBanished(RunSave.Data data)
+    {
+        data.banishedCards.Clear();
+        foreach (UpgradeCardData.UpgradeType type in banished)
+            data.banishedCards.Add((int)type);
+        data.banishesUsed = banishesUsed;
+    }
+
+    public void RestoreBanished(RunSave.Data data)
+    {
+        banished.Clear();
+
+        if (data == null)
+            return;
+
+        if (data.banishedCards != null)
+            foreach (int type in data.banishedCards)
+                banished.Add((UpgradeCardData.UpgradeType)type);
+
+        banishesUsed = Mathf.Clamp(data.banishesUsed, 0, BanishesPerRun);
+    }
+
+    // ==================================
+    // NADİRLİK GARANTİSİ
+    // ==================================
+
+    // Bu kadar ekran üst üste NADİR+ çıkmazsa sonraki ekranda en az bir NADİR+ kart gelir
+    public const int PityScreens = 3;
+    private int rareDrought;
+
+    public int RareDrought => rareDrought;
+
+    public static bool PityDue(int drought) => drought >= PityScreens;
+
+    static bool PityEligible(CardChoice choice) =>
+        choice != null && choice.data != null && !choice.swap &&
+        !WeaponEvolutions.IsEvolution(choice.data.upgradeType) && !IsCurse(choice.data.upgradeType);
+
+    void ApplyRarityPity(int shown, int keptCount)
+    {
+        bool anyRare = false;
+        bool anyEligible = false;
+
+        for (int i = 0; i < shown; i++)
+        {
+            if (!PityEligible(choices[i]))
+                continue;
+
+            anyEligible = true;
+            if (choices[i].rarity >= UpgradeCardData.Rarity.Rare)
+                anyRare = true;
+        }
+
+        // Yalnızca takas / evrim / lanet kartı olan ekran sayılmaz
+        if (!anyEligible)
+            return;
+
+        if (!anyRare && PityDue(rareDrought))
+        {
+            // Kilitli taşınan kart değil, yeni çıkan sıradan bir kart yükselir
+            for (int i = keptCount; i < shown; i++)
+            {
+                CardChoice choice = choices[i];
+
+                if (!PityEligible(choice))
+                    continue;
+
+                choice.rarity = UpgradeCardData.Rarity.Rare;
+                SetChoice(i, choice);
+                anyRare = true;
+                GameLog.Log("Nadirlik garantisi: " + choice.data.upgradeType + " NADİR oldu.");
+                break;
+            }
+        }
+
+        rareDrought = anyRare ? 0 : rareDrought + 1;
+    }
+
     void UpdateLockButton(int index)
     {
         if (index < 0 || index >= MaxCards || lockIcons[index] == null)
@@ -3483,6 +3864,7 @@ public class LevelUpCardManager : MonoBehaviour
         }
 
         data.swapsDone = swapsDone;
+        CaptureBanished(data);
         data.pendingCards = (isOpen ? 1 : 0) + pendingLevelUps + deferredLevelUps;
     }
 

@@ -864,6 +864,10 @@ public class EnemyHealth : MonoBehaviour
         if (isDead)
             return;
 
+        // Yeni evrimler için: öldüğü anda donmuş / yanıyor muydu
+        bool frozenAtDeath = enemyMovement != null && enemyMovement.IsFrozen();
+        bool burningAtDeath = burnCoroutine != null && burnTimeRemaining > 0f;
+
         isDead = true;
 
         // ==================================
@@ -907,6 +911,7 @@ public class EnemyHealth : MonoBehaviour
         if (!IsBoss && PlayerStats.Instance != null)
         {
             PlayerStats.Instance.OnEnemyKilled(transform.position, scaledMaxHealth);
+            PlayerStats.Instance.OnStatusKill(transform.position, frozenAtDeath, burningAtDeath);
         }
 
         // CAN EMİCİ kartı: öldürmeden can kazanma şansı

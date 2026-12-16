@@ -65,6 +65,7 @@ public class RunBriefingUI : MonoBehaviour
                 UpgradeCardData.UpgradeType.ExplosiveBullet, UpgradeCardData.UpgradeType.FreezeBullet, UpgradeCardData.UpgradeType.BurnBullet,
                 UpgradeCardData.UpgradeType.ChainLightning, UpgradeCardData.UpgradeType.Ricochet, UpgradeCardData.UpgradeType.BigBullets,
                 UpgradeCardData.UpgradeType.DoubleTap, UpgradeCardData.UpgradeType.LongShot, UpgradeCardData.UpgradeType.PointBlank,
+                UpgradeCardData.UpgradeType.Ruthless,
             }
         },
         new Category
@@ -79,6 +80,8 @@ public class RunBriefingUI : MonoBehaviour
                 UpgradeCardData.UpgradeType.Stun, UpgradeCardData.UpgradeType.ComboMaster, UpgradeCardData.UpgradeType.BossHunter,
                 UpgradeCardData.UpgradeType.ShieldBreaker, UpgradeCardData.UpgradeType.SplitStopper,
                 UpgradeCardData.UpgradeType.RepulseCooldown, UpgradeCardData.UpgradeType.RepulseDamage,
+                UpgradeCardData.UpgradeType.IceBreaker, UpgradeCardData.UpgradeType.Kindling, UpgradeCardData.UpgradeType.EliteHunter,
+                UpgradeCardData.UpgradeType.SwarmHunter, UpgradeCardData.UpgradeType.SlowTime, UpgradeCardData.UpgradeType.SecondThoughts,
             }
         },
         new Category
@@ -89,7 +92,8 @@ public class RunBriefingUI : MonoBehaviour
             {
                 UpgradeCardData.UpgradeType.MaxHealth, UpgradeCardData.UpgradeType.Regeneration, UpgradeCardData.UpgradeType.Lifesteal,
                 UpgradeCardData.UpgradeType.Armor, UpgradeCardData.UpgradeType.Barrier, UpgradeCardData.UpgradeType.GoldRush,
-                UpgradeCardData.UpgradeType.Luck, UpgradeCardData.UpgradeType.Wisdom,
+                UpgradeCardData.UpgradeType.Luck, UpgradeCardData.UpgradeType.Wisdom, UpgradeCardData.UpgradeType.Retaliation,
+                UpgradeCardData.UpgradeType.BlackMarket, UpgradeCardData.UpgradeType.Quartermaster, UpgradeCardData.UpgradeType.EmergencyRepair,
             }
         },
         new Category

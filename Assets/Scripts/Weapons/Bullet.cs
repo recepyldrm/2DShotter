@@ -511,6 +511,24 @@ public class Bullet : MonoBehaviour
             {
                 multiplier *= 1f + PlayerStats.Instance.woundedBonus;
             }
+
+            // BUZ KIRAN: yavaşlamış düşmana
+            if (PlayerStats.Instance.iceBreakerBonus > 0f)
+            {
+                EnemyMovement chilled = enemyHealth.GetComponent<EnemyMovement>();
+                if (chilled != null && chilled.IsFrozen())
+                    multiplier *= 1f + PlayerStats.Instance.iceBreakerBonus + PlayerStats.Instance.iceBreakerExtra;
+            }
+
+            // KÖRÜK: yanan düşmana
+            if (PlayerStats.Instance.kindlingBonus > 0f && enemyHealth.IsBurning)
+                multiplier *= 1f + PlayerStats.Instance.kindlingBonus + PlayerStats.Instance.kindlingExtra;
+
+            // ELİT AVCISI: elit düşmana (DEV AVCISI evrimiyle bosslara yarısı)
+            multiplier *= 1f + PlayerStats.Instance.EliteHunterBonusFor(enemyHealth.IsElite, enemyHealth.IsBoss);
+
+            // SÜRÜ AVCISI: yakındaki düşman sayısına göre
+            multiplier *= PlayerStats.Instance.SwarmMultiplier;
         }
 
         // SEKME: sekmiş mermi daha az vurur
