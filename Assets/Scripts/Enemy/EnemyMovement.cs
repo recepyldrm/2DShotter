@@ -211,6 +211,14 @@ public class EnemyMovement : MonoBehaviour
 
         shouldMove = false;
 
+        // Düşmanlar yerde yürür: kalabalıkta birbirini ya da oyuncuyu itince
+        // yukarı tırmanıp havada asılı kalmasın.
+        if (rb != null)
+            rb.constraints = RigidbodyConstraints2D.FreezeRotation | RigidbodyConstraints2D.FreezePositionY;
+
+        // Bazı doğma noktaları zeminin içinde: ilk karede ayakları zeminin üstüne koy
+        groundSnapPending = true;
+
         if (freezeCoroutine != null)
         {
             StopCoroutine(
@@ -396,6 +404,9 @@ public class EnemyMovement : MonoBehaviour
             return;
         }
 
+        if (groundSnapPending)
+            SnapToGround();
+
         attackTimer -=
             Time.deltaTime;
 
@@ -448,6 +459,71 @@ public class EnemyMovement : MonoBehaviour
     }
 
     // ==================================
+    // ZEMİN
+    // ==================================
+
+    private bool groundSnapPending;
+    private static readonly RaycastHit2D[] groundHits = new RaycastHit2D[16];
+
+    // Ayakların altındaki zemini (hareketsiz, tetik olmayan çarpışma kutusu)
+    // aşağı doğru ışınla bulur ve ayakları onun üstüne koyar. Zemin bulunamazsa
+    // dokunmaz. Ayak çarpışma kutusundan ölçülür: havuzdan dönen düşmanın ilk
+    // karesinde sprite hâlâ ölüm (yerde yatma) karesi olabilir.
+    void SnapToGround()
+    {
+        groundSnapPending = false;
+
+        if (bodyCollider == null || !bodyCollider.enabled)
+            return;
+
+        // Doğma konumu bu kare verildi; kutu sınırları güncel olsun
+        Physics2D.SyncTransforms();
+
+        float feet = bodyCollider.bounds.min.y;
+        Vector2 origin = new Vector2(bodyCollider.bounds.center.x, feet + 2f);
+        int count = Physics2D.RaycastNonAlloc(origin, Vector2.down, groundHits, 6f);
+
+        float groundTop = float.NegativeInfinity;
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D hit = groundHits[i].collider;
+
+            if (hit == null || hit.isTrigger || hit == bodyCollider)
+                continue;
+
+            Rigidbody2D body = hit.attachedRigidbody;
+
+            if (body != null && body.bodyType != RigidbodyType2D.Static)
+                continue;   // düşman, oyuncu ya da hareketli nesne: zemin değil
+
+            float top = hit.bounds.max.y;
+
+            // Ayaktan çok yukarıdaki bir yüzey (duvar, engel) zemin sayılmaz
+            if (top > feet + 1f)
+                continue;
+
+            groundTop = Mathf.Max(groundTop, top);
+        }
+
+        if (float.IsNegativeInfinity(groundTop))
+            return;
+
+        float shift = groundTop - feet;
+
+        // Küçük fark önemsiz; çok büyük fark beklenmedik bir yerleşim, dokunma
+        if (Mathf.Abs(shift) < 0.02f || Mathf.Abs(shift) > 3f)
+            return;
+
+        Vector3 position = transform.position;
+        position.y += shift;
+        transform.position = position;
+
+        if (rb != null)
+            rb.position = position;
+    }
+
+    // ==================================
     // MOVEMENT
     // ==================================
 
@@ -483,11 +559,10 @@ public class EnemyMovement : MonoBehaviour
         float deltaTime
     )
     {
+        // Yalnızca yatay: oyuncunun merkezine doğru yukarı yürüyüp havada kalmasın
+        float dx = player.position.x - from.x;
         Vector2 direction =
-            (
-                (Vector2)player.position -
-                from
-            ).normalized;
+            Mathf.Abs(dx) < 0.01f ? Vector2.zero : new Vector2(Mathf.Sign(dx), 0f);
 
         float finalMoveSpeed =
             scaledMoveSpeed *

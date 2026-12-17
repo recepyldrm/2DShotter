@@ -926,16 +926,17 @@ public class BossWaveManager : MonoBehaviour
 
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                float angle = Random.Range(0f, Mathf.PI * 2f);
+                // Oyuncunun sağında ya da solunda, aynı zeminde (havada belirmesin)
+                float side = Random.value < 0.5f ? -1f : 1f;
                 float distance = Random.Range(TeleportMinDistance, TeleportMaxDistance);
-                Vector3 candidate = player.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * distance;
+                Vector3 candidate = new Vector3(player.position.x + side * distance, boss.transform.position.y + bodyOffset.y, boss.transform.position.z);
                 target = candidate;
 
                 if (cam == null)
                     break;
 
                 Vector3 viewport = cam.WorldToViewportPoint(candidate);
-                if (viewport.x > 0.08f && viewport.x < 0.92f && viewport.y > 0.12f && viewport.y < 0.88f)
+                if (viewport.x > 0.08f && viewport.x < 0.92f)
                     break;
             }
         }
