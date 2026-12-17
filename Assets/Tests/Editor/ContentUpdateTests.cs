@@ -259,6 +259,123 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void SecretAchievements_AndTitles_Rules()
+    {
+        // Her gizli başarım ayrı bir RunSecrets sayacına bağlı, hedefi 1
+        System.Collections.Generic.HashSet<string> keys = new System.Collections.Generic.HashSet<string>();
+        int secrets = 0;
+
+        foreach (AchievementCatalog.Achievement achievement in AchievementCatalog.All)
+        {
+            if (!achievement.secret)
+                continue;
+
+            secrets++;
+            Assert.AreEqual(AchievementCatalog.Stat.Career, achievement.stat, achievement.id);
+            Assert.AreEqual(1, achievement.target, achievement.id);
+            Assert.IsTrue(System.Array.IndexOf(RunSecrets.All, achievement.careerKey) >= 0, achievement.id);
+            Assert.IsTrue(keys.Add(achievement.careerKey), "aynı sayaç iki kez: " + achievement.id);
+            Assert.AreSame(achievement, AchievementCatalog.FindByCareerKey(achievement.careerKey));
+            Assert.IsFalse(AchievementCatalog.IsCompleted(achievement), achievement.id);
+        }
+
+        Assert.AreEqual(RunSecrets.All.Length, secrets);
+
+        // Gizli unvan açılana kadar adı görünmez
+        PlayerTitles.Title shadow = PlayerTitles.Find("shadow");
+        PlayerTitles.Title madcap = PlayerTitles.Find("madcap");
+        Assert.IsTrue(shadow.secret && madcap.secret);
+        Assert.AreEqual("???", madcap.Name);
+        Assert.IsFalse(PlayerTitles.Select(madcap));
+
+        // Kartsız boss: sayaç 1 olur, unvan açılır, ikinci kez sayılmaz
+        RunSecrets.ResetRun();
+        RunSecrets.OnBossFightStarted();
+        RunSecrets.OnBossKilled(0.5f);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.NoCardsBoss));
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.FlawlessBoss), "boss savaşında hasar yok");
+        Assert.IsFalse(RunSecrets.IsUnlocked(RunSecrets.LastBreathBoss), "can %50");
+        Assert.IsTrue(madcap.IsUnlocked);
+        Assert.AreNotEqual("???", madcap.Name);
+        Assert.IsFalse(RunSecrets.Unlock(RunSecrets.NoCardsBoss));
+        Assert.AreEqual(1, CareerStats.Get(RunSecrets.NoCardsBoss));
+
+        // Kart seçilince kartsız sayılmaz; son nefes
+        RunSecrets.ResetRun();
+        RunSecrets.OnCardPicked();
+        RunSecrets.OnBossKilled(0.05f);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.LastBreathBoss));
+
+        // Devam edilen oyunda kayıttaki kartlar seçilmiş sayılır
+        RunSecrets.ResetRun();
+        RunSecrets.Restore(3, 1);
+        Assert.AreEqual(3, RunSecrets.CardsPicked);
+        Assert.AreEqual(1, RunSecrets.HardRoadsThisRun);
+
+        // Gece ve erken ölüm
+        Assert.IsTrue(RunSecrets.IsNight(0) && RunSecrets.IsNight(4));
+        Assert.IsFalse(RunSecrets.IsNight(5) || RunSecrets.IsNight(23));
+        RunSecrets.OnGameOver(120f, 14);
+        Assert.IsFalse(RunSecrets.IsUnlocked(RunSecrets.NightOwl) || RunSecrets.IsUnlocked(RunSecrets.TooSoon));
+        RunSecrets.OnGameOver(12f, 3);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.NightOwl) && RunSecrets.IsUnlocked(RunSecrets.TooSoon));
+
+        // 3 gizli başarım: GÖLGE açılır
+        Assert.GreaterOrEqual(RunSecrets.UnlockedCount, 3);
+        Assert.IsTrue(shadow.IsUnlocked);
+
+        // Altın, aşırı güç, zor yol
+        RunSecrets.OnGoldChanged(RunSecrets.HoardGold - 1);
+        Assert.IsFalse(RunSecrets.IsUnlocked(RunSecrets.DragonHoard));
+        RunSecrets.OnGoldChanged(RunSecrets.HoardGold);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.DragonHoard));
+        RunSecrets.OnOvercap(9, 10);
+        Assert.IsFalse(RunSecrets.IsUnlocked(RunSecrets.Limitless));
+        RunSecrets.OnOvercap(10, 10);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.Limitless));
+
+        RunSecrets.ResetRun();
+        int totalBefore = CareerStats.Get(RunSecrets.HardRoadsTotal);
+        RunSecrets.OnRouteChosen(false);
+        RunSecrets.OnRouteChosen(true);
+        RunSecrets.OnRouteChosen(true);
+        Assert.IsFalse(RunSecrets.IsUnlocked(RunSecrets.HardRoads));
+        RunSecrets.OnRouteChosen(true);
+        Assert.IsTrue(RunSecrets.IsUnlocked(RunSecrets.HardRoads));
+        Assert.AreEqual(totalBefore + 3, CareerStats.Get(RunSecrets.HardRoadsTotal));
+        RunSecrets.ResetRun();
+    }
+
+    [Test]
+    public void RunRoutes_HardPathMultipliers()
+    {
+        RunRoutes.ResetRun();
+        Assert.AreEqual(RunRoutes.Route.Safe, RunRoutes.Current);
+        Assert.AreEqual(1f, RunRoutes.EnemyHealthMultiplier);
+        Assert.AreEqual(1f, RunRoutes.GoldMultiplier);
+
+        RunRoutes.Restore((int)RunRoutes.Route.Hard);
+        Assert.IsTrue(RunRoutes.HardActive);
+        Assert.Greater(RunRoutes.EnemyHealthMultiplier, 1f);
+        Assert.Greater(RunRoutes.EnemyDamageMultiplier, 1f);
+        Assert.Greater(RunRoutes.SpawnRateMultiplier, 1f);
+        Assert.Greater(RunRoutes.GoldMultiplier, 1f);
+        Assert.Greater(RunRoutes.XpMultiplier, 1f);
+
+        // Ödül riskten büyük olmalı (altın artışı düşman canı artışından fazla)
+        Assert.Greater(RunRoutes.GoldMultiplier, RunRoutes.EnemyHealthMultiplier);
+
+        // Bilinmeyen kayıt değeri güvenli yol sayılır
+        RunRoutes.Restore(7);
+        Assert.AreEqual(RunRoutes.Route.Safe, RunRoutes.Current);
+
+        // Açıklamalar sayıları içerir
+        StringAssert.Contains("30", RunRoutes.Description(RunRoutes.Route.Hard));
+        StringAssert.Contains("50", RunRoutes.Description(RunRoutes.Route.Hard));
+        RunRoutes.ResetRun();
+    }
+
+    [Test]
     public void CardMastery_AndOvercap_Rules()
     {
         Assert.AreEqual(0, CardMastery.LevelFor(0));

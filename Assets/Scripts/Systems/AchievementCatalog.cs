@@ -48,6 +48,17 @@ public static class AchievementCatalog
         }
 
         public bool HasSkinReward => !string.IsNullOrEmpty(skinReward);
+
+        // GİZLİ: tamamlanana kadar adı ve açıklaması "???" görünür
+        public bool secret;
+    }
+
+    // Gizli başarım: RunSecrets'taki bir kariyer sayacı 1 olunca tamamlanır
+    static Achievement Secret(string id, string title, string description, string careerKey, int goldReward)
+    {
+        Achievement achievement = new Achievement(id, title, description, careerKey, 1, goldReward);
+        achievement.secret = true;
+        return achievement;
     }
 
     public static readonly Achievement[] All =
@@ -124,7 +135,30 @@ public static class AchievementCatalog
         // Hesap ve Codex
         new Achievement("account_10", "TECRÜBELİ", "Hesap seviyesi 10'a ulaş", Stat.AccountLevel, 10, 1000),
         new Achievement("codex_15", "ARAŞTIRMACI", "Codex'te 15 kayıt aç", Stat.CodexDiscovered, 15, 800),
+
+        // Gizli başarımlar (koşulları listede görünmez)
+        Secret("secret_nocards", "ÇIPLAK ELLER", "Hiç kart seçmeden bir boss yen", RunSecrets.NoCardsBoss, 1000),
+        Secret("secret_lastbreath", "SON NEFES", "Canın %10'un altındayken bir boss yen", RunSecrets.LastBreathBoss, 800),
+        Secret("secret_flawless", "TERTEMİZ", "Boss savaşında hiç hasar almadan bir boss yen", RunSecrets.FlawlessBoss, 1200),
+        Secret("secret_nightowl", "GECE KUŞU", "Gece yarısından sonra (00:00-05:00) bir oyunu bitir", RunSecrets.NightOwl, 300),
+        Secret("secret_toosoon", "ÇOK ERKEN", "Bir oyunun ilk 30 saniyesinde öl", RunSecrets.TooSoon, 200),
+        Secret("secret_limitless", "SINIR TANIMAZ", "Bir kartın aşırı gücünü sınıra (10) çıkar", RunSecrets.Limitless, 800),
+        Secret("secret_perfect_deck", "KUSURSUZ DESTE", "8 kartın hepsini en üst seviyeye çıkar", RunSecrets.PerfectDeck, 1000),
+        Secret("secret_hoard", "EJDERHA HAZİNESİ", "Bir oyunda elinde aynı anda 5000 altın olsun", RunSecrets.DragonHoard, 800),
+        Secret("secret_hard_roads", "ZOR YOLUN YOLCUSU", "Bir oyunda zor yolu 3 kez seç", RunSecrets.HardRoads, 1000),
     };
+
+    // Gizli başarımın kariyer sayacından kendisi (duyuru için)
+    public static Achievement FindByCareerKey(string careerKey)
+    {
+        foreach (Achievement achievement in All)
+        {
+            if (achievement.stat == Stat.Career && achievement.careerKey == careerKey)
+                return achievement;
+        }
+
+        return null;
+    }
 
     public static int GetProgress(Achievement achievement)
     {

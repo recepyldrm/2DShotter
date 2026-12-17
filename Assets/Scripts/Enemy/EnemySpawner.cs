@@ -299,6 +299,9 @@ public class EnemySpawner : MonoBehaviour
         // Zorluk kademesi 8: daha sık düşman
         finalInterval /= AscensionLevels.SpawnRateMultiplier;
 
+        // ZOR YOL: daha sık düşman
+        finalInterval /= RunRoutes.SpawnRateMultiplier;
+
         // KALABALIK ÇAĞRISI laneti: daha sık düşman
         if (PlayerStats.Instance != null)
             finalInterval /= PlayerStats.Instance.curseSpawnRateMultiplier;

@@ -17,8 +17,12 @@ public static class PlayerTitles
         public readonly string goalEn;
         public readonly Func<bool> unlocked;
 
-        public Title(string id, string tr, string en, string goalTr, string goalEn, Func<bool> unlocked)
+        // GİZLİ: açılana kadar adı ve koşulu "???" görünür
+        public readonly bool secret;
+
+        public Title(string id, string tr, string en, string goalTr, string goalEn, Func<bool> unlocked, bool secret = false)
         {
+            this.secret = secret;
             this.id = id;
             this.tr = tr;
             this.en = en;
@@ -27,9 +31,10 @@ public static class PlayerTitles
             this.unlocked = unlocked;
         }
 
-        public string Name => Loc.Pick(tr, en);
-        public string Goal => Loc.Pick(goalTr, goalEn);
         public bool IsUnlocked => unlocked == null || unlocked();
+        public bool Hidden => secret && !IsUnlocked;
+        public string Name => Hidden ? "???" : Loc.Pick(tr, en);
+        public string Goal => Hidden ? Loc.Pick("Gizli unvan", "Secret title") : Loc.Pick(goalTr, goalEn);
     }
 
     public static readonly Title Rookie = new Title("rookie", "ACEMİ", "ROOKIE", "Başlangıç unvanı", "Starting title", null);
@@ -49,7 +54,17 @@ public static class PlayerTitles
         new Title("climber", "ZİRVE AVCISI", "PEAK SEEKER", "Kademe " + AscensionLevels.Max + "'i aç", "Unlock ascension " + AscensionLevels.Max, () => AscensionLevels.Unlocked >= AscensionLevels.Max),
         new Title("reborn", "YENİDEN DOĞAN", "REBORN", "1 prestij yıldızı", "1 prestige star", () => Prestige.Stars >= 1),
         new Title("immortal", "ÖLÜMSÜZ", "IMMORTAL", Prestige.MaxStars + " prestij yıldızı", Prestige.MaxStars + " prestige stars", () => Prestige.Stars >= Prestige.MaxStars),
+
+        // Gizli unvanlar
+        new Title("shadow", "GÖLGE", "SHADOW", "3 gizli başarım aç", "Unlock 3 secret achievements", () => RunSecrets.UnlockedCount >= 3, true),
+        new Title("night_watch", "GECE BEKÇİSİ", "NIGHT WATCH", "Gece yarısından sonra bir oyunu bitir", "Finish a run after midnight", () => RunSecrets.IsUnlocked(RunSecrets.NightOwl), true),
+        new Title("madcap", "ÇILGIN", "MADCAP", "Hiç kart seçmeden bir boss yen", "Defeat a boss without picking any card", () => RunSecrets.IsUnlocked(RunSecrets.NoCardsBoss), true),
+        new Title("fate_chaser", "KADER AVCISI", "FATE CHASER", "Zor yolu toplam " + FateChaserRoads + " kez seç", "Take the hard path " + FateChaserRoads + " times in total",
+                  () => CareerStats.Get(RunSecrets.HardRoadsTotal) >= FateChaserRoads, true),
+        new Title("keeper", "SIR TUTUCU", "KEEPER OF SECRETS", "Bütün gizli başarımları aç", "Unlock every secret achievement", () => RunSecrets.UnlockedCount >= RunSecrets.All.Length, true),
     };
+
+    public const int FateChaserRoads = 10;
 
     public static Title Find(string id)
     {

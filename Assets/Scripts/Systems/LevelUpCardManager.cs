@@ -1116,6 +1116,28 @@ public class LevelUpCardManager : MonoBehaviour
     }
 
     // Alınmış farklı kart sayısı (evrimler sayılmaz)
+    // KUSURSUZ DESTE: kart sınırı dolu ve hepsi en üst seviyede (evrimler sayılmaz)
+    public bool IsPerfectDeck()
+    {
+        PlayerStats stats = PlayerStats.Instance;
+
+        if (stats == null || OwnedDistinctCards() < MaxDistinctCards)
+            return false;
+
+        foreach (UpgradeCardData card in allCards)
+        {
+            if (card == null || WeaponEvolutions.IsEvolution(card.upgradeType))
+                continue;
+
+            int level = stats.GetUpgradeLevel(card.upgradeType);
+
+            if (level > 0 && card.maxLevel > 0 && level < card.maxLevel)
+                return false;
+        }
+
+        return true;
+    }
+
     public int OwnedDistinctCards()
     {
         PlayerStats stats = PlayerStats.Instance;
@@ -1150,9 +1172,16 @@ public class LevelUpCardManager : MonoBehaviour
         };
     }
 
-    // Seçim kaydı + ustalık seviyesi atladıysa duyuru
-    void RecordPickWithMastery(UpgradeCardData.UpgradeType type)
+    // Seçim kaydı + ustalık seviyesi atladıysa duyuru. byPlayer: oyuncu seçti / satın aldı
+    // (başlangıç kartı değil); gizli başarımlar için sayılır.
+    void RecordPickWithMastery(UpgradeCardData.UpgradeType type, bool byPlayer = true)
     {
+        if (byPlayer)
+        {
+            RunSecrets.OnCardPicked();
+            RunSecrets.OnDeckChanged(IsPerfectDeck());
+        }
+
         int before = CardMastery.Level(type);
         CardCatalog.RecordPicked(type);
         int after = CardMastery.Level(type);
@@ -2262,7 +2291,7 @@ public class LevelUpCardManager : MonoBehaviour
             return false;
 
         ApplyUpgrade(new CardChoice { data = data, rarity = UpgradeCardData.Rarity.Common });
-        RecordPickWithMastery(type);
+        RecordPickWithMastery(type, false);
         return true;
     }
 
@@ -3028,6 +3057,9 @@ public class LevelUpCardManager : MonoBehaviour
             return;
 
         overcapCounts[type] = OvercapCount(type) + 1;
+
+        if (!replay)
+            RunSecrets.OnOvercap(overcapCounts[type], MaxOvercapPerCard);
 
         switch (OvercapKindOf(type))
         {

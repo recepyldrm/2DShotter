@@ -521,6 +521,26 @@ public static class LocEnglish
         { "TECRÜBELİ", "SEASONED" },
         { "Hesap seviyesi 10'a ulaş", "Reach account level 10" },
         { "ARAŞTIRMACI", "RESEARCHER" },
-        { "Codex'te 15 kayıt aç", "Unlock 15 Codex entries" }
+        { "Codex'te 15 kayıt aç", "Unlock 15 Codex entries" },
+
+        // ---------- Gizli başarımlar ----------
+        { "ÇIPLAK ELLER", "BARE HANDS" },
+        { "Hiç kart seçmeden bir boss yen", "Defeat a boss without picking any card" },
+        { "SON NEFES", "LAST BREATH" },
+        { "Canın %10'un altındayken bir boss yen", "Defeat a boss with less than 10% health" },
+        { "TERTEMİZ", "FLAWLESS" },
+        { "Boss savaşında hiç hasar almadan bir boss yen", "Defeat a boss without taking damage during the fight" },
+        { "GECE KUŞU", "NIGHT OWL" },
+        { "Gece yarısından sonra (00:00-05:00) bir oyunu bitir", "Finish a run between midnight and 5 AM" },
+        { "ÇOK ERKEN", "TOO SOON" },
+        { "Bir oyunun ilk 30 saniyesinde öl", "Die within the first 30 seconds of a run" },
+        { "SINIR TANIMAZ", "LIMITLESS" },
+        { "Bir kartın aşırı gücünü sınıra (10) çıkar", "Overcharge a card to the limit (10)" },
+        { "KUSURSUZ DESTE", "PERFECT DECK" },
+        { "8 kartın hepsini en üst seviyeye çıkar", "Get all 8 cards to max level" },
+        { "EJDERHA HAZİNESİ", "DRAGON'S HOARD" },
+        { "Bir oyunda elinde aynı anda 5000 altın olsun", "Hold 5000 gold at once in a run" },
+        { "ZOR YOLUN YOLCUSU", "HARD ROAD TRAVELER" },
+        { "Bir oyunda zor yolu 3 kez seç", "Take the hard path 3 times in one run" }
     };
 }

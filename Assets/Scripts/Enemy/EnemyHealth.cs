@@ -124,6 +124,7 @@ public class EnemyHealth : MonoBehaviour
         Mathf.Max(1, Mathf.RoundToInt(baseDamage *
             Difficulty.EnemyDamageMultiplier *
             AscensionLevels.EnemyDamageMultiplier *
+            RunRoutes.EnemyDamageMultiplier *
             NewPlayerAssist.EnemyDamageMultiplier));
 
     public void ConfigureAsElite(float healthMultiplier, float rewardMultiplier, Color tint)
@@ -432,6 +433,9 @@ public class EnemyHealth : MonoBehaviour
         // Ana menüde seçilen zorluk ve zorluk kademesi
         globalHealthMultiplier *= Difficulty.EnemyHealthMultiplier;
         globalHealthMultiplier *= AscensionLevels.EnemyHealthMultiplier;
+
+        // ZOR YOL (sonraki boss yenilene kadar)
+        globalHealthMultiplier *= RunRoutes.EnemyHealthMultiplier;
 
         // Bölüm kuralı (örn. Buzul Sınır: dayanıklı düşmanlar)
         globalHealthMultiplier *= StageThemes.HealthMultiplier;
@@ -1267,6 +1271,9 @@ public class EnemyHealth : MonoBehaviour
         if (PlayerStats.Instance != null)
             multiplier *= 1f + PlayerStats.Instance.wisdomBonus + PlayerStats.Instance.greedXpBonus;
 
+        // ZOR YOL karşılığı
+        multiplier *= RunRoutes.XpMultiplier;
+
         // Yeni oyuncu desteği
         multiplier *= NewPlayerAssist.XpMultiplier;
 
@@ -1406,6 +1413,9 @@ public class EnemyHealth : MonoBehaviour
 
         // Zorluk kademesi karşılığı
         multiplier *= AscensionLevels.GoldMultiplier;
+
+        // ZOR YOL karşılığı
+        multiplier *= RunRoutes.GoldMultiplier;
 
         // Prestij yıldızları
         multiplier *= Prestige.GoldMultiplier;

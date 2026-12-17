@@ -187,6 +187,7 @@ public class PlayerHealth : MonoBehaviour
 
         currentHealth -= damage;
         Damaged?.Invoke();
+        RunSecrets.OnPlayerDamaged();
 
         // ADRENALİN ve ODAK kartları
         if (PlayerStats.Instance != null)

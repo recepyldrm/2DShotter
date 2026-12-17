@@ -305,6 +305,9 @@ public class EnemyMovement : MonoBehaviour
 
         // Zorluk kademesi
         globalDamageMultiplier *= AscensionLevels.EnemyDamageMultiplier;
+
+        // ZOR YOL (sonraki boss yenilene kadar)
+        globalDamageMultiplier *= RunRoutes.EnemyDamageMultiplier;
         globalSpeedMultiplier *= AscensionLevels.EnemySpeedMultiplier;
 
         // Bölüm kuralı

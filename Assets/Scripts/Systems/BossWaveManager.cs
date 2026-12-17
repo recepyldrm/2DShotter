@@ -625,6 +625,7 @@ public class BossWaveManager : MonoBehaviour
 
         boss.OnDied += OnBossDied;
         bossSpawnTime = Time.time;
+        RunSecrets.OnBossFightStarted();
         bossPhase = 0;
         rageQueued = false;
         rageActive = false;
@@ -1927,6 +1928,9 @@ public class BossWaveManager : MonoBehaviour
 
         Codex.RecordKill(IntroIds[(int)archetype]);
 
+        // Gizli başarımlar (kartsız, son nefes, tertemiz) zafer şifasından önce
+        RunSecrets.OnBossKilled(PlayerHealth.Current != null ? PlayerHealth.Current.HealthFraction : 1f);
+
         if (IsStageBoss(archetype))
         {
             CareerStats.Add(CareerStats.StageBossKills, 1);
@@ -1953,9 +1957,10 @@ public class BossWaveManager : MonoBehaviour
             QueueBoss();
         }
 
-        // Klasik oyun: boss sonrası önce kalıntı seçimi, sonra dükkan
+        // Klasik oyun: boss sonrası önce kalıntı seçimi, sonra dükkan, sonra yol seçimi
         BossRelics.OfferAfterBoss();
         RunShopUI.OfferAfterBoss();
+        RunRoutes.OfferAfterBoss();
     }
 
     void GrantVictoryHeal()
@@ -2018,6 +2023,42 @@ public class BossWaveManager : MonoBehaviour
     {
         if (instance != null)
             instance.StartCoroutine(instance.AnnounceRoutine(text, duration, delay));
+    }
+
+    // Boss sonrası ekranlar (kalıntı, dükkan, yol seçimi) ve "YENİLDİ" yazısı bitince duyur
+    public static void AnnounceAfterBossScreens(string text, float duration)
+    {
+        if (instance != null)
+            instance.StartCoroutine(instance.AnnounceAfterBossScreensRoutine(text, duration));
+    }
+
+    // Sırada bekleyen duyuru sayısı (aynı anda açılan iki başarım üst üste binmesin)
+    private int queuedAnnouncements;
+
+    IEnumerator AnnounceAfterBossScreensRoutine(string text, float duration)
+    {
+        int slot = queuedAnnouncements++;
+
+        // "YENİLDİ" yazısı ve ekranların sıraya girmesi için
+        yield return new WaitForSecondsRealtime(2.8f);
+
+        while (BossRelics.Busy || RunShopUI.Busy || RunRoutes.Busy || BossDeathCinematic.IsPlaying || TimeScaleController.IsPaused)
+        {
+            if (GameManager.Instance == null || GameManager.Instance.IsGameOver)
+            {
+                queuedAnnouncements = Mathf.Max(0, queuedAnnouncements - 1);
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        // Yol seçiminin "… YOL!" yazısı görünsün, öndekiler sırayla gösterilsin
+        yield return new WaitForSecondsRealtime(1.8f + slot * (duration + 0.2f));
+
+        ShowBanner(text, duration);
+        yield return new WaitForSecondsRealtime(duration);
+        queuedAnnouncements = Mathf.Max(0, queuedAnnouncements - 1);
     }
 
     IEnumerator AnnounceRoutine(string text, float duration, float delay)

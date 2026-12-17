@@ -36,6 +36,13 @@ public class RunShopUI : MonoBehaviour
 
     public static bool IsOpen => instance != null && instance.root != null && instance.root.activeSelf;
 
+    // Açılmayı bekliyor ya da açık: yol seçimi bunu bekler
+    private static int pendingOpen;
+    public static bool Busy => pendingOpen > 0 || IsOpen;
+
+    // Yeni oyun: önceki sahnede yarım kalan bekleme sayılmasın (GameManager çağırır)
+    public static void ResetRun() => pendingOpen = 0;
+
     // Klasik oyunda açılır (günlük meydan okuma ve oyun modlarında yok)
     public static bool Enabled => RunSave.Eligible;
 
@@ -80,7 +87,8 @@ public class RunShopUI : MonoBehaviour
         if (!Enabled)
             return;
 
-        Ensure().StartCoroutine(instance.OpenWhenReady(OpenDelay));
+        pendingOpen++;
+        Ensure().StartCoroutine(instance.OpenWhenReady(OpenDelay, true));
     }
 
     // Test menüsü: hemen aç
@@ -97,7 +105,20 @@ public class RunShopUI : MonoBehaviour
         return instance;
     }
 
-    IEnumerator OpenWhenReady(float delay)
+    IEnumerator OpenWhenReady(float delay, bool counted = false)
+    {
+        try
+        {
+            yield return WaitAndOpen(delay);
+        }
+        finally
+        {
+            if (counted)
+                pendingOpen = Mathf.Max(0, pendingOpen - 1);
+        }
+    }
+
+    IEnumerator WaitAndOpen(float delay)
     {
         if (delay > 0f)
             yield return new WaitForSeconds(delay);

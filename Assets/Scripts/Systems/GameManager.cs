@@ -128,6 +128,11 @@ public class GameManager : MonoBehaviour
         // Boss kalıntıları: yeni oyun boş başlar (devam edilirse RunSave geri yükler)
         BossRelics.ResetRun();
 
+        // Yol seçimi ve gizli başarım takibi (devamda RunSave geri yükler)
+        RunRoutes.ResetRun();
+        RunSecrets.ResetRun();
+        RunShopUI.ResetRun();
+
         // Hayalet rekor: skor örnekleri sıfırdan (devamda RunSave geri yükler), sol üstte fark
         GhostRecord.ResetRun();
 
@@ -484,6 +489,7 @@ public class GameManager : MonoBehaviour
         if (amount > 0)
         {
             goldEarnedThisRun += amount;
+            RunSecrets.OnGoldChanged(gold);
         }
 
         if (AudioManager.Instance != null)
@@ -561,6 +567,9 @@ public class GameManager : MonoBehaviour
             return;
 
         isGameOver = true;
+
+        // Gizli başarımlar (gece kuşu, çok erken)
+        RunSecrets.OnGameOver(RunSeconds, System.DateTime.Now.Hour);
 
         // Rekor kırıldıysa bu oyun yeni hayalet olur
         GhostRecord.Submit(score, RunSeconds);
@@ -800,6 +809,8 @@ public class GameManager : MonoBehaviour
             data.shopBoosts = PlayerStats.Instance.shopBoosts;
 
         data.relics = BossRelics.Capture();
+        data.route = (int)RunRoutes.Current;
+        data.hardRoads = RunSecrets.HardRoadsThisRun;
         data.ghostSamples = GhostRecord.Capture();
 
         RunSave.Save(data);

@@ -39,6 +39,8 @@ public static class RunSave
         public List<int> ghostSamples = new List<int>();   // hayalet rekor için skor örnekleri
         public List<int> banishedCards = new List<int>();  // sürgün edilen kartlar
         public int banishesUsed;
+        public int route;          // YOL SEÇİMİ: 0 güvenli, 1 zor
+        public int hardRoads;      // bu oyunda zor yol kaç kez seçildi
         public long savedAt;
     }
 
@@ -169,6 +171,8 @@ public static class RunSave
         }
 
         BossRelics.Restore(data.relics);
+        RunRoutes.Restore(data.route);
+        RunSecrets.Restore(data.cardTypes.Count, data.hardRoads);
         GhostRecord.Restore(data.ghostSamples);
 
         game.RestoreRun(data);

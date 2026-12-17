@@ -10,6 +10,8 @@ public class AchievementsUI : MonoBehaviour
     private class Row
     {
         public AchievementCatalog.Achievement achievement;
+        public TextMeshProUGUI title;
+        public TextMeshProUGUI description;
         public RectTransform progressFill;
         public TextMeshProUGUI progressText;
         public Button button;
@@ -113,6 +115,16 @@ public class AchievementsUI : MonoBehaviour
 
             row.progressFill.anchorMax = new Vector2((float)progress / achievement.target, 1f);
             row.progressText.text = progress + " / " + achievement.target;
+
+            // Gizli başarım: bulunana kadar ne olduğu görünmez
+            bool hidden = achievement.secret && !isCompleted;
+            row.title.text = hidden ? Loc.Pick("??? (GİZLİ)", "??? (SECRET)") : Loc.T(achievement.title);
+            row.description.text = hidden
+                ? Loc.Pick("Gizli başarım: nasıl açılacağını bulmak sana kalmış.", "Secret achievement: finding out how is up to you.")
+                : Loc.T(achievement.description);
+
+            if (hidden)
+                row.progressText.text = "? / ?";
 
             string reward = GetRewardLabel(achievement);
 
@@ -267,6 +279,8 @@ public class AchievementsUI : MonoBehaviour
         return new Row
         {
             achievement = achievement,
+            title = title,
+            description = description,
             progressFill = fill,
             progressText = progressText,
             button = button,
