@@ -126,6 +126,10 @@ public class RunEvents : MonoBehaviour
         if (BossWaveManager.IsBossActive || PlayerHealth.Current == null || PlayerHealth.Current.IsDead)
             return false;
 
+        // Sözleşme sürerken ya da sunak açılırken olay başlamaz (aynı şeridi kullanırlar)
+        if (RunContracts.Active || RunShrines.Busy)
+            return false;
+
         return LevelSystem.Instance == null || LevelSystem.Instance.currentLevel >= UnlockLevel;
     }
 

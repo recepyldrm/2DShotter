@@ -2720,6 +2720,7 @@ public class PlayerStats : MonoBehaviour
 
         int oldBonusHealth = bonusMaxHealth;
         bool wasBarrierReady = barrierReady;
+        int boosts = shopBoosts;
 
         JsonUtility.FromJsonOverwrite(cardBaseline, this);
         evolutions.Clear();
@@ -2741,6 +2742,12 @@ public class PlayerStats : MonoBehaviour
 
         // Boss kalıntıları kartlara bağlı değil: statları geri gelir
         BossRelics.ReapplyStats(this);
+
+        // Sunak pazarlıkları ve dükkan güç takviyeleri de kartlara bağlı değil
+        RunShrines.ReapplyStats(this);
+        shopBoosts = 0;
+        for (int i = 0; i < boosts; i++)
+            AddShopBoost();
 
         // Anlık durumlar korunur (kalkan yeniden dolmasın)
         barrierReady = barrierLevel > 0 && wasBarrierReady;

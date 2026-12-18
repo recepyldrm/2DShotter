@@ -125,6 +125,7 @@ public class EnemyHealth : MonoBehaviour
             Difficulty.EnemyDamageMultiplier *
             AscensionLevels.EnemyDamageMultiplier *
             RunRoutes.EnemyDamageMultiplier *
+            RunShrines.EnemyDamageMultiplier *
             NewPlayerAssist.EnemyDamageMultiplier));
 
     public void ConfigureAsElite(float healthMultiplier, float rewardMultiplier, Color tint)
@@ -436,6 +437,9 @@ public class EnemyHealth : MonoBehaviour
 
         // ZOR YOL (sonraki boss yenilene kadar)
         globalHealthMultiplier *= RunRoutes.EnemyHealthMultiplier;
+
+        // LANET ADAĞI (sunak, süreli)
+        globalHealthMultiplier *= RunShrines.EnemyHealthMultiplier;
 
         // Bölüm kuralı (örn. Buzul Sınır: dayanıklı düşmanlar)
         globalHealthMultiplier *= StageThemes.HealthMultiplier;

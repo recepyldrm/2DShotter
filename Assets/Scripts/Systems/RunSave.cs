@@ -41,6 +41,10 @@ public static class RunSave
         public int banishesUsed;
         public int route;          // YOL SEÇİMİ: 0 güvenli, 1 zor
         public int hardRoads;      // bu oyunda zor yol kaç kez seçildi
+        public int shrineBlood;        // SUNAK: kan adağı sayısı (hasar)
+        public int shrineHealthLost;   // SUNAK: kaybedilen maks can
+        public float shrineCurse;      // SUNAK: lanet adağının kalan süresi
+        public int shrinePacts;        // SUNAK: bu oyundaki pazarlıklar
         public long savedAt;
     }
 
@@ -173,6 +177,7 @@ public static class RunSave
         BossRelics.Restore(data.relics);
         RunRoutes.Restore(data.route);
         RunSecrets.Restore(data.cardTypes.Count, data.hardRoads);
+        RunShrines.Restore(data.shrineBlood, data.shrineHealthLost, data.shrineCurse, data.shrinePacts);
         GhostRecord.Restore(data.ghostSamples);
 
         game.RestoreRun(data);

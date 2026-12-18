@@ -96,6 +96,11 @@ public static class AchievementCatalog
         new Achievement("elite_10", "ELİT AVCISI", "10 elit düşman öldür", CareerStats.ElitesKilled, 10, 400),
         new Achievement("elite_100", "ELİT KATİLİ", "100 elit düşman öldür", CareerStats.ElitesKilled, 100, 1500),
         new Achievement("chest_25", "SANDIK USTASI", "25 ödül sandığı aç", CareerStats.ChestsOpened, 25, 600),
+
+        // Sözleşmeler ve sunaklar
+        new Achievement("contract_10", "SÖZLEŞMELİ", "10 sözleşme tamamla", CareerStats.ContractsDone, 10, 500),
+        new Achievement("contract_50", "KİRALIK ASKER", "50 sözleşme tamamla", CareerStats.ContractsDone, 50, 1500),
+        new Achievement("shrine_5", "ADAKÇI", "Sunaklarda 5 pazarlık yap", CareerStats.ShrinePacts, 5, 500),
         new Achievement("evo_1", "EVRİM", "İlk silah evrimini yap", CareerStats.EvolutionsMade, 1, 300),
         new Achievement("evo_10", "SİLAH USTASI", "Toplam 10 silah evrimi yap", CareerStats.EvolutionsMade, 10, 1000),
 

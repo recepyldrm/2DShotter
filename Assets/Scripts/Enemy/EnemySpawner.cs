@@ -130,7 +130,7 @@ public class EnemySpawner : MonoBehaviour
         return null;
     }
 
-    public void SpawnElite(int forcedAffixes)
+    public EnemyHealth SpawnElite(int forcedAffixes)
     {
         EnemySpawnData data = null;
 
@@ -151,7 +151,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         if (data == null)
-            return;
+            return null;
 
         // Havuzdan değil: elit değişiklikleri havuzdaki düşmanlara bulaşmasın.
         GameObject elite = Instantiate(data.prefab, transform.position, Quaternion.identity);
@@ -163,7 +163,7 @@ public class EnemySpawner : MonoBehaviour
         if (activeElite == null)
         {
             Destroy(elite);
-            return;
+            return null;
         }
 
         // İleri seviyelerde elit rastgele ekler kazanır; her ek ödülü artırır
@@ -207,6 +207,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         GameLog.Log("ELİT SPAWN: " + elite.name + " ekler: " + affixes.Count);
+        return activeElite;
     }
 
     // ==================================

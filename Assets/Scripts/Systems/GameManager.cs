@@ -132,6 +132,8 @@ public class GameManager : MonoBehaviour
         RunRoutes.ResetRun();
         RunSecrets.ResetRun();
         RunShopUI.ResetRun();
+        RunShrines.ResetRun();
+        RunContracts.ResetRun();
 
         // Hayalet rekor: skor örnekleri sıfırdan (devamda RunSave geri yükler), sol üstte fark
         GhostRecord.ResetRun();
@@ -149,6 +151,10 @@ public class GameManager : MonoBehaviour
 
         // Ara sıra kısa olaylar (klasik oyun)
         RunEvents.Ensure();
+
+        // Sunaklar ve sözleşmeler (klasik oyun)
+        RunShrines.Ensure();
+        RunContracts.Ensure();
 
         // Gece-gündüz ve sis (klasik oyun)
         AmbientCycle.Ensure();
@@ -811,6 +817,10 @@ public class GameManager : MonoBehaviour
         data.relics = BossRelics.Capture();
         data.route = (int)RunRoutes.Current;
         data.hardRoads = RunSecrets.HardRoadsThisRun;
+        data.shrineBlood = RunShrines.BloodStacks;
+        data.shrineHealthLost = RunShrines.HealthLost;
+        data.shrineCurse = RunShrines.CurseLeft;
+        data.shrinePacts = RunShrines.PactsMade;
         data.ghostSamples = GhostRecord.Capture();
 
         RunSave.Save(data);

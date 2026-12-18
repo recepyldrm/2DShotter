@@ -274,6 +274,17 @@ public class PlayerHealth : MonoBehaviour
         UpdateUI();
     }
 
+    // SUNAK bedeli: mevcut canın bir kısmı gider; hasar sayılmaz, öldürmez
+    public void PayHealth(float fraction)
+    {
+        if (isDead || fraction <= 0f)
+            return;
+
+        int loss = Mathf.RoundToInt(currentHealth * Mathf.Clamp01(fraction));
+        currentHealth = Mathf.Max(1, currentHealth - loss);
+        UpdateUI();
+    }
+
     public void IncreaseMaxHealth(int amount)
     {
         if (amount <= 0)

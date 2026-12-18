@@ -308,6 +308,9 @@ public class EnemyMovement : MonoBehaviour
 
         // ZOR YOL (sonraki boss yenilene kadar)
         globalDamageMultiplier *= RunRoutes.EnemyDamageMultiplier;
+
+        // LANET ADAĞI (sunak, süreli)
+        globalDamageMultiplier *= RunShrines.EnemyDamageMultiplier;
         globalSpeedMultiplier *= AscensionLevels.EnemySpeedMultiplier;
 
         // Bölüm kuralı

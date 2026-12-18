@@ -23,6 +23,8 @@ public static class CareerStats
     public const string StageBossKills = "stage_boss_kills";
     public const string GoldRunnerKills = "gold_runner_kills";
     public const string RelicsTaken = "relics_taken";
+    public const string ShrinePacts = "shrine_pacts";       // sunakta yapılan pazarlıklar
+    public const string ContractsDone = "contracts_done";   // tamamlanan sözleşmeler
 
     // Kart sistemleri (tek oyundaki en iyi değerler)
     public const string BestRunSynergies = "best_run_synergies";

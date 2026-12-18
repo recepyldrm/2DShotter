@@ -231,6 +231,15 @@ public class DebugMenu : MonoBehaviour
             spawner.SpawnElite(2);
     }
 
+    // Sıradaki sözleşme: katliam -> dokunulmaz -> elit avı -> kombo
+    private int nextContract = 1;
+
+    void StartContract()
+    {
+        RunContracts.StartContract((RunContracts.Kind)nextContract);
+        nextContract = nextContract % RunContracts.KindCount + 1;
+    }
+
     // Her eşyadan bir tane (sandık dahil) oyuncunun önüne düşürür.
     void DropPickups()
     {
@@ -380,6 +389,8 @@ public class DebugMenu : MonoBehaviour
         AddButton(content, "ELİT ÇAĞIR", SpawnElite, false, true);
         AddButton(content, "EKLİ ELİT ÇAĞIR", SpawnAffixedElite, false, true);
         AddButton(content, "OLAY BAŞLAT", StartRunEvent, false, true);
+        AddButton(content, "SÖZLEŞME BAŞLAT", StartContract, false, true);
+        AddButton(content, "SUNAK ÇAĞIR", RunShrines.Summon, false, true);
         AddButton(content, "BÖLÜM BOSS'U ÇAĞIR", SpawnStageBoss, false, true);
         AddButton(content, "DÜKKANI AÇ", OpenShop, false, true);
         AddButton(content, "EŞYA DÜŞÜR", DropPickups, false, true);

@@ -376,6 +376,62 @@ public class ContentUpdateTests
     }
 
     [Test]
+    public void Shrines_AndContracts_Rules()
+    {
+        RunShrines.ResetRun();
+        Assert.AreEqual(0, RunShrines.BloodStacks);
+        Assert.IsFalse(RunShrines.CurseActive);
+        Assert.AreEqual(1f, RunShrines.EnemyHealthMultiplier);
+        Assert.AreEqual(1f, RunShrines.EnemyDamageMultiplier);
+
+        // Altın bedeli: altının %35'i, en az 150
+        Assert.AreEqual(RunShrines.GoldCostMin, RunShrines.GoldCost(0));
+        Assert.AreEqual(RunShrines.GoldCostMin, RunShrines.GoldCost(100));
+        Assert.AreEqual(350, RunShrines.GoldCost(1000));
+
+        // Can adağının ödülü sandıktan büyük
+        Assert.Greater(RunShrines.LifeGold(10), Pickups.ChestGold(10));
+
+        // Lanet süreli; kayıttan geri gelir
+        RunShrines.Restore(0, 0, 30f, 1);
+        Assert.IsTrue(RunShrines.CurseActive);
+        Assert.Greater(RunShrines.EnemyHealthMultiplier, 1f);
+        Assert.Greater(RunShrines.EnemyDamageMultiplier, 1f);
+        Assert.AreEqual(1, RunShrines.PactsMade);
+        GameObject shrines = GameObject.Find("RunShrines");
+        if (shrines != null) Object.DestroyImmediate(shrines);
+        RunShrines.ResetRun();
+        Assert.IsFalse(RunShrines.CurseActive);
+
+        // Her pazarlığın bedeli ve kazancı yazılı (iki dilde)
+        foreach (RunShrines.Pact pact in System.Enum.GetValues(typeof(RunShrines.Pact)))
+        {
+            Assert.IsNotEmpty(RunShrines.Title(pact));
+            Assert.IsNotEmpty(RunShrines.Cost(pact));
+            Assert.IsNotEmpty(RunShrines.Gain(pact));
+        }
+
+        Assert.AreEqual(RunShrines.PactCount, System.Enum.GetValues(typeof(RunShrines.Pact)).Length);
+        Assert.AreEqual(RunContracts.KindCount + 1, System.Enum.GetValues(typeof(RunContracts.Kind)).Length);
+
+        // Katliam hedefi seviyeyle büyür ama sınırlı
+        Assert.AreEqual(RunContracts.SlayerBase + RunContracts.SlayerPerLevel, RunContracts.SlayerTarget(1));
+        Assert.Greater(RunContracts.SlayerTarget(15), RunContracts.SlayerTarget(5));
+        Assert.AreEqual(RunContracts.SlayerMax, RunContracts.SlayerTarget(200));
+
+        for (int i = 1; i <= RunContracts.KindCount; i++)
+        {
+            RunContracts.Kind kind = (RunContracts.Kind)i;
+            Assert.IsNotEmpty(RunContracts.Title(kind));
+            StringAssert.Contains("7", RunContracts.Description(kind, 3, 7) + (kind == RunContracts.Kind.Untouched ? "7" : string.Empty));
+        }
+
+        // Başarımlar kayıtlı sayaçlara bağlı
+        Assert.IsNotNull(AchievementCatalog.FindByCareerKey(CareerStats.ContractsDone));
+        Assert.IsNotNull(AchievementCatalog.FindByCareerKey(CareerStats.ShrinePacts));
+    }
+
+    [Test]
     public void CardMastery_AndOvercap_Rules()
     {
         Assert.AreEqual(0, CardMastery.LevelFor(0));

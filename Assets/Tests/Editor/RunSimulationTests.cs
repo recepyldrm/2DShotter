@@ -69,6 +69,7 @@ public class RunSimulationTests
         public int repulses;   // kullanılan itme dalgası
         public int relics;     // alınan boss kalıntısı
         public int hardRoads;  // seçilen zor yol
+        public int shrinePacts; // sunak pazarlıkları
         public string deathContext = "-";   // ölürken sahadaki boss / elit
         public string deathDamage = "-";    // ölmeden önceki 15 sn'de hasar kaynakları
         public string runDamage = "-";      // bütün oyunda en çok hasar veren kaynaklar
@@ -509,6 +510,24 @@ public class RunSimulationTests
                 result.hardRoads++;
         }
 
+        // Sunak: bot ödeyebildiği ilk pazarlığı alır (SIM_SHRINE=skip ise geçer)
+        if (RunShrines.IsOpen)
+        {
+            int choice = -1;
+
+            if (System.Environment.GetEnvironmentVariable("SIM_SHRINE") != "skip")
+            {
+                for (int i = 0; i < RunShrines.CurrentOffers.Count && choice < 0; i++)
+                {
+                    if (RunShrines.Affordable(RunShrines.CurrentOffers[i]))
+                        choice = i;
+                }
+            }
+
+            if (RunShrines.Choose(choice) && choice >= 0)
+                result.shrinePacts++;
+        }
+
         bool shopOpen = RunShopUI.IsOpen;
         if (shopOpen && !shopWasOpen)
             result.shops.Add(Shop(game));
@@ -665,7 +684,7 @@ public class RunSimulationTests
     static string F(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     static string Describe(RunResult r) =>
-        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses + " kalinti=" + r.relics + " zoryol=" + r.hardRoads + " silah=" + WeaponCatalog.Selected.id +
+        r.profile + " sv=" + r.level + " sn=" + F(r.seconds) + " kill=" + r.kills + " boss=" + r.bosses + " itme=" + r.repulses + " kalinti=" + r.relics + " zoryol=" + r.hardRoads + " sunak=" + r.shrinePacts + " silah=" + WeaponCatalog.Selected.id +
         " altin=" + r.goldEarned + " kalan=" + r.goldLeft + " dukkan=" + r.shops.Count + (r.died ? " oldu [" + r.deathContext + "]" : " sure");
 
     // Elit özelliklerine göre: kaç elit, ortalama öldürme süresi, öldürülemeyen.
